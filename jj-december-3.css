@@ -1,0 +1,41 @@
+/* December 3 · isolated visual layer */
+.d3{font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% 0,#73433d 0,transparent 48%),linear-gradient(145deg,#241722,#3a202c 65%,#211b2a);border:1px solid #c79763;box-shadow:0 10px 38px #130b1599,inset 0 0 28px #c3874210;padding:clamp(12px,3vw,26px)}
+.d3 h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.02em;font-size:clamp(1.45rem,4.5vw,2.4rem);margin:.65rem 0}
+.d3 h3{font-family:Georgia,serif;font-size:clamp(1.15rem,3vw,1.5rem);margin:.6rem 0}
+.d3-kicker{font-size:.66rem;letter-spacing:.18em;color:#f4cd9b;font-weight:700}
+.d3-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.d3 button{font-weight:650;transition:transform .15s,background .15s,box-shadow .15s}
+.d3 button:not(:disabled):active{transform:scale(.96)}
+.d3 button:not(:disabled):hover{background:#994f55;box-shadow:0 0 14px #d4a56744}
+.d3 button:focus-visible{outline:3px solid #fff0ab;outline-offset:2px}
+.d3-steps,.d3-threadbar{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:15px auto;max-width:430px}
+.d3-steps span,.d3-threadbar span{display:grid;place-items:center;aspect-ratio:1;max-width:43px;width:100%;margin:auto;border:1px solid #a87b6155;border-radius:50%;background:#2b202c;color:#ab8992;font-size:1rem}
+.d3-steps .current,.d3-threadbar .current{border-color:#ffe4af;box-shadow:0 0 14px #f8c47977;color:#fff1c7;background:#713a46}
+.d3-steps .done,.d3-threadbar .done{background:#b27d47;color:#22151d;border-color:#f6d4a4}
+.d3-gamehero{text-align:center;background:linear-gradient(#1f172cbb,#261824e8),url('assets/december-3-2026/minigame.webp') center 45%/cover;border:1px solid #b58b5e;border-radius:15px;padding:17px 12px}
+.d3-gamehero p{margin:8px 0;color:#f2d2ae;font-size:.9rem}
+.d3-challenge{border-radius:16px;margin:16px 0 0;padding:clamp(10px,2.5vw,18px);background:#19152299;border:1px solid #caa47744}
+.d3-challenge>p{color:#e4bc9e}.d3-challenge #d3game>p{line-height:1.45;margin:8px 0;color:#f1dfcf}
+.d3-grid{gap:7px}.d3-grid button{border-color:#9b7659;background:linear-gradient(150deg,#603644,#302435);border-radius:10px;box-shadow:inset 0 1px 0 #e7c29933}
+.d3-grid button.on,.d3-star button.on{background:radial-gradient(#f9d99b,#a25d49);color:#2b1820;box-shadow:0 0 10px #f5cc8b99}
+.d3-grid button:disabled.on{opacity:.75;outline:none}
+.d3-puzzle{gap:3px}.d3-puzzle button{border-radius:4px;background:#231d28}
+.d3-reference summary{cursor:pointer;color:#f7ce9e;font-weight:650}.d3-reference img{max-height:200px}
+#d3count,#d3seq{text-align:center;font-weight:750;color:#fbd6a1!important;font-variant-numeric:tabular-nums}
+.d3-star{background:radial-gradient(ellipse at 30% 30%,#69435a55,transparent 50%),radial-gradient(circle,#27233c,#151323);border:1px solid #c09a6c77;box-shadow:inset 0 0 24px #090710}
+.d3-star button{font-size:clamp(.65rem,3vw,1rem);width:10%;background:#4a3049;border-color:#b59a7d}
+.d3-heart{border-radius:18px}.d3-heart button{font-size:clamp(.52rem,2.4vw,.85rem)}
+.d3-sequence{max-width:360px}.d3-sequence button{font-size:clamp(1.8rem,6vw,3rem);background:linear-gradient(135deg,#452944,#714555)}
+.d3-hunt button{background:radial-gradient(ellipse,#3b2a43,#221b30);border-color:#6d5362}
+.d3-reasonlist{display:flex;gap:6px;flex-wrap:wrap}.d3-reasonlist span{padding:5px 9px;background:#6e3446;border:1px solid #bd8a70;border-radius:20px;font-size:.78rem}
+.d3-memory button{background:repeating-linear-gradient(135deg,#693746,#693746 6px,#793f50 6px,#793f50 10px);border:1px solid #c4996d;font-family:Georgia,serif}
+.d3-memory button:disabled{background:#9b704d;opacity:.75}
+.d3-unlock{text-align:center;border:1px solid #f4c98c;border-radius:15px;padding:24px;background:radial-gradient(ellipse at 50% 15%,#9c684c,#442b39 65%);animation:d3reveal .45s ease-out}
+.d3-unlock>span{font-size:2.8rem;color:#ffe2a1;text-shadow:0 0 20px #e9af6e}
+@keyframes d3reveal{from{transform:scale(.94);opacity:.2}to{transform:scale(1);opacity:1}}
+.d3-status{font-size:.9rem;text-align:center;padding:8px;color:#ffe2a1}
+.d3-admin{border-color:#a88b67}.d3-controls button{flex:0 1 auto}
+@media(max-width:460px){.d3-grid{gap:3px}.d3-puzzle{gap:2px}.d3-challenge{padding:9px}.d3-steps,.d3-threadbar{gap:4px}.d3 .d3-grid button{border-radius:6px}.d3 .d3-star button{min-height:0}.d3-top button{font-size:.78rem}.d3-controls button{flex:1 1 125px}}
+@media(prefers-reduced-motion:reduce){.d3 *{animation:none!important;transition:none!important}}
+
+.d3-sweater{display:block;width:min(100%,310px);max-height:190px;margin:10px auto;filter:drop-shadow(0 5px 10px #100b17aa)}
