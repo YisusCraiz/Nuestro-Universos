@@ -58,7 +58,7 @@ function celebrate(root,completed){
 function feedback(root,message){
  const challenge=root.querySelector('.d3-challenge');if(!challenge)return;
  let hint=challenge.querySelector('.d3-feedback');
- if(!hint){hint=node('div','d3-feedback');hint.setAttribute('aria-hidden','true');challenge.querySelector('#d3game')?.before(hint);}
+ if(!hint){hint=node('div','d3-feedback');hint.setAttribute('aria-hidden','true');challenge.querySelector('#d3game')?.after(hint);}
  hint.textContent=message;hint.classList.remove('d3-feedback-in');void hint.offsetWidth;hint.classList.add('d3-feedback-in');
 }
 function ornament(parent){const el=node('div','d3-flourish','✦ ── ♡ ── ✦');el.setAttribute('aria-hidden','true');parent.append(el);}
