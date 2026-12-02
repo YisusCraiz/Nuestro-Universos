@@ -238,3 +238,12 @@
 @media(hover:hover) and (pointer:fine){.d3 .d3-journey-item,.d3 .d3-rewards>div{transition:border-color .2s ease,box-shadow .2s ease}.d3 .d3-journey-item:hover,.d3 .d3-rewards>div:hover{border-color:#edc88f;box-shadow:0 5px 16px #d8a36b30,inset 0 0 0 3px #edc88f15}}
 @media(max-width:480px){.d3 .d3-particles .d3-particle:nth-child(n+11){display:none}}
 @media(prefers-reduced-motion:reduce){.d3 .d3-particles,.d3 .d3-reward-exe .d3-reward-podium::after{display:none!important}.d3,.d3 *,.d3 *::before,.d3 *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Phase 4 · browser QA refinements */
+.d3 .d3-step-item.current{background:none;border:0;box-shadow:none}
+.d3 .d3-step-item.current>span{background:radial-gradient(#a86760,#653447);border:1px solid #ffe4af;box-shadow:0 0 14px #f8c47977}
+.d3 .d3-star button:not(:disabled):active{transform:translate(-50%,-50%) scale(.97)}
+.d3 .d3-heart button{touch-action:manipulation}
+.d3 .d3-status:empty{min-height:0;padding:0;margin:0}
+.d3 .d3-challenge #d3seq{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.d3 .d3-victory~.d3-feedback{display:none}
