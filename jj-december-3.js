@@ -56,9 +56,9 @@ async function mount(main,isPreview,current){
  let dispose=()=>{}, errors=0;
  const root=document.createElement('section');root.className='d3';main.replaceChildren(root);
  const live=()=>current()&&root.isConnected;
- const finish=()=>{dispose();const completed=progress.thread;progress.thread=Math.min(6,completed+1);persist();root.querySelector('#d3game').innerHTML='<div class="d3-unlock"><span>✦</span><h3>'+label('¡Hilo tejido!','Thread woven!')+'</h3><p>'+label(...notes[completed])+'</p><button id="d3continue">'+label('Continuar','Continue')+'</button></div>';root.querySelector('#d3retry').disabled=true;root.querySelector('#d3hint').disabled=true;click('d3continue',()=>{errors=0;draw();});};
+ const finish=()=>{dispose();const completed=progress.thread;progress.thread=Math.min(6,completed+1);persist();root.querySelector('#d3game').innerHTML='<div class="d3-unlock"><span>✦</span><h3>'+label('¡Hilo tejido!','Thread woven!')+'</h3><p>'+label(...notes[completed])+'</p><button id="d3continue">'+label('Continuar','Continue')+'</button></div>';root.querySelector('#d3retry').disabled=true;root.querySelector('#d3hint').disabled=true;click('d3continue',()=>{errors=0;draw();});try{window.JJDecemberArt?.celebrate(root,progress.thread);}catch(e){console.warn('December 3 celebration',e);}};
  const fail=()=>{errors++;status(errors===3?t('¿No era demasiado fácil mi último juego?','Wasn’t my last game too easy?'):errors>=5?t('Pista disponible. ¡No te rindas!','Hint available. Don’t give up!'):t('¡Otra vez!','Try again!'));};
- const status=s=>{const el=root.querySelector('.d3-status');if(el)el.textContent=s;};
+ const status=s=>{const el=root.querySelector('.d3-status');if(el)el.textContent=s;try{window.JJDecemberArt?.feedback(root,s);}catch(e){console.warn('December 3 feedback',e);}};
  const btn=(id,es,en)=>'<button id="'+id+'" type="button">'+label(es,en)+'</button>';
  const click=(id,fn)=>{const el=root.querySelector('#'+id);if(el)el.onclick=fn;};
  const next=()=>{progress.stage++;persist();draw();root.scrollIntoView({block:'start',behavior:'instant'});};
