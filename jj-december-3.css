@@ -37,3 +37,5 @@
 .d3-admin{border-color:#a88b67}.d3-controls button{flex:0 1 auto}
 @media(max-width:460px){.d3-grid{gap:3px}.d3-puzzle{gap:2px}.d3-challenge{padding:9px}.d3-steps,.d3-threadbar{gap:4px}.d3 .d3-grid button{border-radius:6px}.d3 .d3-star button{min-height:0}.d3-top button{font-size:.78rem}.d3-controls button{flex:1 1 125px}}
 @media(prefers-reduced-motion:reduce){.d3 *{animation:none!important;transition:none!important}}
+
+.d3-sweater{display:block;width:min(100%,310px);max-height:190px;margin:10px auto;filter:drop-shadow(0 5px 10px #100b17aa)}
