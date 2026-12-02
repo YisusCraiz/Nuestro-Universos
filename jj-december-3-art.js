@@ -20,11 +20,52 @@ function wrap(el,cls){if(!el)return null;const outer=node('div',cls);el.before(o
 function node(tag,cls,txt){const el=document.createElement(tag);el.className=cls;if(txt!=null)el.textContent=txt;return el;}
 function picture(file,cls){const img=node('img',cls);img.src=base+file;img.alt='';img.decoding='async';return img;}
 function ribbon(h){if(h)h.classList.add('d3-ribbon');}
+// Phase 3: bounded decorative motion, no timers or gameplay interference.
+function particles(parent,kind,count=12){
+ if(!parent||parent.querySelector(':scope > .d3-particles'))return;
+ const layer=node('div','d3-particles d3-particles-'+kind);layer.setAttribute('aria-hidden','true');layer.setAttribute('inert','');
+ const symbols=kind==='snow'?['❄','·','✧']:kind==='win'?['✦','♡','✧']:['✧','·','✦'];
+ for(let i=0;i<count;i++){
+  const p=node('span','d3-particle',symbols[i%symbols.length]);
+  p.style.setProperty('--px',((i*37+11)%91+4)+'%');
+  p.style.setProperty('--py',((i*23+7)%84+8)+'%');
+  p.style.setProperty('--delay',((i%5)*.11)+'s');
+  p.style.setProperty('--duration',(kind==='snow'?3.1+(i%4)*.3:1.8+(i%4)*.28)+'s');
+  p.style.setProperty('--psize',(kind==='snow'?9+(i%4)*3:9+(i%3)*4)+'px');
+  p.style.setProperty('--drift',((i%2?1:-1)*(10+i%5*6))+'px');
+  layer.append(p);
+ }
+ parent.append(layer);
+}
+function celebrate(root,completed){
+ const win=root.querySelector('.d3-unlock');if(!win)return;
+ win.classList.add('d3-victory');particles(win,'win',18);
+ const badge=node('div','d3-win-count',words('Hilo tejido','Thread woven')+' · '+completed+'/6');
+ win.prepend(badge);
+ win.querySelector('button')?.classList.add('d3-primary');
+ const hero=root.querySelector('.d3-gamehero');if(!hero)return;
+ const previous=hero.querySelector('.d3-threadbar > span:nth-child('+completed+')');
+ if(previous){previous.classList.remove('current');previous.classList.add('done');previous.textContent='✓';}
+ const legend=hero.querySelector('.d3-thread-legend > span:nth-child('+completed+')');
+ if(legend){legend.classList.remove('current');legend.classList.add('woven');}
+ const meter=hero.querySelector('.d3-progress i');if(meter)meter.style.width=completed/6*100+'%';
+ const caption=hero.querySelector(':scope > p');if(caption)caption.textContent=completed+'/6 · '+words('hilos tejidos','threads woven');
+ const svg=hero.querySelector('.d3-sweater');const stripes=svg?.querySelectorAll('g[clip-path] > rect');
+ if(stripes?.[completed-1])stripes[completed-1].setAttribute('fill',(completed-1)%2?'#792e42':'#d9ae87');
+ svg?.setAttribute('aria-label',words('Suéter tejido','Knitted sweater')+' '+completed+'/6');
+ hero.classList.add('d3-knit-victory');
+}
+function feedback(root,message){
+ const challenge=root.querySelector('.d3-challenge');if(!challenge)return;
+ let hint=challenge.querySelector('.d3-feedback');
+ if(!hint){hint=node('div','d3-feedback');hint.setAttribute('aria-hidden','true');challenge.querySelector('#d3game')?.before(hint);}
+ hint.textContent=message;hint.classList.remove('d3-feedback-in');void hint.offsetWidth;hint.classList.add('d3-feedback-in');
+}
 function ornament(parent){const el=node('div','d3-flourish','✦ ── ♡ ── ✦');el.setAttribute('aria-hidden','true');parent.append(el);}
 function path(){const list=node('ol','d3-journey');names.forEach((name,i)=>{const item=node('li','d3-journey-item');const thumb=node('div','d3-journey-thumb');if(i<3)thumb.append(picture(['banner.webp','cover-'+words('es','en')+'.webp','puzzle.webp'][i],'d3-journey-img'));else thumb.append(node('span','d3-journey-mark',marks[i]));item.dataset.chapter=String(i);thumb.append(node('span','d3-number',String(i+1)));const copy=node('div','d3-journey-copy');copy.append(node('strong','',words(...name)),node('small','',words(...descriptions[i])));item.append(thumb,copy,node('span','d3-journey-lock',i?'◇':'✦'));list.append(item);});return list;}
 function steps(root,stage){const el=root.querySelector('.d3-steps');if(!el)return;el.setAttribute('aria-label',words('Etapas del evento','Event stages'));[...el.children].forEach((child,i)=>{const wrap=node('div','d3-step-item');child.before(wrap);wrap.append(child,node('small','',words(...names[i])));if(i===stage){wrap.classList.add('current');wrap.setAttribute('aria-current','step');}});}
-function home(root){if(!root)return;root.classList.add('d3-home-art');ribbon(root.querySelector('h2'));const p=root.querySelector('p');if(p)p.classList.add('d3-subtitle');root.querySelector('button')?.classList.add('d3-primary');const poster=root.querySelector('.d3-snow');if(poster){const seal=node('div','d3-date-seal');seal.append(node('strong','','03'),node('small','','DEC'));poster.append(seal);}const cap=node('span','d3-home-eyebrow',words('EDICIÓN ESPECIAL · 3 DE DICIEMBRE','SPECIAL EDITION · DECEMBER 3'));root.prepend(cap);}
-function admin(root){if(!root)return;const hero=node('div','d3-admin-hero');hero.append(picture('banner.webp','d3-admin-photo'));const copy=node('div','d3-admin-copy');const kicker=root.querySelector('.d3-kicker'),title=root.querySelector('h2');copy.append(kicker,title);ribbon(title);hero.append(copy);root.prepend(hero);root.querySelector('#d3adminstatus')?.classList.add('d3-state');root.querySelector('#d3-preview')?.classList.add('d3-primary');const controls=root.querySelector('.d3-controls');if(controls){controls.classList.add('d3-admin-actions');for(const [id,mark,es,en] of [['d3-preview','▧','Vista privada','Private preview'],['d3-early','✦','Apertura del evento','Event opening'],['d3-check','↻','Recursos multimedia','Media resources']]){const button=controls.querySelector('#'+id);if(!button)continue;const card=node('div','d3-admin-option');card.append(node('span','d3-option-mark',mark),node('strong','',words(es,en)));button.before(card);card.append(button);}}}
+function home(root){if(!root)return;root.classList.add('d3-home-art');ribbon(root.querySelector('h2'));const p=root.querySelector('p');if(p)p.classList.add('d3-subtitle');root.querySelector('button')?.classList.add('d3-primary');const poster=root.querySelector('.d3-snow');if(poster){const seal=node('div','d3-date-seal');seal.append(node('strong','','03'),node('small','','DEC'));poster.append(seal);}const cap=node('span','d3-home-eyebrow',words('EDICIÓN ESPECIAL · 3 DE DICIEMBRE','SPECIAL EDITION · DECEMBER 3'));root.prepend(cap);particles(poster,'snow',14);}
+function admin(root){if(!root)return;const hero=node('div','d3-admin-hero');hero.append(picture('banner.webp','d3-admin-photo'));const copy=node('div','d3-admin-copy');const kicker=root.querySelector('.d3-kicker'),title=root.querySelector('h2');copy.append(kicker,title);ribbon(title);hero.append(copy);root.prepend(hero);root.querySelector('#d3adminstatus')?.classList.add('d3-state');root.querySelector('#d3-preview')?.classList.add('d3-primary');const controls=root.querySelector('.d3-controls');if(controls){controls.classList.add('d3-admin-actions');for(const [id,mark,es,en] of [['d3-preview','▧','Vista privada','Private preview'],['d3-early','✦','Apertura del evento','Event opening'],['d3-check','↻','Recursos multimedia','Media resources']]){const button=controls.querySelector('#'+id);if(!button)continue;const card=node('div','d3-admin-option');card.append(node('span','d3-option-mark',mark),node('strong','',words(es,en)));button.before(card);card.append(button);}}hero.classList.add('d3-admin-reveal');}
 function knit(svg,k){if(!svg)return;const ns='http://www.w3.org/2000/svg';const layer=svg.querySelector('g[clip-path]');if(!layer)return;function add(tag,attrs){const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([a,b])=>e.setAttribute(a,b));layer.append(e);}
 for(const y of [65,108,151])for(const x of [35,75,115,150,185,225,265]){
 if(y<175-k*27)continue;add('path',{d:'M'+(x-7)+' '+y+'h14 M'+x+' '+(y-7)+'v14 M'+(x-5)+' '+(y-5)+'l10 10 M'+(x+5)+' '+(y-5)+'l-10 10',stroke:'#fff1d8','stroke-width':'1.6',opacity:'.8','stroke-linecap':'round'});}
@@ -51,7 +92,14 @@ if(stage===2){const hero=section.querySelector('.d3-gamehero');if(hero){const ph
 if(stage===3){const img=section.querySelector('img');if(img){const frame=node('figure','d3-film');img.before(frame);frame.append(img,node('figcaption','',words('Un momento para recordar · JxJ','A moment to remember · JxJ')));const label=node('div','d3-film-label',words('ESCENA FINAL · JxJ','FINAL SCENE · JxJ'));frame.prepend(label);const quote=frame.nextElementSibling;quote?.classList.add('d3-film-quote');}chapter(section,4,'Más allá de la distancia','Beyond the distance');}
 if(stage===4){section.querySelectorAll('.d3-rewards>div').forEach((card,i)=>{card.classList.add(i?'d3-reward-exe':'d3-reward-skin');card.prepend(node('span','d3-reward-tag',i?'EXE · ETERNAL':'WINTER SET'));const pic=card.querySelector('img');const podium=wrap(pic,'d3-reward-podium');if(podium)podium.append(node('span','d3-podium-base',''));detail(card,i?'Un recuerdo de edición especial.':'Una ilustración animada de invierno.',i?'A special edition keepsake.':'An animated winter illustration.');});const medal=[...section.querySelectorAll('p')].find(p=>p.textContent.includes('Nemesis'));medal?.classList.add('d3-medal');if(medal){const mark=node('span','d3-medal-crest','♔');medal.prepend(mark);}chapter(section,5,'El cofre de invierno','The winter treasure chest');}
 if(stage===5){const p=h?.nextElementSibling;const signature=[...section.querySelectorAll('p')].at(-1);if(h&&p&&signature){const letter=node('article','d3-letter');h.before(letter);h.classList.remove('d3-ribbon');letter.append(node('span','d3-letter-date',words('3 de diciembre · 2026','December 3 · 2026')),h,p,signature,node('span','d3-seal','JxJ'));const photo=section.querySelector('img');if(photo){const frame=wrap(photo,'d3-letter-photo');frame?.append(node('span','d3-photo-caption',words('Siempre, JxJ','Always, JxJ')));}}chapter(section,6,'Una carta para guardar','A letter to keep');}
-ornament(section);
+// Decoration runs only on the mounted chapter, never on its interactive game board.
+ if(stage===0)particles(section.querySelector('.d3-poster'),'snow',18);
+ if(stage===1)section.querySelector('.d3-book-jacket')?.classList.add('d3-book-reveal');
+ if(stage===2){const hero=section.querySelector('.d3-gamehero');if(hero){particles(hero.querySelector('.d3-knit-frame'),'glow',8);}else{section.classList.add('d3-completed-knit');particles(section,'win',12);}}
+ if(stage===3)particles(section.querySelector('.d3-film'),'glow',12);
+ if(stage===4){section.querySelectorAll('.d3-reward-podium').forEach(podium=>particles(podium,'glow',10));section.querySelector('.d3-medal')?.classList.add('d3-medal-reveal');}
+ if(stage===5)section.querySelector('.d3-letter')?.classList.add('d3-letter-reveal');
+ ornament(section);
 }
-window.JJDecemberArt={decorate,steps,home,admin};
+window.JJDecemberArt={decorate,steps,home,admin,celebrate,feedback};
 })();
