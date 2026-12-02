@@ -201,3 +201,40 @@
  .d3 .d3-rewards{gap:7px}.d3 .d3-rewards>div{padding:8px 5px}.d3 .d3-rewards .d3-detail-copy{font-size:.72rem}
  .d3 .d3-admin-actions{grid-template-columns:1fr}.d3 .d3-admin-option{display:grid;grid-template-columns:28px minmax(0,1fr);text-align:left}.d3 .d3-admin-option button{grid-column:1/-1}
 }
+
+/* Phase 3 · non-blocking, finite cinematic micro-motion */
+.d3 .d3-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;border-radius:inherit;contain:layout paint;user-select:none}
+.d3 .d3-particle{position:absolute;left:var(--px);top:var(--py);color:#ffe5b5;font-size:var(--psize);line-height:1;opacity:0;text-shadow:0 0 6px #f5cc8d;animation-duration:var(--duration);animation-delay:var(--delay);animation-fill-mode:both;animation-iteration-count:1}
+.d3 .d3-particles-snow .d3-particle{color:#fff7ed;text-shadow:0 0 4px #fff6;animation-name:d3-flurry;animation-timing-function:linear}
+.d3 .d3-particles-glow .d3-particle{animation-name:d3-soft-glow;animation-timing-function:ease-in-out}
+.d3 .d3-particles-win .d3-particle{animation-name:d3-victory-spark;animation-timing-function:cubic-bezier(.15,.65,.3,1)}
+.d3 .d3-snow:after{content:none}
+@keyframes d3-flurry{0%{opacity:0;transform:translate(0,-55px)}20%{opacity:.8}72%{opacity:.65}100%{opacity:0;transform:translate(var(--drift),80px)}}
+@keyframes d3-soft-glow{0%,100%{opacity:0;transform:scale(.7)}35%{opacity:.9;transform:scale(1.15)}70%{opacity:.35;transform:scale(.9)}}
+@keyframes d3-victory-spark{0%{opacity:0;transform:translate(0,25px) scale(.45)}24%{opacity:.95;transform:translate(0,0) scale(1.1)}100%{opacity:0;transform:translate(var(--drift),-45px) rotate(22deg) scale(.8)}}
+.d3 .d3-knit-frame,.d3 .d3-reward-podium,.d3 .d3-film,.d3 .d3-poster,.d3 .d3-completed-knit,.d3 .d3-victory{position:relative;isolation:isolate}
+.d3 .d3-victory{background:radial-gradient(ellipse at 50% 12%,#b1865c,#583047 55%,#352333);border-color:#f4ce8c;overflow:hidden;box-shadow:0 0 22px #e9b56340,inset 0 0 0 3px #efca8a30;animation:d3-victory-in .55s ease-out both}
+.d3 .d3-victory>span{display:inline-block;animation:d3-star-rise .8s ease-out both}
+.d3 .d3-win-count{display:table;margin:0 auto 10px;padding:4px 12px;border:1px solid #e6bb7c;border-radius:99px;background:#3d2635;color:#ffebbf;font-size:.78rem;font-weight:700;letter-spacing:.06em}
+.d3 .d3-knit-victory .d3-sweater{animation:d3-knit-warm .8s ease-out}
+@keyframes d3-victory-in{from{opacity:.45;transform:translateY(5px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes d3-star-rise{0%{opacity:.4;transform:scale(.65) rotate(-12deg)}55%{opacity:1;transform:scale(1.14) rotate(4deg)}100%{transform:none}}
+@keyframes d3-knit-warm{0%,100%{filter:drop-shadow(0 8px 7px #0b0710) drop-shadow(0 0 7px #dcaa6766)}50%{filter:drop-shadow(0 8px 7px #0b0710) drop-shadow(0 0 15px #ffd18cbb)}}
+.d3 .d3-feedback{padding:8px 10px;margin:9px 0;border:1px solid #d9b47780;border-radius:10px;background:#2b2030;color:#ffe0b2;text-align:left;font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}
+.d3 .d3-feedback-in{animation:d3-feedback-appear .2s ease-out}
+@keyframes d3-feedback-appear{from{opacity:.55}to{opacity:1}}
+.d3 .d3-book-reveal{transform-origin:50% 50%;animation:d3-book-open .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes d3-book-open{from{opacity:.5;transform:perspective(900px) rotateY(-6deg) translateY(5px)}to{opacity:1;transform:none}}
+.d3 .d3-reward-exe .d3-reward-podium{overflow:hidden;border-radius:10px}
+.d3 .d3-reward-exe .d3-reward-podium::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(118deg,transparent 22%,#c3e7f820 39%,#f2bded55 48%,#ffe8b838 54%,transparent 71%);transform:translateX(-125%);animation:d3-holo-sweep 1.7s .25s ease-in-out 1 both;mix-blend-mode:screen}
+@keyframes d3-holo-sweep{0%{transform:translateX(-125%);opacity:0}20%{opacity:.8}80%{opacity:.7}100%{transform:translateX(125%);opacity:0}}
+.d3 .d3-medal-reveal{animation:d3-medal-appear .65s .15s ease-out both}
+@keyframes d3-medal-appear{from{opacity:.5;transform:translateY(6px)}to{opacity:1;transform:none}}
+.d3 .d3-letter-reveal{animation:d3-paper-unfold .75s ease-out both;transform-origin:50% 0}
+.d3 .d3-letter-reveal .d3-seal{animation:d3-seal-arrive .55s .25s ease-out both}
+@keyframes d3-paper-unfold{from{opacity:.5;transform:scaleY(.97) translateY(5px)}to{opacity:1;transform:none}}
+@keyframes d3-seal-arrive{from{opacity:0;transform:scale(1.15) rotate(-18deg)}to{opacity:1;transform:rotate(-12deg)}}
+.d3 .d3-admin-reveal{animation:d3-premium-enter .4s ease-out both}
+@media(hover:hover) and (pointer:fine){.d3 .d3-journey-item,.d3 .d3-rewards>div{transition:border-color .2s ease,box-shadow .2s ease}.d3 .d3-journey-item:hover,.d3 .d3-rewards>div:hover{border-color:#edc88f;box-shadow:0 5px 16px #d8a36b30,inset 0 0 0 3px #edc88f15}}
+@media(max-width:480px){.d3 .d3-particles .d3-particle:nth-child(n+11){display:none}}
+@media(prefers-reduced-motion:reduce){.d3 .d3-particles,.d3 .d3-reward-exe .d3-reward-podium::after{display:none!important}.d3,.d3 *,.d3 *::before,.d3 *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
