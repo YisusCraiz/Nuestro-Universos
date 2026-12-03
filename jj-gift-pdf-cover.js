@@ -12,7 +12,7 @@ window.GiftPdfCover = (() => {
     return data.signedUrl;
   }
 
-  async function render(source) {
+  async function openDocument(source) {
     library ||= import(buildUrl + 'pdf.min.mjs').then(pdf => {
       pdf.GlobalWorkerOptions.workerSrc = buildUrl + 'pdf.worker.min.mjs';
       return pdf;
@@ -22,7 +22,7 @@ window.GiftPdfCover = (() => {
     });
     const pdf = await library;
     const input = typeof source === 'string' ? {url: source} : {data: await source.arrayBuffer()};
-    const task = pdf.getDocument({
+    return pdf.getDocument({
       ...input,
       cMapUrl: packageUrl + 'cmaps/',
       standardFontDataUrl: packageUrl + 'standard_fonts/',
@@ -30,6 +30,10 @@ window.GiftPdfCover = (() => {
       wasmUrl: packageUrl + 'wasm/',
       enableXfa: false
     });
+  }
+
+  async function render(source) {
+    const task = await openDocument(source);
     try {
       const page = await (await task.promise).getPage(1);
       const original = page.getViewport({scale: 1});
@@ -50,5 +54,5 @@ window.GiftPdfCover = (() => {
     return preview;
   }
 
-  return {signedUrl, firstPage};
+  return {signedUrl, firstPage, openDocument};
 })();
