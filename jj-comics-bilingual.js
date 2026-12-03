@@ -16,22 +16,82 @@ universeReadComic=async function(row){
  }
 
  if(row.giftPdf){
-  modal(`<h2 translate="no">${esc(comicTitle(row))}</h2><div class="row" id="received-pdf"></div><p id="received-pdf-status" role="status"></p>`);
-  const root=$('#received-pdf');
-  const file=row.giftPdf;
+  modal(`<div class="comic-reader-heading"><h2 translate="no">${esc(comicTitle(row))}</h2><p>${bi('Desliza para leer el cómic completo.','Scroll to read the complete comic.')}</p></div><div class="row" id="received-pdf"></div><p id="received-pdf-status" role="status"></p><div class="comic-reader comic-reader-continuous" id="universe-reader" translate="no"></div>`);
+  const root=$('#received-pdf'),reader=$('#universe-reader'),generation=modalVersion,owner=state.profile?.id;
+  const file=row.giftPdf,storage=db.storage.from(row.giftBucket||'jj-secret-gifts');
+  const current=()=>reader.isConnected&&modalVersion===generation&&state.profile?.id===owner;
+  const status=message=>{if(current())$('#received-pdf-status').textContent=message;};
   for(const [es,en,download] of [['Abrir PDF','Open PDF',false],['Descargar PDF','Download PDF',true]]){
    const button=document.createElement('button');
    button.className='btn secondary';button.textContent=say(es,en);
    button.onclick=async()=>{
     button.disabled=true;
     try{
-     const url=await db.storage.from('jj-secret-gifts').createSignedUrl(file.path,300,download?{download:file.name||comicTitle(row)+'.pdf'}:undefined);
+     const url=await storage.createSignedUrl(file.path,300,download?{download:file.name||comicTitle(row)+'.pdf'}:undefined);
      if(url.error)throw url.error;
-     if(root.isConnected)window.location.assign(url.data.signedUrl);
-    }catch{if(root.isConnected)$('#received-pdf-status').textContent=say('No se pudo abrir el PDF. Reintenta.','Could not open the PDF. Try again.');}
+     if(current())window.location.assign(url.data.signedUrl);
+    }catch{status(say('No se pudo abrir el PDF. Reintenta.','Could not open the PDF. Try again.'));}
     finally{button.disabled=false;}
    };
    root.append(button);
+  }
+  let task,observer,watch,closed=false,queue=Promise.resolve();
+  const cleanup=()=>{
+   if(closed)return;closed=true;observer?.disconnect();watch?.disconnect();
+   $('#modal')?.removeEventListener('close',cleanup);
+   if(task)Promise.resolve(task.destroy()).catch(()=>{});
+  };
+  $('#modal').addEventListener('close',cleanup,{once:true});
+  watch=new MutationObserver(()=>{if(!current())cleanup();});
+  watch.observe($('#modal'),{childList:true,subtree:true});
+  const enqueue=fn=>{queue=queue.then(fn).catch(()=>{});};
+  try{
+   status(say('Cargando cómic…','Loading comic…'));
+   const {data,error}=await storage.createSignedUrl(file.path,3600);
+   if(error)throw error;if(!current()){cleanup();return;}
+   task=await GiftPdfCover.openDocument(data.signedUrl);
+   if(closed||!current()){await task.destroy();cleanup();return;}
+   const pdf=await task.promise;
+   if(!current()){cleanup();return;}
+   status(pdf.numPages+' '+say('páginas','pages'));
+   const renderPage=async(article,i)=>{
+    if(closed||!current())return;
+    article.textContent=say('Cargando página ','Loading page ')+i;
+    try{
+     const page=await pdf.getPage(i);
+     if(!current()||closed)return;
+     const original=page.getViewport({scale:1});
+     const viewport=page.getViewport({scale:Math.min(3,1500/Math.max(original.width,original.height))});
+     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
+     await page.render({canvas,viewport}).promise;
+     if(!current()||closed)return;
+     const img=document.createElement('img');img.alt=say('Página ','Page ')+i;img.decoding='async';
+     img.src=canvas.toDataURL('image/webp',0.92);canvas.width=canvas.height=0;page.cleanup();
+     article.replaceChildren(img);article.style.minHeight='';article.style.aspectRatio='';
+    }catch{
+     if(!current()||closed)return;
+     const retry=document.createElement('button');retry.className='comic-page-retry';retry.textContent=say('Reintentar página ','Retry page ')+i;
+     retry.onclick=()=>{retry.disabled=true;enqueue(()=>renderPage(article,i));};
+     article.replaceChildren(retry);
+    }
+   };
+   if('IntersectionObserver' in window){
+    observer=new IntersectionObserver(entries=>{
+     for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);enqueue(()=>renderPage(entry.target,+entry.target.dataset.pdfPage));}
+    },{rootMargin:'500px 0px'});
+   }
+   for(let i=1;i<=pdf.numPages;i++){
+    const article=document.createElement('article');article.dataset.pdfPage=String(i);
+    article.style.minHeight='240px';article.style.aspectRatio='3 / 4';
+    article.textContent=say('Página ','Page ')+i;reader.append(article);
+    if(observer)observer.observe(article);else enqueue(()=>renderPage(article,i));
+   }
+  }catch{
+   if(current()&&!closed){
+    status(say('No se pudo cargar el lector. Puedes reintentar o abrir el PDF.','Could not load the reader. Retry or open the PDF.'));
+    const retry=document.createElement('button');retry.className='btn secondary';retry.textContent=say('Reintentar lector','Retry reader');
+    retry.onclick=()=>{cleanup();universeReadComic(row);};root.append(retry);
+   }
   }
   return;
  }
