@@ -310,3 +310,12 @@
   .ann-motion-comic .ann-comic-dialog {opacity:1;transform:none}
   .ann-motion-comic .ann-comic-progress {display:none}
 }
+
+
+/* The sunrise chapter and the puzzle share one composition at a fixed 3:2 ratio.
+   Each square is a clipped viewport of that same artwork, including the wardrobe. */
+.ann-art-4 {box-sizing:border-box;width:min(100%,540px);height:auto;aspect-ratio:3/2;margin:0 auto 14px;border:0;outline:1px solid #a885b1;container-type:inline-size}
+.ann-art-4 .ann-art-stars {font-size:4cqw}
+.ann-art-4 .ann-art-motif {font-size:12cqw}
+.ann-art-4 .ann-art-label {font-size:3.5cqw}
+.ann-tile .ann-puzzle-art {display:block;position:absolute;inset:auto;top:calc(var(--row,0) * -100%);left:calc(var(--column,0) * -100%);width:300%;max-width:none;height:200%;aspect-ratio:3/2;margin:0;border:0;border-radius:0;outline:0;box-shadow:none}
