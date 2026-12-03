@@ -105,7 +105,50 @@ async function mount(main,isPreview,current){
     const paint=()=>{localText(game.querySelector('#d3count'),edges.length+'/9 hilos',edges.length+'/9 threads');buttons.forEach((b,i)=>{b.disabled=used(i);b.classList.toggle('on',used(i)||i===selected);});svg.innerHTML=edges.map(([a,b])=>'<line x1="'+pts[a][0]+'" y1="'+pts[a][1]+'" x2="'+pts[b][0]+'" y2="'+pts[b][1]+'" stroke="#efbe77" stroke-width="1.5"/>').join('');};
     buttons.forEach((b,i)=>b.onclick=()=>{if(selected===i){selected=-1;paint();return;}if(selected<0){selected=i;paint();return;}if(kinds[selected]!==kinds[i]||edges.some(([c,d])=>crosses(selected,i,c,d))){selected=-1;paint();fail();return;}edges.push([selected,i]);selected=-1;paint();if(edges.length===9)finish();});click('d3undo',()=>{edges.pop();selected=-1;paint();});paint();
    }
-   if(k===1){let tiles=mix(seq(36)),rot=seq(36).map(()=>Math.floor(Math.random()*4)),selected=-1;game.innerHTML='<p>'+label('Toca dos piezas para intercambiarlas. Selecciona una y pulsa Girar para orientarla.','Tap two tiles to swap them. Select one and press Rotate to turn it upright.')+'</p><details class="d3-reference"><summary>'+label('Ver imagen objetivo','View target picture')+'</summary>'+art('puzzle.webp')+'</details><p id="d3count"></p>'+grid(6,'d3-puzzle')+btn('rotate','↻ Girar pieza','↻ Rotate tile');const board=game.querySelector('.d3-grid');const paint=()=>{const count=tiles.filter((n,i)=>n===i&&rot[n]===0).length;localText(game.querySelector('#d3count'),count+'/36 correctas',count+'/36 correct');board.innerHTML=tiles.map((n,i)=>'<button class="'+(i===selected?'on':'')+'" data-i="'+i+'" aria-label="'+(i+1)+'"><span style="background-image:url('+base+'puzzle.webp);background-position:'+(n%6*20)+'% '+(Math.floor(n/6)*20)+'%;transform:rotate('+rot[n]*90+'deg)"></span><b>'+(i+1)+'</b></button>').join('');board.querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(selected===-1){selected=i;}else if(selected===i){selected=-1;}else{[tiles[selected],tiles[i]]=[tiles[i],tiles[selected]];selected=-1;}check();});};const check=()=>{if(tiles.every((n,i)=>n===i&&rot[n]===0)){finish();return;}paint();};click('rotate',()=>{if(selected>=0){rot[tiles[selected]]=(rot[tiles[selected]]+1)%4;check();}});paint();}
+   if(k===1){
+    let tiles=mix(seq(36)),rot=seq(36).map(()=>Math.floor(Math.random()*4)),selected=-1,hintPiece=null,stalled=0,hintTimer;
+    const solved=()=>tiles.filter((n,i)=>n===i&&rot[n]===0).length;
+    const correct=n=>tiles[n]===n&&rot[n]===0;
+    let best=solved();
+    game.innerHTML='<p>'+label('Toca dos piezas para intercambiarlas. Selecciona una y pulsa Girar para orientarla.','Tap two tiles to swap them. Select one and press Rotate to turn it upright.')+'</p><details class="d3-reference"><summary>'+label('Ver imagen objetivo','View target picture')+'</summary>'+art('puzzle.webp')+'</details><p id="d3count"></p><p id="d3puzzlehint" class="d3-puzzle-hint" role="status" hidden></p>'+grid(6,'d3-puzzle')+btn('rotate','↻ Girar pieza','↻ Rotate tile');
+    const board=game.querySelector('.d3-grid'),hintBox=game.querySelector('#d3puzzlehint');
+    const armHint=()=>{clearTimeout(hintTimer);if(hintPiece===null)hintTimer=setTimeout(()=>{if(live()&&board.isConnected)showHint();},45000);};
+    const showHint=()=>{
+     if(!live()||!board.isConnected)return;
+     const chosen=selected>=0&&!correct(tiles[selected])?tiles[selected]:hintPiece!==null&&!correct(hintPiece)?hintPiece:tiles.find(n=>!correct(n));
+     if(chosen===undefined)return;
+     hintPiece=chosen;selected=-1;stalled=0;clearTimeout(hintTimer);paint();
+    };
+    const paint=()=>{
+     const count=solved(),source=hintPiece===null?-1:tiles.indexOf(hintPiece),target=hintPiece===null?-1:hintPiece;
+     localText(game.querySelector('#d3count'),count+'/36 correctas',count+'/36 correct');
+     hintBox.hidden=hintPiece===null;
+     if(hintPiece!==null){
+      if(source!==target)localText(hintBox,'Yuki: Toca la pieza dorada (①), casilla '+(source+1)+', y luego la casilla azul (②), '+(target+1)+'.','Yuki: Tap the gold piece (①), slot '+(source+1)+', then the blue slot (②), '+(target+1)+'.');
+      else {const turns=(4-rot[hintPiece])%4;localText(hintBox,'Yuki: Selecciona la pieza dorada de la casilla '+(target+1)+' y pulsa Girar '+turns+(turns===1?' vez.':' veces.'),'Yuki: Select the gold piece in slot '+(target+1)+' and press Rotate '+turns+(turns===1?' time.':' times.'));}
+     }
+     board.innerHTML=tiles.map((n,i)=>'<button class="'+(i===selected?'on ':'')+(i===source?'d3-hint-source':i===target?'d3-hint-target':'')+'" data-i="'+i+'" aria-label="'+(i+1)+'"><span style="background-image:url('+base+'puzzle.webp);background-position:'+(n%6*20)+'% '+(Math.floor(n/6)*20)+'%;transform:rotate('+rot[n]*90+'deg)"></span><b>'+(i+1)+'</b>'+(i===source?'<em class="d3-hint-mark" aria-hidden="true">①</em>':i===target?'<em class="d3-hint-mark" aria-hidden="true">②</em>':'')+'</button>').join('');
+     board.querySelectorAll('button').forEach(b=>{
+      const i=+b.dataset.i;
+      if(window.JJDecemberArt?.attr)window.JJDecemberArt.attr(b,'aria-label','Casilla '+(i+1)+(i===source?' · pieza sugerida':i===target?' · destino sugerido':''),'Slot '+(i+1)+(i===source?' · suggested piece':i===target?' · suggested destination':''));
+      b.onclick=()=>{
+       if(selected===-1){selected=i;paint();return;}
+       if(selected===i){selected=-1;paint();return;}
+       [tiles[selected],tiles[i]]=[tiles[i],tiles[selected]];selected=-1;check();
+      };
+     });
+    };
+    const check=()=>{
+     const count=solved();if(count===36){finish();return;}
+     if(hintPiece!==null&&correct(hintPiece)){hintPiece=null;stalled=0;best=count;armHint();}
+     else if(count>best){best=count;stalled=0;armHint();}
+     else if(hintPiece===null&&++stalled>=5){showHint();return;}
+     paint();
+    };
+    click('d3hint',showHint);
+    click('rotate',()=>{if(selected>=0){rot[tiles[selected]]=(rot[tiles[selected]]+1)%4;check();}});
+    dispose=()=>clearTimeout(hintTimer);paint();armHint();
+   }
    if(k===2){const cells=mix([...seq(12),...Array(36).fill(-1)]);let found=0;game.innerHTML='<p>'+label('Encuentra los 12 corazones llenos entre los señuelos.','Find 12 filled hearts among the decoys.')+'</p><p id="d3count">0/12</p>'+grid(6,'d3-hunt')+'<div id="d3reasons" class="d3-reasonlist"></div>';const b=game.querySelector('.d3-grid');cells.forEach((n,i)=>{const el=document.createElement('button');el.textContent=n>=0?'♥':['♡','✧','❄','♧','♠','♦'][i%6];el.style.fontSize=(n>=0?Math.max(12,16-i%5):20-i%4)+'px';el.style.color=n>=0?'#d79ca1':'#efd6b2';el.onclick=()=>{if(n<0){fail();return;}el.disabled=true;el.classList.add('on');found++;game.querySelector('#d3count').textContent=found+'/12';const chip=document.createElement('span');localText(chip,...reasons[n]);game.querySelector('#d3reasons').append(chip);status(...reasons[n]);if(found===12)finish();};b.append(el);});}
    if(k===3){let round=0,index=0,pattern=[],locked=true,timers=[];const colors=['❄','☕','♥','✉','★','✿'];game.innerHTML='<p>'+label('Supera cinco secuencias de 4 a 8 símbolos.','Complete five sequences of 4 to 8 symbols.')+'</p><p id="d3seq"></p>'+grid(3,'d3-sequence')+btn('showseq','Mostrar secuencia','Show sequence');const board=game.querySelector('.d3-grid'),headline=game.querySelector('#d3seq');board.innerHTML=colors.map((c,i)=>'<button data-i="'+i+'">'+c+'</button>').join('');localText(headline,'Ronda 1/5 · Pulsa Mostrar secuencia','Round 1/5 · Press Show sequence');const flash=()=>{locked=true;index=0;pattern=seq(4+round).map(()=>Math.floor(Math.random()*6));localText(headline,'Memoriza '+(round+1)+'/5','Memorize '+(round+1)+'/5');pattern.forEach((n,i)=>{timers.push(setTimeout(()=>{if(live()){const b=board.children[n];b.classList.add('on');timers.push(setTimeout(()=>b.classList.remove('on'),400));}},i*650));});timers.push(setTimeout(()=>{locked=false;localText(headline,'Repite · '+(round+1)+'/5 · 0/'+pattern.length,'Repeat · '+(round+1)+'/5 · 0/'+pattern.length);},pattern.length*650));};dispose=()=>timers.forEach(clearTimeout);click('showseq',()=>{timers.forEach(clearTimeout);timers=[];[...board.children].forEach(b=>b.classList.remove('on'));flash();});board.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(locked)return;if(+b.dataset.i!==pattern[index]){fail();flash();return;}index++;localText(headline,'Repite · '+(round+1)+'/5 · '+index+'/'+pattern.length,'Repeat · '+(round+1)+'/5 · '+index+'/'+pattern.length);if(index===pattern.length){round++;if(round===5){finish();return;}flash();}});}
    if(k===4){const icons=['☕','🎬','🎵','🎁','🌸','🌙','🎮','🍕','📚','⭐','🧩','💌'];let cards=mix([...seq(12),...seq(12)]),matched=new Set(),open=[],pairs=0,lock=false,timer;game.innerHTML='<p>'+label('Encuentra las 12 parejas. Después de seis aciertos, se mezclan las restantes.','Find 12 pairs. After six matches, the remaining cards shuffle.')+'</p><p id="d3count"></p><p id="d3-memory-misses" role="status"></p>'+grid(6,'d3-memory');const board=game.querySelector('.d3-grid');const paint=()=>{localText(game.querySelector('#d3count'),pairs+'/12 parejas',pairs+'/12 pairs');localText(game.querySelector('#d3-memory-misses'),'Intentos fallidos: '+memoryMisses+'/'+memoryLimit,'Missed pairs: '+memoryMisses+'/'+memoryLimit);board.innerHTML=cards.map((n,i)=>'<button data-i="'+i+'" '+(matched.has(i)?'disabled':'')+'>'+(matched.has(i)||open.includes(i)?icons[n]:'?')+'</button>').join('');board.querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(lock||open.includes(i)||matched.has(i))return;open.push(i);if(open.length===1){paint();return;}const [a,z]=open;lock=true;paint();timer=setTimeout(()=>{if(!live())return;if(cards[a]===cards[z]){matched.add(a);matched.add(z);pairs++;if(pairs===12){finish();return;}if(pairs===6){const remain=seq(24).filter(j=>!matched.has(j)), shuffled=mix(remain.map(j=>cards[j]));remain.forEach((j,n)=>cards[j]=shuffled[n]);status('¡Sorpresa! Yuki mezcló las cartas restantes.','Surprise! Yuki shuffled the remaining cards.');}}else{memoryMisses++;if(memoryMisses>=memoryLimit){status('Yuki se apiadó de ti. ¡Continúa al último desafío!','Yuki had mercy on you. Continue to the final challenge!');finish(true);return;}fail();}open=[];lock=false;paint();},650);});};dispose=()=>clearTimeout(timer);paint();}
