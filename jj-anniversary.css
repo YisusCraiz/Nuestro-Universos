@@ -256,3 +256,57 @@
   .ann-symbol-actions [data-anniversary-action="erase"],.ann-symbol-actions [data-anniversary-action="sequence"] {grid-column:span 1}
   .ann-journey-panel .ann-clue {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Midnight cafe wardrobe: use the original shared outfit atlas, not a recolored face. */
+.ann-outfit-midnight .ann-atlas {background-image:url('assets/bombitas/shared-outfits-v1.webp');background-size:400% 200%}
+.ann-outfit-midnight .ann-jesus {background-position:66.667% 0}
+.ann-outfit-midnight .ann-julisa {background-position:100% 0}
+.ann-art-0 {background-position:center 57%}
+.ann-art-0::before {background:linear-gradient(180deg,#171d56ad,#5c365342 54%,#251a3060)}
+.ann-art-0 .ann-art-glow {inset:auto 5% 0;height:40%;background:radial-gradient(ellipse,#ffb3697a,transparent 70%)}
+/* Six individually directed 16-second scenes. Scoped to the comic, never puzzle tiles. */
+.ann-motion-comic {--comic-duration:16s}
+.ann-motion-comic .ann-scene {isolation:isolate;filter:none;aspect-ratio:3/2;min-height:180px}
+.ann-motion-comic .ann-call {inset:12% 5% 12%;border-color:#f5dccb;box-shadow:0 0 16px #110d2780;animation:ann-comic-camera var(--comic-duration) ease-in-out both}
+.ann-motion-comic .ann-sprite {transform:none;animation:ann-comic-listen var(--comic-duration) ease-in-out both}
+.ann-motion-comic .ann-jesus {animation-name:ann-comic-talk}
+.ann-motion-comic .ann-frame-0 .ann-julisa,.ann-motion-comic .ann-frame-2 .ann-julisa,.ann-motion-comic .ann-frame-5 .ann-julisa {animation-name:ann-comic-talk}
+.ann-motion-comic .ann-frame-0 .ann-jesus,.ann-motion-comic .ann-frame-2 .ann-jesus,.ann-motion-comic .ann-frame-5 .ann-jesus {animation-name:ann-comic-listen}
+.ann-motion-comic .ann-frame-3 .ann-jesus {animation-name:ann-comic-sleep-left}
+.ann-motion-comic .ann-frame-3 .ann-julisa {animation-name:ann-comic-sleep-right}
+.ann-motion-comic .ann-frame-4 .ann-sprite {animation-name:ann-comic-wake}
+.ann-motion-comic .ann-frame-5 .ann-call {animation-name:ann-comic-final-camera}
+.ann-comic-sky {position:absolute;inset:0;pointer-events:none;background:linear-gradient(145deg,#151b4b91,#371b5680);animation:ann-comic-night var(--comic-duration) ease-in-out both}
+.ann-motion-comic .ann-frame-2 .ann-comic-sky,.ann-motion-comic .ann-frame-3 .ann-comic-sky {background:linear-gradient(145deg,#121331d9,#312747a0)}
+.ann-motion-comic .ann-frame-4 .ann-comic-sky,.ann-motion-comic .ann-frame-5 .ann-comic-sky {background:linear-gradient(150deg,#ffcf95b0,#d9879f40 70%);animation-name:ann-comic-sunrise}
+.ann-comic-time {position:absolute;top:3%;left:6%;z-index:2;padding:.15rem .5rem;border-radius:20px;background:#201b34d9;color:#ffe1ae;font-size:clamp(.65rem,2vw,.9rem);font-variant-numeric:tabular-nums}
+.ann-comic-particles {position:absolute;inset:6% 8% auto auto;z-index:2;color:#ffe2b6;font-size:clamp(.7rem,2vw,1.25rem);text-shadow:0 0 9px #ffd293;animation:ann-comic-sparkle var(--comic-duration) ease-in-out both;pointer-events:none}
+.ann-comic-dialog {position:absolute;z-index:3;max-width:47%;padding:clamp(5px,1vw,10px);border:1px solid #e4b8b0;background:#fff1df;color:#30223b;box-shadow:0 3px 10px #1c112b85;border-radius:10px;font:650 clamp(.68rem,2.6vw,1.03rem)/1.25 system-ui,sans-serif;overflow-wrap:anywhere;pointer-events:none}
+.ann-comic-dialog[data-speaker="jesus"] {left:5%}
+.ann-comic-dialog[data-speaker="julisa"] {right:5%;background:#fce4ec}
+.ann-dialog-0 {top:17%;animation:ann-comic-dialog-first var(--comic-duration) ease-in-out both}
+.ann-dialog-1 {bottom:13%;animation:ann-comic-dialog-second var(--comic-duration) ease-in-out both}
+.ann-comic-progress {position:absolute;bottom:0;left:0;right:0;height:4px;z-index:4;background:linear-gradient(90deg,#ef9bb1,#ffe1a2);transform-origin:left;animation:ann-comic-progress var(--comic-duration) linear both}
+.ann-comic-tools {display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;padding:0 8px 12px}
+.ann-comic-tools small {flex-basis:100%;text-align:center;color:#dcc8e4}
+.ann-comic-tools .btn {min-height:44px;font-size:.82rem}
+.ann-comic-paused .ann-scene * {animation-play-state:paused!important}
+@keyframes ann-comic-camera {0%{transform:scale(1)} 45%{transform:scale(1.035)} 80%,100%{transform:scale(1.015)}}
+@keyframes ann-comic-final-camera {0%{transform:scale(.98)} 70%,100%{transform:scale(1.05)}}
+@keyframes ann-comic-talk {0%,100%{transform:translateY(0) rotate(0)} 12%,32%{transform:translateY(-2%) rotate(-3deg)} 22%,42%{transform:translateY(-1%) rotate(2deg)} 65%,82%{transform:translateY(0) rotate(-1deg)}}
+@keyframes ann-comic-listen {0%,100%{transform:translateY(0) rotate(0)} 22%,42%{transform:translateY(-1%) rotate(3deg)} 60%,80%{transform:translateY(-3%) rotate(-2deg)} 70%,90%{transform:translateY(-1%) rotate(2deg)}}
+@keyframes ann-comic-sleep-left {0%{transform:none} 40%,100%{transform:translateY(16%) rotate(18deg)} 65%{transform:translateY(14%) rotate(17deg)}}
+@keyframes ann-comic-sleep-right {0%{transform:none} 45%,100%{transform:translateY(17%) rotate(-17deg)} 72%{transform:translateY(15%) rotate(-16deg)}}
+@keyframes ann-comic-wake {0%{transform:translateY(14%) rotate(-5deg)} 45%{transform:translateY(9%) rotate(2deg)} 75%,100%{transform:translateY(3%) rotate(0)}}
+@keyframes ann-comic-night {0%,100%{opacity:.9} 50%{opacity:.65}}
+@keyframes ann-comic-sunrise {0%{opacity:.15} 100%{opacity:.9}}
+@keyframes ann-comic-sparkle {0%,100%{opacity:.45;transform:translateY(0)} 30%,75%{opacity:1;transform:translateY(-3px)} 50%{opacity:.6}}
+@keyframes ann-comic-dialog-first {0%{opacity:0;transform:translateY(6px)} 8%,40%{opacity:1;transform:none} 48%,100%{opacity:0;transform:translateY(-4px)}}
+@keyframes ann-comic-dialog-second {0%,47%{opacity:0;transform:translateY(6px)} 55%,100%{opacity:1;transform:none}}
+@keyframes ann-comic-progress {from{transform:scaleX(0)} to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce) {
+  .ann-motion-comic .ann-scene * {animation:none!important}
+  .ann-motion-comic .ann-comic-dialog {opacity:1;transform:none}
+  .ann-motion-comic .ann-comic-progress {display:none}
+}
