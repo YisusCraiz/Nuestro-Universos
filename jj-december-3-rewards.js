@@ -33,7 +33,7 @@
   const wrapper=document.createElement('div');wrapper.className='d3-wardrobe-animated';wrapper.dataset.handle=handle;
   wrapper.setAttribute('role','img');wrapper.setAttribute('aria-label',say('Calidez de invierno','Winter Warmth Set'));
   const img=document.createElement('img');img.src=url;img.alt='';img.draggable=false;wrapper.append(img);
-  canvas.after(wrapper);canvas.hidden=true;
+  canvas.after(wrapper);canvas.hidden=true;canvas.style.display='none';
  };
- const style=document.createElement('style');style.textContent='.d3-wardrobe-animated{position:relative;width:min(100%,180px);aspect-ratio:194/490;overflow:hidden;margin:6px auto;max-height:250px}.d3-wardrobe-animated img{position:absolute;max-width:none!important;height:100%!important;width:auto!important;left:50%;top:0;transform:translateX(-31.64%);pointer-events:none}.d3-wardrobe-animated[data-handle="julisa"]{aspect-ratio:237/490}.d3-wardrobe-animated[data-handle="julisa"] img{transform:translateX(-73.73%)}';document.head.append(style);
+ const style=document.createElement('style');style.textContent='.d3-wardrobe-animated{position:relative;width:min(100%,99px);aspect-ratio:194/490;overflow:hidden;margin:6px auto}.d3-wardrobe-animated img{position:absolute;max-width:none!important;height:100%!important;width:auto!important;left:50%;top:0;transform:translateX(-31.64%);pointer-events:none}.d3-wardrobe-animated[data-handle="julisa"]{width:min(100%,121px);aspect-ratio:237/490}.d3-wardrobe-animated[data-handle="julisa"] img{transform:translateX(-73.73%)}';document.head.append(style);
 })();
