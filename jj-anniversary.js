@@ -43,6 +43,26 @@
   const sprites = (pajamas = false) => ['jesus', 'julisa'].map(handle => pajamas
     ? `<img alt="" class="ann-sprite ann-${handle}" src="assets/bombitas/matching-pajamas-v2-${handle}.webp">`
     : `<span class="ann-sprite ann-${handle} ann-atlas"></span>`).join('');
+  const journey = [
+    ['La aventura','The adventure','☾'],
+    ['El ruido','The noise','✦'],
+    ['Al mismo ritmo','In sync','♫'],
+    ['Cinco minutos más','Five more minutes','♡'],
+    ['El amanecer','The sunrise','◇'],
+    ['Nuestra sorpresa','Our surprise','✧']
+  ];
+  function journeyBar(stage) {
+    return `<ol class="ann-journey" aria-label="${say('Progreso del aniversario','Anniversary progress')}">${journey.map(([es,en,icon],i)=>`<li class="${i<stage?'done':i===stage?'current':''}" ${i===stage?'aria-current="step"':''}><span aria-hidden="true">${i<stage?'✓':icon}</span><small>${bi(es,en)}</small></li>`).join('')}</ol>`;
+  }
+  function chapterArt(stage) {
+    if (stage===5) return '';
+    const outfit = stage===1 || stage===3 ? 'sleep' : stage===2 ? 'dance' : stage===4 ? 'morning' : 'casual';
+    const motif = ['☾','✦','♫','♡','☀'][stage];
+    return `<div class="ann-chapter-art ann-art-${stage} ann-outfit-${outfit}" aria-hidden="true">
+      <span class="ann-art-stars">✧　·　✦　·　✧</span><span class="ann-art-motif">${motif}</span>
+      ${sprites(outfit==='sleep')}<span class="ann-art-glow"></span>
+      <span class="ann-art-label">J <b>♡</b> J</span></div>`;
+  }
   let unlocked = null;
 
   menus.push([eventPage, '✦', 'Nuestro aniversario'], [shortsPage, '▸', 'Shorts JxJ'], [previewPage, '▧', 'Vista previa del aniversario']);
@@ -272,7 +292,7 @@
         + ((!clue || preview)
           ? (preview ? '' : readout('Tu pareja tiene la pista. Marca los cuatro símbolos en orden.','Your partner has the clue. Enter the four symbols in order.')) +
           `<p class="ann-selection" aria-live="polite">${[...digits].map(d => symbols[d][0]).join(' ') || '· · · ·'} (${digits.length}/4)</p>
-          <div class="ann-actions">${symbols.map(([glyph,es,en],i) => button('symbol',glyph+' '+es,glyph+' '+en,i,busy || digits.length>=4)).join('')}
+          <div class="ann-actions ann-symbol-actions">${symbols.map(([glyph,es,en],i) => button('symbol',glyph+' '+es,glyph+' '+en,i,busy || digits.length>=4)).join('')}
           ${button('erase','Borrar último','Undo last','',busy || !digits.length)}
           ${button('sequence','Comprobar','Check',digits,busy || digits.length!==4)}</div>` : '');
     }
@@ -295,6 +315,7 @@
         ${readout('Toca una de tus piezas y luego una casilla. Toca una pieza tuya del tablero para retirarla.','Tap one of your pieces, then a slot. Tap one of your pieces on the board to remove it.')}
         <div class="ann-puzzle">${board}</div><div class="ann-deck">${deck.map(id => `<button type="button" data-anniversary-action="piece" data-value="${id}"
           aria-label="${say('Pieza','Piece')} ${id}" aria-pressed="${piece===id}" ${busy||data.tiles.includes(id)?'disabled':''}>${tile(id)}</button>`).join('')}</div>
+        <p class="ann-puzzle-count" aria-live="polite">${bi('Piezas colocadas','Pieces placed')} · ${data.tiles.filter(Boolean).length}/6</p>
         ${button('confirm','Confirmar imagen','Confirm picture','',busy || data.puzzle_ready.includes(me))}
         ${data.puzzle_ready.includes(me) ? status('Esperando la confirmación de tu pareja.','Waiting for your partner to confirm.') : ''}`;
     }
@@ -307,7 +328,7 @@
       else if (data.stage === 0) body = `<h2>${bi('El plan perfecto… según quién','The perfect plan… depending on who you ask')}</h2>
         ${readout('En el chat del Airbnb, Sani vuelve a revisar el plan. De todas las ideas de comida quedan tres. Julie mira la lista y pregunta: «¿Y después qué hacemos?»',
           'In the Airbnb group chat, Sani goes over the plan again. The big food list is down to three ideas. Julie looks at it and asks, “So what do we do after?”')}
-        <div class="ann-actions">${storyOptions()}</div>`;
+        <div class="ann-actions ann-story-choices">${storyOptions()}</div>`;
       else if (data.stage === 1) body = (data.sequence_round === 0 ? ending(data.route) : '') + sequence();
       else if (data.stage === 2) body = rhythm();
       else if (data.stage === 3 || comicReview) body = `<h2>${bi('Cinco minutos más','Five more minutes')}</h2>${comicPage(page)}
@@ -317,7 +338,7 @@
             : button('comic','Terminé de leer','I finished reading','',busy || data.comic_read.includes(me))}</div>
         ${data.stage===3 && data.comic_read.includes(me) ? status('Esperando a que tu pareja termine.','Waiting for your partner to finish.') : ''}`;
       else if (data.stage === 4) body = puzzle();
-      else body = `<h2>${bi('Shorts JxJ desbloqueado','Shorts JxJ unlocked')}</h2>
+      else body = `<div class="ann-reveal"><span aria-hidden="true">✧</span><h2>${bi('Shorts JxJ desbloqueado','Shorts JxJ unlocked')}</h2><p>${bi('La sorpresa menos secreta','The worst-kept surprise')}</p><div class="ann-scene ann-cover" aria-hidden="true"></div></div>
         ${button('short','Ver el episodio','Watch the episode')} ${button('review-comic','Volver a leer el cómic','Read the comic again')}
         <details ${endingReview?'open':''}><summary>${bi('Ver los otros finales','See the other endings')}</summary>
         <div class="ann-actions">${storyOptions(true)}</div>${endingReview?ending(endingReview):''}</details>`;
@@ -328,7 +349,13 @@
         <div class="ann-actions">${[
           ['Historia','Story'],['Símbolos','Symbols'],['Ritmo','Rhythm'],['Cómic','Comic'],['Rompecabezas','Puzzle'],['Corto','Short']
         ].map(([es,en],stage)=>button('preview-stage',es,en,stage)).join('')}</div></div>` : '';
-      root.innerHTML = `<section class="ann-panel">${header}${previewControls}${body}
+      const visualStage = comicReview ? 3 : Math.max(0,Math.min(5,data.stage));
+      const joined = data.joined.includes(me) && data.joined.length>=2;
+      root.innerHTML = `<section class="ann-panel ann-journey-panel ann-stage-${visualStage}">
+        <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>${bi('Nuestro aniversario','Our anniversary')}</p>${header}</header>
+        ${previewControls}${joined?journeyBar(visualStage):''}
+        ${joined && !comicReview && visualStage!==3 ? chapterArt(visualStage):''}
+        <div class="ann-game-body">${body}</div>
         <p class="ann-status" role="status" aria-live="polite">${esc(notice)}</p>
         ${preview ? button('profile','Volver a Perfiles','Back to Profiles') : button('events','Volver a Eventos','Back to Events')}</section>`;
       if (focused) [...root.querySelectorAll('button')].find(b => !b.disabled && b.dataset.anniversaryAction===focused && b.dataset.value===currentValue)?.focus({preventScroll:true});
@@ -467,8 +494,8 @@
     [35100,'julisa','Happy anniversary, Silly.']
   ];
   function playShort(root,current,returnPage=shortsPage) {
-    root.innerHTML = `<section class="ann-panel">
-      <h1>${bi(...shortTitle)}</h1><div class="ann-scene ann-short" aria-label="${say('Corto animado','Animated short')}">
+    root.innerHTML = `<section class="ann-panel ann-journey-panel ann-stage-5 ann-cinema">
+      <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>Shorts JxJ</p><h1>${bi(...shortTitle)}</h1></header><div class="ann-scene ann-short" aria-label="${say('Corto animado','Animated short')}">
         <div class="ann-film-frame" aria-hidden="true"></div><p class="ann-bubble" lang="en" translate="no" aria-live="polite" hidden></p></div>
       <div class="ann-actions">${button('pause','Pausar','Pause')} ${button('replay','Repetir','Replay')} ${returnPage===previewPage ? button('list','Volver a la vista previa','Back to preview') : button('list','Volver a Shorts JxJ','Back to Shorts JxJ')}</div></section>`;
     const scene = root.querySelector('.ann-short'), bubble = scene.querySelector('.ann-bubble');
