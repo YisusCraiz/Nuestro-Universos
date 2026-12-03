@@ -36,12 +36,29 @@ const prevProfile=profilePage;profilePage=async function(v){await prevProfile(v)
  ($('#profile-panel-menus')||$('#main')).insertAdjacentHTML('beforeend','<section class="d3 d3-admin"><span class="d3-kicker">JxJ · EVENT CONTROL</span><h2>December 3rd</h2><p>'+label('Vista previa independiente; no modifica el aniversario.','Separate preview; does not affect the anniversary.')+'</p><p id="d3adminstatus" role="status"></p><div class="d3-controls"><button id="d3-preview">'+label('Probar evento','Preview event')+'</button><button id="d3-early">'+label('Abrir antes de tiempo','Open early')+'</button><button id="d3-check">'+label('Comprobar archivos','Check assets')+'</button></div></section>');
  const panel=$('.d3-admin'),status=$('#d3adminstatus'),toggle=$('#d3-early');window.JJDecemberArt?.admin(panel);
  const paint=()=>{if(!panel.isConnected)return;status.textContent=t('Archivos: ','Assets: ')+(assetsReady?'10/10 ✓':t('faltan recursos','resources missing'))+' · '+(active()?t('Evento activo','Event active'):early?t('Apertura anticipada configurada','Early opening enabled'):t('Programado: 3 de diciembre, 00:00 (UTC−6)','Scheduled: Dec 3, 00:00 (UTC−6)'));toggle.innerHTML=early?label('Volver al horario automático','Return to automatic schedule'):label('Abrir antes de tiempo','Open early');toggle.disabled=!settingsReady||!assetsReady||Date.now()>=start;};
- paint();$('#d3-preview').onclick=()=>navigate(preview);$('#d3-check').onclick=async()=>{status.textContent=t('Comprobando…','Checking…');await refresh(true);paint();};toggle.onclick=async()=>{if(!owner()||state.profile.id!==uid||!assetsReady||!settingsReady)return;toggle.disabled=true;const res=await db.from('jj_december3_settings').update({early_open:!early}).eq('id',1).select('early_open').single();if(!panel.isConnected||state.profile?.id!==uid)return;if(res.error){paint();status.textContent=t('No se pudo guardar.','Could not save.');return;}early=res.data.early_open;paint();};
+ paint();$('#d3-preview').onclick=async e=>{const button=e.currentTarget;if(button.disabled)return;button.disabled=true;try{await navigate(preview);}finally{if(button.isConnected)button.disabled=false;}};$('#d3-check').onclick=async()=>{status.textContent=t('Comprobando…','Checking…');await refresh(true);paint();};toggle.onclick=async()=>{if(!owner()||state.profile.id!==uid||!assetsReady||!settingsReady)return;toggle.disabled=true;const res=await db.from('jj_december3_settings').update({early_open:!early}).eq('id',1).select('early_open').single();if(!panel.isConnected||state.profile?.id!==uid)return;if(res.error){paint();status.textContent=t('No se pudo guardar.','Could not save.');return;}early=res.data.early_open;paint();};
  }
  const saved=await db.from('jj_december3_progress').select('stage,thread,claimed').eq('user_id',uid).maybeSingle();if(v!==state.version||state.profile?.id!==uid||saved.error||!saved.data?.claimed)return;
  ($('#profile-panel-mine')||$('#main')).insertAdjacentHTML('beforeend','<section class="d3"><span class="d3-kicker">JxJ · DECEMBER 3</span><h2>'+label('Recuerdos de invierno','Winter keepsakes')+'</h2><div class="d3-rewards"><div>'+art('skin.gif')+'<h3>Winter Warmth Set</h3></div><div>'+art('exe.gif')+'<h3>EXE — Eternal Warmth</h3></div></div><p>✦ Yuki’s Nemesis</p><p><a href="'+base+'comic-'+t('es','en')+'.pdf" target="_blank" rel="noopener">'+label('Volver a leer el cómic','Read the comic again')+'</a></p><details><summary>'+label('Dedicatoria','Dedication')+'</summary><p>'+label(...dedication)+'</p></details></section>');
 };
-const prevNav=navigate;navigate=async function(p){if(p!==route&&p!==preview)return prevNav(p);await refresh();if(!allowed(p))return prevNav('home');jjCleanup();clearTimers();state.page=p;const version=++state.version;rememberRoute(historyRoute(p));shell();window.scrollTo(0,0);await mount($('#main'),p===preview,()=>state.version===version&&allowed(p));};
+const prevNav=navigate;navigate=async function(p){
+ if(p!==route&&p!==preview)return prevNav(p);
+ const uid=state.profile?.id,originVersion=state.version,isPreview=p===preview;
+ if(!couple()||(isPreview&&!owner()))return prevNav('home');
+ // Private preview never depends on asset probes or live event settings.
+ if(!isPreview){await refresh();if(state.profile?.id!==uid||state.version!==originVersion)return;if(!allowed(p))return prevNav('home');}
+ if(state.profile?.id!==uid||state.version!==originVersion||!allowed(p))return;
+ let version;
+ try{
+  jjCleanup();clearTimers();state.page=p;version=++state.version;rememberRoute(historyRoute(p));shell();window.scrollTo(0,0);
+  await mount($('#main'),isPreview,()=>state.version===version&&state.profile?.id===uid&&allowed(p));
+ }catch(e){
+  console.error('December 3 navigation',e);
+  if(state.profile?.id!==uid||(version!==undefined&&state.version!==version))return;
+  await prevNav(isPreview?'profile':'home');
+  toast(t('No se pudo abrir el evento. Vuelve a intentarlo.','Could not open the event. Please try again.'));
+ }
+};
 let lastActive=active();setInterval(()=>{const now=active();if(now===lastActive)return;lastActive=now;if(!couple())return;if(state.page==='home')paintHome();else if(state.page===route&&!now)navigate('home');},1000);
 setInterval(()=>{if(couple()&&!document.hidden)refresh().then(()=>{if(state.page==='home')paintHome();});else if(!couple())refresh();},6000);
 async function mount(main,isPreview,current){
