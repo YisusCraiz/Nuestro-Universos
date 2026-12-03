@@ -54,14 +54,15 @@
   function journeyBar(stage) {
     return `<ol class="ann-journey" aria-label="${say('Progreso del aniversario','Anniversary progress')}">${journey.map(([es,en,icon],i)=>`<li class="${i<stage?'done':i===stage?'current':''}" ${i===stage?'aria-current="step"':''}><span aria-hidden="true">${i<stage?'✓':icon}</span><small>${bi(es,en)}</small></li>`).join('')}</ol>`;
   }
-  function chapterArt(stage) {
+  function chapterArt(stage, asTile = false) {
     if (stage===5) return '';
     const outfit = stage===1 || stage===3 ? 'sleep' : stage===2 ? 'dance' : stage===4 ? 'morning' : 'midnight';
     const motif = ['☾','✦','♫','♡','☀'][stage];
-    return `<div class="ann-chapter-art ann-art-${stage} ann-outfit-${outfit}" aria-hidden="true">
+    const tag = asTile ? 'span' : 'div';
+    return `<${tag} class="ann-chapter-art ann-art-${stage} ann-outfit-${outfit}${asTile?' ann-puzzle-art':''}" aria-hidden="true">
       <span class="ann-art-stars">✧　·　✦　·　✧</span><span class="ann-art-motif">${motif}</span>
       ${sprites(outfit==='sleep')}<span class="ann-art-glow"></span>
-      <span class="ann-art-label">J <b>♡</b> J</span></div>`;
+      <span class="ann-art-label">J <b>♡</b> J</span></${tag}>`;
   }
   let unlocked = null;
 
@@ -210,7 +211,7 @@
       ${button('comic-replay','Repetir escena','Replay scene')} ${button('comic-pause','Pausar','Pause')}</div></figure>`;
   }
   function tile(piece) {
-    return `<span class="ann-tile ann-tile-${correctTiles.indexOf(piece)}" aria-hidden="true"><span class="ann-scene ann-comic-frame ann-frame-5"><span class="ann-call">${sprites(true)}</span></span></span>`;
+    return `<span class="ann-tile ann-tile-${correctTiles.indexOf(piece)}" aria-hidden="true">${chapterArt(4,true)}</span>`;
   }
 
   function rehearsal() {
