@@ -29,7 +29,10 @@
  const draw=JJWardrobe.draw;
  JJWardrobe.draw=function(canvas,handle,skin){
   draw.call(this,canvas,handle,skin);
-  if(skin!==skinId||!canvas.isConnected||canvas.nextElementSibling?.classList.contains('d3-wardrobe-animated'))return;
+  if(!canvas.isConnected||!canvas.matches('[data-wardrobe-preview],[data-wardrobe-fit]'))return;
+  const existing=canvas.nextElementSibling?.classList.contains('d3-wardrobe-animated')?canvas.nextElementSibling:null;
+  if(skin!==skinId){if(existing){existing.remove();canvas.hidden=false;canvas.style.removeProperty('display');}return;}
+  if(existing){existing.dataset.handle=handle;return;}
   const wrapper=document.createElement('div');wrapper.className='d3-wardrobe-animated';wrapper.dataset.handle=handle;
   wrapper.setAttribute('role','img');wrapper.setAttribute('aria-label',say('Calidez de invierno','Winter Warmth Set'));
   const img=document.createElement('img');img.src=url;img.alt='';img.draggable=false;wrapper.append(img);
