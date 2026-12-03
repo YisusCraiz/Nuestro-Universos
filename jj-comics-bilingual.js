@@ -5,11 +5,16 @@ let comicLanguageFilter=null;
 function comicTitle(row){return comicLanguage(row)==='en'?(row.title_en?.trim()||row.title):row.title;}
 function comicCover(row){return row?.page_text?.__comic_cover?.path||row?.pages?.[0];}
 async function comicImage(path,img,current,bucket='universe-comics'){
- if(/^assets\/winter-event\/(cover|page-[1-6])\.webp$/.test(path)){if(current())img.src=path;return;}
+ if(/^assets\/winter-event\/(cover|page-[1-6])\.webp$/.test(path)||/^assets\/december-3-2026\/cover-(es|en)\.webp$/.test(path)){if(current())img.src=path;return;}
  const {data,error}=await db.storage.from(bucket).createSignedUrl(path,3600);
  if(!current())return;if(error)throw error;img.src=data.signedUrl;
 }
 universeReadComic=async function(row){
+ if(row.december3Pdf){
+  const lang=comicLanguage(row),file='assets/december-3-2026/comic-'+lang+'.pdf';
+  modal(`<div class="comic-reader-heading"><h2 translate="no">${esc(comicTitle(row))}</h2><p>${bi('Recuerdo del evento · 15 páginas','Event keepsake · 15 pages')}</p></div><img class="comic-cover-preview" src="assets/december-3-2026/cover-${lang}.webp" alt="${esc(comicTitle(row))}"><div class="row"><a class="btn" href="${file}" target="_blank" rel="noopener">${bi('Abrir PDF','Open PDF')}</a><a class="btn secondary" href="${file}" download="December-3rd-${lang}.pdf">${bi('Descargar PDF','Download PDF')}</a></div>`);return;
+ }
+
  if(row.giftPdf){
   modal(`<h2 translate="no">${esc(comicTitle(row))}</h2><div class="row" id="received-pdf"></div><p id="received-pdf-status" role="status"></p>`);
   const root=$('#received-pdf');
@@ -95,6 +100,14 @@ universeComics=async function(v){
   }catch{receivedUnavailable=true;}
  }
  try{rows.push(...await WinterEvent.comicRows());}catch{}
+ if(!state.demo&&['jesus','julisa'].includes(state.profile?.handle)){
+  try{const {data,error}=await db.rpc('jj_december3_comics_available');if(error)throw error;if(data===true){
+   for(const [lang,title] of [['es','La calidez que quería darte'],['en','The Warmth I Wanted to Give You']]){
+    const id='december3-2026-'+lang;if(rows.some(r=>r.id===id))continue;
+    rows.push({id,title,title_en:lang==='en'?title:'',position:1,created_at:'2026-12-03T06:00:00Z',page_text:{__comic_language:{code:lang},__comic_cover:{path:'assets/december-3-2026/cover-'+lang+'.webp'}},pages:[],december3Pdf:true});
+   }
+  }}catch(e){console.warn('December 3 comic archive unavailable',e);}
+ }
  if(v!==state.version)return;
  const options=[['es','Español','Español'],['en','English','English'],['unassigned','Sin clasificar','Unassigned']];
  if(comicLanguageFilter===null){const preferred=say('es','en');comicLanguageFilter=rows.some(r=>comicLanguage(r)===preferred)?preferred:options.find(([code])=>rows.some(r=>comicLanguage(r)===code))?.[0]||preferred;}
@@ -104,7 +117,7 @@ universeComics=async function(v){
   const selected=rows.filter(r=>comicLanguage(r)===comicLanguageFilter).sort((a,b)=>a.position-b.position||String(a.created_at||'').localeCompare(String(b.created_at||'')));
   $('#main').innerHTML=lifeHeading('Cómics','Comics','Nuestras historias, una portada a la vez.','Our stories, one cover at a time.')+
    `<div class="comic-toolbar"><label>${bi('Idioma del cómic','Comic language')}<select id="comic-language-filter">${options.map(([code,es,en])=>`<option value="${code}" ${comicLanguageFilter===code?'selected':''}>${say(es,en)} (${rows.filter(r=>comicLanguage(r)===code).length})</option>`).join('')}</select></label>${jjButton('add-comic','+ Añadir cómic','+ Add comic')}</div>`+
-   `<div class="comic-library">${selected.map(r=>`<article class="comic-card"><button class="comic-card-open" data-read-comic="${esc(r.id)}"><span class="comic-card-cover"><img data-comic-cover="${esc(r.id)}" alt="${esc(comicTitle(r))}" loading="lazy" style="opacity:0"><span class="comic-cover-placeholder">${bi('Cómic','Comic')}</span></span><h2 translate="no">${esc(comicTitle(r))}</h2>${r.giftPdf?.name?`<small translate="no">${esc(r.giftPdf.name)}</small>`:''}</button>${r.owner_id===state.profile.id?`<button class="text-button" data-edit-comic="${esc(r.id)}">${bi('Editar cómic','Edit comic')}</button>`:''}</article>`).join('')}</div>${selected.length?'':`<p class="comic-empty">${bi('No hay cómics en este filtro. Elige otro idioma arriba; los anteriores sin idioma están en Sin clasificar.','No comics match this filter. Choose another language above; older comics without a language are under Unassigned.')}</p>`}${comicLanguageFilter==='unassigned'&&selected.length?`<p class="hint">${bi('Estos cómics aún no tienen idioma. Abre Editar cómic y elige Español o English para clasificarlos.','These comics do not have a language yet. Open Edit comic and choose Español or English to classify them.')}</p>`:''}`;
+   `<div class="comic-library">${selected.map(r=>`<article class="comic-card"><button class="comic-card-open" data-read-comic="${esc(r.id)}"><span class="comic-card-cover"><img data-comic-cover="${esc(r.id)}" alt="${esc(comicTitle(r))}" loading="lazy" style="opacity:0"><span class="comic-cover-placeholder">${bi('Cómic','Comic')}</span></span><h2 translate="no">${esc(comicTitle(r))}</h2>${r.december3Pdf?`<small>${bi('3 de diciembre · PDF · 15 páginas','December 3 · PDF · 15 pages')}</small>`:r.giftPdf?.name?`<small translate="no">${esc(r.giftPdf.name)}</small>`:''}</button>${r.owner_id===state.profile.id?`<button class="text-button" data-edit-comic="${esc(r.id)}">${bi('Editar cómic','Edit comic')}</button>`:''}</article>`).join('')}</div>${selected.length?'':`<p class="comic-empty">${bi('No hay cómics en este filtro. Elige otro idioma arriba; los anteriores sin idioma están en Sin clasificar.','No comics match this filter. Choose another language above; older comics without a language are under Unassigned.')}</p>`}${comicLanguageFilter==='unassigned'&&selected.length?`<p class="hint">${bi('Estos cómics aún no tienen idioma. Abre Editar cómic y elige Español o English para clasificarlos.','These comics do not have a language yet. Open Edit comic and choose Español or English to classify them.')}</p>`:''}`;
   if(receivedUnavailable){
    const notice=document.createElement('p');notice.className='hint';
    notice.textContent=say('Los cómics recibidos no cargaron. Vuelve a abrir este apartado.','Received comics did not load. Reopen this section.');
