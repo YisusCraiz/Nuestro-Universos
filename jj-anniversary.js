@@ -56,7 +56,7 @@
   }
   function chapterArt(stage) {
     if (stage===5) return '';
-    const outfit = stage===1 || stage===3 ? 'sleep' : stage===2 ? 'dance' : stage===4 ? 'morning' : 'casual';
+    const outfit = stage===1 || stage===3 ? 'sleep' : stage===2 ? 'dance' : stage===4 ? 'morning' : 'midnight';
     const motif = ['☾','✦','♫','♡','☀'][stage];
     return `<div class="ann-chapter-art ann-art-${stage} ann-outfit-${outfit}" aria-hidden="true">
       <span class="ann-art-stars">✧　·　✦　·　✧</span><span class="ann-art-motif">${motif}</span>
@@ -188,10 +188,26 @@
   };
 
   const readout = (es,en) => `<p>${bi(es,en)}</p>`;
+  const comicDialogues = [
+    [['julisa','¿Una pregunta antes de dormir?','One question before we sleep?'],['jesus','Solo una… lo prometo.','Just one… I promise.']],
+    [['jesus','Entonces tengo otra pregunta.','Then I have another question.'],['julisa','No, no, no… bueno, una más.','No, no, no… okay, one more.']],
+    [['julisa','¿Ya viste la hora?','Have you seen the time?'],['jesus','Contigo se me olvida.','I lose track of time with you.']],
+    [['jesus','Buenas noches, Julie.','Good night, Julie.'],['julisa','Buenas noches, Silly.','Good night, Silly.']],
+    [['jesus','Ya salió el sol…','The sun is already up…'],['julisa','Cinco minutos más.','Five more minutes.']],
+    [['julisa','¿Sigues ahí?','Are you still there?'],['jesus','Aquí sigo.','I’m still here.']]
+  ];
   function comicPage(page) {
-    return `<figure class="ann-comic"><div class="ann-scene ann-comic-frame ann-frame-${page}" aria-hidden="true">
-      <div class="ann-call">${sprites(true)}</div></div>
-      <figcaption>${bi(...comic[page])}</figcaption></figure>`;
+    const dialogue = comicDialogues[page].map(([who,es,en],i)=>`<span class="ann-comic-dialog ann-dialog-${i}" data-speaker="${who}">${bi(es,en)}</span>`).join('');
+    const times = ['23:40','00:35','02:10','03:48','06:15','07:02'];
+    return `<figure class="ann-comic ann-motion-comic"><div class="ann-scene ann-comic-frame ann-frame-${page}">
+      <div class="ann-comic-sky" aria-hidden="true"></div>
+      <div class="ann-call" aria-hidden="true">${sprites(true)}</div>
+      <span class="ann-comic-time" aria-hidden="true">◉ · ${times[page]}</span>
+      <span class="ann-comic-particles" aria-hidden="true">✦　·　✧　·　✦</span>
+      ${dialogue}<span class="ann-comic-progress" aria-hidden="true"></span></div>
+      <figcaption>${bi(...comic[page])}</figcaption>
+      <div class="ann-comic-tools"><small>${bi('Escena animada · 16 segundos','Animated scene · 16 seconds')}</small>
+      ${button('comic-replay','Repetir escena','Replay scene')} ${button('comic-pause','Pausar','Pause')}</div></figure>`;
   }
   function tile(piece) {
     return `<span class="ann-tile ann-tile-${correctTiles.indexOf(piece)}" aria-hidden="true"><span class="ann-scene ann-comic-frame ann-frame-5"><span class="ann-call">${sprites(true)}</span></span></span>`;
@@ -459,6 +475,24 @@
       }
       if (action === 'symbol') { digits += value; return paint(); }
       if (action === 'erase') { digits = digits.slice(0,-1); return paint(); }
+      if (action === 'comic-replay') {
+        const figure = root.querySelector('.ann-motion-comic');
+        if (figure) {
+          const fresh = document.createElement('template');
+          fresh.innerHTML = comicPage(page);
+          figure.replaceWith(fresh.content.firstElementChild);
+          root.querySelector('[data-anniversary-action="comic-replay"]')?.focus({preventScroll:true});
+        }
+        return;
+      }
+      if (action === 'comic-pause') {
+        const figure = root.querySelector('.ann-motion-comic');
+        if (figure) {
+          const paused = figure.classList.toggle('ann-comic-paused');
+          target.innerHTML = paused ? bi('Continuar','Resume') : bi('Pausar','Pause');
+        }
+        return;
+      }
       if (action === 'next' || action === 'prev') { page += action==='next'?1:-1; return paint(); }
       if (action === 'review-comic' || action === 'close-comic') { comicReview = action==='review-comic'; page = 0; return paint(); }
       if (action === 'ending-preview') { endingReview = value; return paint(); }
