@@ -156,3 +156,103 @@
 .ann-film-frame {width:100%;aspect-ratio:3/2;transform-origin:center}
 .ann-short .ann-bubble {top:auto;bottom:3px;margin:0;max-width:90%;color:#241a27}
 .ann-short .ann-bubble::after {display:none}
+
+
+/* Anniversary visual refresh: presentation only, existing cooperative rules untouched. */
+.ann-journey-panel {
+  --ann-ink:#fff2e7;--ann-peach:#ffdcad;--ann-line:#b893c7;
+  --ann-glow:#ffbc83;--ann-accent:#e7acd0;
+  box-sizing:border-box;width:min(100%,900px);padding:clamp(12px,3vw,32px);
+  background:radial-gradient(ellipse at 50% 0,#56374f70,transparent 45%),linear-gradient(160deg,#1b182e,#2d203e 55%,#1a192e);
+  border:1px solid #ac86b6;border-radius:26px;box-shadow:0 16px 60px #0d091f90,inset 0 0 0 4px #cba2dc0b;
+}
+.ann-journey-panel.ann-stage-4,.ann-journey-panel.ann-stage-5 {
+  --ann-glow:#ffcc8b;--ann-accent:#ffd4b0;
+  background:radial-gradient(ellipse at 50% 0,#ad665d53,transparent 55%),linear-gradient(155deg,#35263c,#271d35 65%,#1c192c);
+}
+.ann-journey-header {text-align:center;padding:4px 0 12px}
+.ann-journey-header>span {display:block;color:#f2bc91;font-size:.95rem;letter-spacing:.35em}
+.ann-journey-header>p {margin:.3rem 0;color:#ebc6d9;font-size:.85rem;letter-spacing:.11em}
+.ann-journey-header h1 {font:700 clamp(1.55rem,5vw,3rem)/1.12 Georgia,serif;letter-spacing:-.025em;text-wrap:balance;color:#ffe4bd;text-shadow:0 2px 18px #ffad7450;margin:.2rem 0}
+.ann-journey {list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;position:relative}
+.ann-journey li {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:5px;min-width:0;color:#c4b2cf}
+.ann-journey li>span {display:grid;place-items:center;width:clamp(27px,5vw,42px);aspect-ratio:1;border:1px solid #a082aa;border-radius:50%;background:#30253f;font-size:clamp(.9rem,3vw,1.4rem);line-height:1}
+.ann-journey small {font-size:clamp(.62rem,1.5vw,.82rem);line-height:1.25;overflow-wrap:anywhere}
+.ann-journey li.done>span {color:#fee0aa;background:#4b364b;border-color:#e4b48b}
+.ann-journey li.current {color:#ffe6bc;font-weight:700}
+.ann-journey li.current>span {color:#2b1b30;background:linear-gradient(135deg,#fff0c8,#f4a9a2);border-color:#fff2d5;box-shadow:0 0 14px #ffb87d75}
+.ann-chapter-art {position:relative;isolation:isolate;overflow:hidden;height:clamp(150px,36vw,310px);margin:0 0 14px;border:1px solid #a885b1;border-radius:18px;background: #30243d url('assets/anniversary-jxj/room.webp') center 57%/cover no-repeat;box-shadow:inset 0 0 22px #18102380}
+.ann-chapter-art::before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#251c4c89,#30244c2c 60%,#1c142e85)}
+.ann-art-0::before,.ann-art-1::before {background:linear-gradient(180deg,#171d56c9,#35294e75 54%,#24162e71)}
+.ann-art-2::before {background:linear-gradient(115deg,#254f8370,#8e396050 65%,#23152e9e)}
+.ann-art-4::before {background:linear-gradient(180deg,#f0ab7125,transparent 50%,#42243a55)}
+.ann-chapter-art .ann-sprite {height:94%;width:auto;aspect-ratio:1;bottom:1%;z-index:1;filter:drop-shadow(0 7px 5px #180e2b8c)}
+.ann-chapter-art .ann-jesus {left:50%;transform:translateX(-92%) rotate(-2deg)}
+.ann-chapter-art .ann-julisa {right:50%;transform:translateX(92%) rotate(2deg)}
+.ann-outfit-dance .ann-atlas,.ann-outfit-morning .ann-atlas {background-image:url('assets/bombitas/shared-outfits-v1.webp');background-size:400% 200%}
+.ann-outfit-dance .ann-jesus {background-position:0 0}
+.ann-outfit-dance .ann-julisa {background-position:33.333% 0}
+.ann-outfit-morning .ann-jesus {background-position:66.667% 0}
+.ann-outfit-morning .ann-julisa {background-position:100% 0}
+.ann-art-stars {position:absolute;left:0;right:0;top:7%;text-align:center;color:#ffdfc7;letter-spacing:.18em;font-size:clamp(.8rem,2vw,1.3rem);text-shadow:0 0 10px #ffcf9e}
+.ann-art-motif {position:absolute;top:20%;right:10%;font-size:clamp(2rem,7vw,4.5rem);line-height:1;color:#ffedc6;text-shadow:0 0 24px #ffad85b0}
+.ann-art-glow {position:absolute;inset:auto 10% 0;height:18%;background:radial-gradient(ellipse,#f9a78160,transparent 70%);z-index:-1;pointer-events:none}
+.ann-art-label {position:absolute;bottom:7%;right:5%;color:#ffe8c7;font:700 .85rem Georgia,serif;letter-spacing:.1em}
+.ann-art-label b {color:#f3adc0}
+.ann-game-body {background:linear-gradient(145deg,#3f2b4b88,#241c37c9);padding:clamp(13px,3vw,26px);border:1px solid #a282b15c;border-radius:18px;box-shadow:inset 0 0 0 1px #ebcced0a}
+.ann-game-body h2 {font:700 clamp(1.15rem,3vw,1.7rem)/1.2 Georgia,serif;text-wrap:balance;text-align:center;margin:.2rem 0 .8rem}
+.ann-game-body p {color:#f4e3ed}
+.ann-journey-panel .btn {color:#ffe8cd;background:linear-gradient(145deg,#65405b,#3e2b4d);border:1px solid #d7a9ba;border-radius:13px;box-shadow:0 2px 8px #130e216b;padding:.65rem .9rem;font-weight:650}
+.ann-journey-panel .btn:not(:disabled):hover {border-color:#ffe0b7;box-shadow:0 0 14px #ffb88155}
+.ann-journey-panel .btn:disabled {opacity:.5}
+.ann-story-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+.ann-story-choices .btn {min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;font-size:clamp(.85rem,2.3vw,1.1rem);padding:.65rem .3rem}
+.ann-story-choices .btn::before {font-size:clamp(1.7rem,5vw,2.8rem);line-height:1;text-shadow:0 0 15px #ffb68595}
+.ann-story-choices [data-value="horror"]::before {content:"▣"}
+.ann-story-choices [data-value="dance"]::before {content:"♫"}
+.ann-story-choices [data-value="both"]::before {content:"♡"}
+.ann-story-choices [data-value="both"] {background:linear-gradient(145deg,#805169,#54344d);border-color:#ffd6ae}
+.ann-journey-panel .ann-clue {list-style-position:inside;padding:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ann-journey-panel .ann-clue li {text-align:center;border:1px solid #bc91b7;border-radius:12px;background:#251d36;padding:.6rem .25rem;color:#ffe4bd;font-size:clamp(.75rem,2vw,1rem)}
+.ann-journey-panel .ann-clue li span[aria-hidden] {display:block;font-size:1.6rem;color:#f9c88c}
+.ann-journey-panel .ann-selection {text-align:center;font-size:clamp(1.1rem,4vw,1.7rem);color:#ffe2b3;border:1px dashed #b58ca8;border-radius:12px;padding:.6rem;background:#211a31}
+.ann-symbol-actions {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.ann-symbol-actions .btn {min-width:0;padding:.5rem .2rem}
+.ann-symbol-actions [data-anniversary-action="symbol"] {min-height:65px;background:linear-gradient(145deg,#62415e,#3c2b50);font-size:clamp(.75rem,2vw,1.05rem);border-color:#e3b69f}
+.ann-symbol-actions [data-anniversary-action="erase"],.ann-symbol-actions [data-anniversary-action="sequence"] {grid-column:span 2}
+.ann-journey-panel .ann-beats {justify-content:center;padding:14px 10px;gap:clamp(8px,3vw,24px);border:1px solid #af8eb36b;border-radius:18px;background:#211a32}
+.ann-journey-panel .ann-beats i {width:clamp(38px,13vw,85px);background:radial-gradient(circle at 35% 30%,#68516e,#32253f 70%);border:2px solid #a983b1;box-shadow:inset 0 0 10px #130e23}
+.ann-journey-panel .ann-beats i.lit {background:radial-gradient(circle,#fff8cf,#ffca8a 55%,#c96d80);box-shadow:0 0 25px #ffc482a0;border-color:#fff1c4}
+.ann-journey-panel .ann-beats i.hit {border-color:#b4f5c4;box-shadow:0 0 14px #a1e9bd60}
+.ann-game-body [data-anniversary-action="beat"],.ann-game-body [data-anniversary-action="dance_ready"],.ann-game-body [data-anniversary-action="confirm"],.ann-game-body [data-anniversary-action="short"] {display:block;min-height:52px;width:min(100%,420px);margin:12px auto;color:#2d1e31;background:linear-gradient(145deg,#fff0c4,#f6ba91);border-color:#ffe5c1;font-size:1.1rem;text-align:center}
+.ann-journey-panel #ann-beat-label {min-height:1.6em;text-align:center;color:#ffe3b2;font-weight:700}
+.ann-journey-panel .ann-comic {border:1px solid #cba9bf;border-radius:15px;overflow:hidden;background:#251d35}
+.ann-journey-panel .ann-comic .ann-scene {border-radius:0;box-shadow:none}
+.ann-journey-panel .ann-comic figcaption {text-align:center;padding:14px;color:#ffdcad}
+.ann-journey-panel .ann-comic + .ann-actions {justify-content:center}
+.ann-journey-panel .ann-puzzle {padding:6px;background:#21182c;border:1px solid #ca9cb3;border-radius:13px;gap:4px}
+.ann-journey-panel .ann-puzzle button,.ann-journey-panel .ann-deck button {border-color:#bd93b1;border-radius:8px;background:#3a294a;color:#f5d1ae;font-size:1.1rem}
+.ann-journey-panel .ann-deck {padding:6px;gap:8px}
+.ann-journey-panel .ann-deck button[aria-pressed="true"] {outline:3px solid #ffe1a7;box-shadow:0 0 14px #ffc17c86}
+.ann-journey-panel .ann-puzzle-count {text-align:center;color:#ffe0b2;font-weight:700}
+.ann-reveal {text-align:center}
+.ann-reveal>span {font-size:2.6rem;color:#ffe2a8;text-shadow:0 0 22px #ffb879}
+.ann-reveal .ann-cover {border:1px solid #e5b891;box-shadow:0 0 25px #ffb97c30}
+.ann-journey-panel .ann-status:not(:empty) {background:#36243f;padding:.7rem .8rem;border:1px solid #b48ca9;border-radius:10px}
+.ann-journey-panel .ann-status:empty {margin:0;min-height:8px}
+.ann-journey-panel .ann-preview {padding:10px 0;border-color:#ac85b25c;margin-bottom:14px}
+.ann-journey-panel .ann-preview p {color:#dcc8e4;font-size:.85rem;margin:0}
+.ann-journey-panel .ann-preview .btn {font-size:.82rem;padding:.35rem .6rem}
+.ann-cinema .ann-short {border:1px solid #e3b99e;box-shadow:0 0 28px #ffae7430}
+.ann-cinema .ann-actions {justify-content:center}
+@media(max-width:420px) {
+  .ann-journey-panel {padding:10px;border-radius:17px}
+  .ann-game-body {padding:12px}
+  .ann-journey {gap:3px}
+  .ann-journey small {font-size:.61rem}
+  .ann-chapter-art {height:165px}
+  .ann-story-choices {gap:6px}
+  .ann-symbol-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ann-symbol-actions [data-anniversary-action="erase"],.ann-symbol-actions [data-anniversary-action="sequence"] {grid-column:span 1}
+  .ann-journey-panel .ann-clue {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
