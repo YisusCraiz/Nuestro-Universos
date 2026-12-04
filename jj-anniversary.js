@@ -259,8 +259,7 @@
           figure.querySelector('output').textContent='0:'+String(Math.floor(Math.min(time,24000)/1000)).padStart(2,'0')+' / 0:24';
         }
       }
-      if(typeof time==='number' && time<24000) raf=requestAnimationFrame(sync);
-      else raf=requestAnimationFrame(sync); // keep scrub and replay available
+      raf=requestAnimationFrame(sync);
     };
     input.addEventListener('input',()=>comicTime(figure,Number(input.value)));
     raf=requestAnimationFrame(sync);
@@ -343,6 +342,7 @@
     }
 
     let busy = false, polling = false, notice = '', digits = '', piece = 0, page = 0;
+    let offline = false, lastScoreAttempt = 0;
     let puzzleHint = null, puzzleHints = 0, puzzleFails = 0, sequenceFails = 0;
     let puzzleReference = false, combo = 0, bestCombo = 0, lastHit = -2;
     let storyStep = 0, snack = '', chosenRoute = '';
@@ -488,7 +488,7 @@
       const oldPage = oldComic?.dataset.comicPage;
       root.innerHTML = `<section class="ann-panel ann-journey-panel ann-stage-${visualStage}">
         <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>${bi('Nuestro aniversario','Our anniversary')}</p>${header}<p>${bi('Aventura cooperativa · 8–12 min aprox.','Co-op adventure · approx. 8–12 min')}</p></header>
-        ${previewControls}${joined?journeyBar(visualStage):''}
+        ${previewControls}${joined?journeyBar(visualStage):''}${preview?'':`<p class="ann-connection ${offline?'offline':''}" role="status">${offline?bi('Reconectando… Tu avance se conserva.','Reconnecting… Your progress is safe.'):bi('Conexión cooperativa activa','Co-op connection active')}</p>`}
         ${joined && !comicReview && visualStage!==3 && visualStage!==4 ? chapterArt(visualStage):''}
         <div class="ann-game-body">${body}</div>
         <p class="ann-status" role="status" aria-live="polite">${esc(notice)}</p>
@@ -506,6 +506,7 @@
       if (next.data.sequence_round !== data.sequence_round) {digits = ''; sequenceFails = 0;}
       if (puzzleHint && next.data.tiles?.[puzzleHint.slot-1]===puzzleHint.piece) puzzleHint=null;
       if (next.data.stage !== data.stage) notice = '';
+      else if(next.data.stage===2 && next.data.dance_wins>data.dance_wins) notice=say('¡Coreografía superada! Siguiente nivel.','Routine cleared! Next level.');
       const changed = context(next.data) !== context(data);
       ({data,offset} = next);
       if (!preview) refreshShorts(owner,data);
@@ -516,8 +517,8 @@
       polling = true;
       try {
         const next = await request();
-        if (current() && !busy) update(next);
-      } catch { /* Preserve the current scene while reconnecting. */ }
+        if (current() && !busy) {const recovered=offline;offline=false;update(next);if(recovered)paint();}
+      } catch { if(current()&&!offline){offline=true;const label=root.querySelector('.ann-connection');if(label){label.classList.add('offline');label.innerHTML=bi('Reconectando… Tu avance se conserva.','Reconnecting… Your progress is safe.');}} }
       finally { polling = false; }
     }
     async function act(action,value = null,round = null) {
@@ -527,6 +528,7 @@
       try {
         const next = await request(action,value,round);
         if (current()) {
+          offline=false;
           if (action === 'place') piece = 0;
           if (action === 'dance_score' && next.data.stage === 2 && !next.data.dance_start) {
             notice = next.data.dance_wins > (data.dance_wins||0) ? say('¡Coreografía superada! Siguiente nivel.','Routine cleared! Next level.') : say('Casi. Vamos otra vez.','Close. Let’s go again.');
@@ -539,11 +541,15 @@
           TRY_SEQUENCE:['La secuencia no coincide. Prueben de nuevo.','The sequence doesn’t match. Try again.'],
           OCCUPIED:['Retiren primero la pieza de esa casilla.','Remove the piece in that slot first.'],
           TRY_PUZZLE:['Todavía hay piezas fuera de lugar.','Some pieces are still out of place.'],
-          EVENT_CHANGED:['La ronda cambió. Actualizando…','The round changed. Refreshing…']
+          EVENT_CHANGED:['La ronda cambió. Actualizando…','The round changed. Refreshing…'],
+          PARTNER_TURN:['Es el turno de tu pareja.','It’s your partner’s turn.'],
+          WAIT_PARTNER:['Esperen a que ambos estén conectados.','Wait until both of you have joined.'],
+          SECTION_HIDDEN:['El evento está oculto.','The event is hidden.']
         };
-        notice = say(...(messages[error.message] || ['Comprueba la conexión y vuelve a intentar.','Check your connection and try again.']));
-        if (error.message === 'TRY_SEQUENCE') {digits = ''; sequenceFails++;}
-        if (error.message === 'TRY_PUZZLE') puzzleFails++;
+        const code=Object.keys(messages).find(key=>String(error.message).includes(key));
+        notice = say(...(messages[code] || ['Comprueba la conexión y vuelve a intentar.','Check your connection and try again.']));
+        if (code === 'TRY_SEQUENCE') {digits = ''; sequenceFails++;}
+        if (code === 'TRY_PUZZLE') puzzleFails++;
       } finally {
         busy = false;
         if (current()) { paint(); void refresh(); }
@@ -553,7 +559,7 @@
       if (!current() || data.stage !== 2 || !data.dance_start) return;
       if (activeRound !== data.dance_round) {
         activeRound = data.dance_round;
-        beatMask = Array(beats).fill(0);combo=bestCombo=0;lastHit=-2;
+        beatMask = Array(beats).fill(0);combo=bestCombo=0;lastHit=-2;lastScoreAttempt=0;
       }
       const elapsed = Date.now() + offset - data.dance_start;
       const pattern=patternFor(data.dance_wins), nearest=closestBeat(elapsed,data.dance_wins);
@@ -568,8 +574,8 @@
         : elapsed < 14000 ? say('¡Ahora!','Now!')
         : say('Comprobando la ronda…','Checking the round…');
       if (label && label.textContent !== text) label.textContent = text;
-      if (elapsed > 14000 && !data.submitted && !scoreSending && !busy && !document.hidden) {
-        scoreSending = true;
+      if (elapsed > 14000 && !data.submitted && !scoreSending && !busy && !document.hidden && Date.now()-lastScoreAttempt>=1500) {
+        scoreSending = true;lastScoreAttempt=Date.now();
         act('dance_score',beatMask.join(''),activeRound).finally(() => { scoreSending = false; });
       }
       const counter = root.querySelector('#ann-hit-count');
@@ -671,18 +677,19 @@
   }
 
   const captions = [
-    [7200,'julisa','What are you hiding?'], [11000,'jesus','Nothing.'],
-    [15500,'julisa','Then why is “nothing” in your hair?'], [20700,'jesus','And what’s that?'],
-    [25200,'julisa','Also nothing.'], [32400,'jesus','Happy anniversary, Julie.'],
-    [35100,'julisa','Happy anniversary, Silly.']
+    [7200,'julisa','What are you hiding?','¿Qué estás escondiendo?'], [11000,'jesus','Nothing.','Nada.'],
+    [15500,'julisa','Then why is “nothing” in your hair?','¿Entonces por qué tienes «nada» en el cabello?'], [20700,'jesus','And what’s that?','¿Y eso qué es?'],
+    [25200,'julisa','Also nothing.','Tampoco es nada.'], [32400,'jesus','Happy anniversary, Julie.','Feliz aniversario, Julie.'],
+    [35100,'julisa','Happy anniversary, Silly.','Feliz aniversario, Silly.']
   ];
   function playShort(root,current,returnPage=shortsPage) {
     root.innerHTML = `<section class="ann-panel ann-journey-panel ann-stage-5 ann-cinema">
       <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>Shorts JxJ</p><h1>${bi(...shortTitle)}</h1></header><div class="ann-scene ann-short" aria-label="${say('Corto animado','Animated short')}">
         <div class="ann-film-frame" aria-hidden="true"></div><p class="ann-bubble" lang="en" translate="no" aria-live="polite" hidden></p></div>
-      <div class="ann-actions">${button('pause','Pausar','Pause')} ${button('replay','Repetir','Replay')} ${returnPage===previewPage ? button('list','Volver a la vista previa','Back to preview') : button('list','Volver a Shorts JxJ','Back to Shorts JxJ')}</div></section>`;
+      <p class="ann-short-subtitle" lang="es" hidden></p><p class="ann-short-clock" aria-live="off">0:00 / 0:38</p><div class="ann-actions">${button('pause','Pausar','Pause')} ${button('replay','Repetir','Replay')} ${returnPage===previewPage ? button('list','Volver a la vista previa','Back to preview') : button('list','Volver a Shorts JxJ','Back to Shorts JxJ')}</div></section>`;
     const scene = root.querySelector('.ann-short'), bubble = scene.querySelector('.ann-bubble');
     const pause = root.querySelector('[data-anniversary-action="pause"]');
+    const subtitle=root.querySelector('.ann-short-subtitle'), clockLabel=root.querySelector('.ann-short-clock');
     let elapsed = 0, previous = performance.now(), paused = false, frame, lastCaption;
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     function tick(now) {
@@ -699,13 +706,14 @@
       if (elapsed>=38000) caption = captions.at(-1);
       if (caption!==lastCaption) {
         lastCaption=caption;
-        bubble.hidden=!caption;
+        bubble.hidden=!caption;subtitle.hidden=!caption||say('es','en')!=='es';subtitle.textContent=caption?caption[3]:'';
         if (caption) {
           bubble.dataset.speaker=caption[1];
           bubble.setAttribute('aria-label',`${caption[1]==='jesus'?'Jesús':'Julie'}: ${caption[2]}`);
           bubble.textContent=caption[2];
         }
       }
+      const clockText='0:'+String(Math.floor(elapsed/1000)).padStart(2,'0')+' / 0:38';if(clockLabel.textContent!==clockText)clockLabel.textContent=clockText;
       if (elapsed<38000) frame=requestAnimationFrame(tick);
       else pause.disabled=true;
     }
