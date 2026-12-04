@@ -292,6 +292,7 @@
     }
 
     let busy = false, polling = false, notice = '', digits = '', piece = 0, page = 0;
+    let puzzleHint = null, puzzleHints = 0, puzzleFails = 0, sequenceFails = 0;
     let comicReview = false, endingReview = null, activeRound = 0, beatMask = Array(beats).fill(0), scoreSending = false, lastPulse;
     const context = value => JSON.stringify({...value,server_time:undefined});
     const status = (waitingEs,waitingEn) => readout(waitingEs,waitingEn);
@@ -308,6 +309,8 @@
       const clue = data.clue;
       const round = data.sequence_round + 1, count = 5+round;
       return `<h2>${bi('¿De dónde vino el ruido?','Where did that noise come from?')} · ${round}/4</h2>`
+         + `<div class="ann-level-meter" aria-label="${say('Rondas','Rounds')}">${Array.from({length:4},(_,i)=>`<span class="${i<round-1?'done':i===round-1?'current':''}">${i+1}</span>`).join('')}</div>`
+        + (sequenceFails>=2 ? readout('Yuki: Sin prisas, separen los símbolos en grupos de tres.','Yuki: Take your time; split the symbols into groups of three.') : '')
         + (clue ? readout(...(preview ? ['Marca los símbolos en este orden.','Enter the symbols in this order.']
           : ['Lee estos símbolos en orden a tu pareja.','Read these symbols to your partner in order.']))
           + `<ol class="ann-clue">${[...clue].map(d => `<li>${symbol(d)}</li>`).join('')}</ol>` : '')
@@ -331,13 +334,17 @@
 
     function puzzle() {
       const deck = preview ? [8,2,11,4,1,10,6,9,3,12,5,7] : isJesus ? [4,1,6,2,5,3] : [11,8,12,7,10,9];
-      const board = data.tiles.map((id,i) => `<button type="button" data-anniversary-action="slot" data-value="${i+1}"
+      const board = data.tiles.map((id,i) => `<button type="button" class="${puzzleHint?.slot===i+1?'ann-hint-slot':''} ${id&&puzzleHint?.piece===id?'ann-hint-piece':''}" data-anniversary-action="slot" data-value="${i+1}"
         aria-label="${say('Casilla','Slot')} ${i+1}${id ? ', '+say('ocupada','occupied') : ''}" ${busy?'disabled':''}>${id?tile(id):i+1}</button>`).join('');
       return `<h2>${bi('La foto del amanecer','The sunrise picture')}</h2>
         ${readout('Toca una de tus piezas y luego una casilla. Toca una pieza tuya del tablero para retirarla.','Tap one of your pieces, then a slot. Tap one of your pieces on the board to remove it.')}
-        <div class="ann-puzzle">${board}</div><div class="ann-deck">${deck.map(id => `<button type="button" data-anniversary-action="piece" data-value="${id}"
+        <div class="ann-puzzle">${board}</div><div class="ann-deck">${deck.map(id => `<button type="button" class="${puzzleHint?.piece===id?'ann-hint-piece':''}" data-anniversary-action="piece" data-value="${id}"
           aria-label="${say('Pieza','Piece')} ${id}" aria-pressed="${piece===id}" ${busy||data.tiles.includes(id)?'disabled':''}>${tile(id)}</button>`).join('')}</div>
         <p class="ann-puzzle-count" aria-live="polite">${bi('Piezas colocadas','Pieces placed')} · ${data.tiles.filter(Boolean).length}/12</p>
+        <div class="ann-puzzle-tools">${button('puzzle-hint','Pista de Yuki','Yuki’s hint','',busy || puzzleHints>=3 || data.puzzle_ready.includes(me))}<small>${bi('Pistas disponibles','Hints left')}: ${3-puzzleHints}/3</small></div>
+        ${piece?`<p class="ann-piece-selected">${bi('Pieza seleccionada','Selected piece')}: ${piece} · ${bi('Elige una casilla','Choose a slot')}</p>`:''}
+        ${puzzleHint?readout('Pieza dorada → casilla azul. Si está ocupada, retírenla primero.','Gold piece → blue slot. If occupied, remove that piece first.'):''}
+        ${puzzleFails>=2?readout('Yuki: Revisen el cielo y los bordes de la imagen. ¡No se rindan!','Yuki: Check the sky and the edges of the picture. Don’t give up!'):''}
         ${button('confirm','Confirmar imagen','Confirm picture','',busy || data.tiles.some(id=>!id) || data.puzzle_ready.includes(me))}
         ${data.puzzle_ready.includes(me) ? status('Esperando la confirmación de tu pareja.','Waiting for your partner to confirm.') : ''}`;
     }
@@ -391,7 +398,8 @@
 
     function update(next) {
       if (next.data.revision < data.revision) return;
-      if (next.data.sequence_round !== data.sequence_round) digits = '';
+      if (next.data.sequence_round !== data.sequence_round) {digits = ''; sequenceFails = 0;}
+      if (puzzleHint && next.data.tiles?.[puzzleHint.slot-1]===puzzleHint.piece) puzzleHint=null;
       if (next.data.stage !== data.stage) notice = '';
       const changed = context(next.data) !== context(data);
       ({data,offset} = next);
@@ -429,7 +437,8 @@
           EVENT_CHANGED:['La ronda cambió. Actualizando…','The round changed. Refreshing…']
         };
         notice = say(...(messages[error.message] || ['Comprueba la conexión y vuelve a intentar.','Check your connection and try again.']));
-        if (error.message === 'TRY_SEQUENCE') digits = '';
+        if (error.message === 'TRY_SEQUENCE') {digits = ''; sequenceFails++;}
+        if (error.message === 'TRY_PUZZLE') puzzleFails++;
       } finally {
         busy = false;
         if (current()) { paint(); void refresh(); }
@@ -485,6 +494,7 @@
         offset = next.offset;
         notice = digits = '';
         piece = page = activeRound = 0;
+        puzzleHint=null; puzzleHints=puzzleFails=sequenceFails=0;
         endingReview = null;
         comicReview = false;
         return paint();
@@ -512,9 +522,17 @@
       if (action === 'next' || action === 'prev') { page += action==='next'?1:-1; return paint(); }
       if (action === 'review-comic' || action === 'close-comic') { comicReview = action==='review-comic'; page = 0; return paint(); }
       if (action === 'ending-preview') { endingReview = value; return paint(); }
-      if (action === 'piece') { piece = Number(value); return paint(); }
+      if (action === 'puzzle-hint') {
+        if (puzzleHints>=3) return;
+        const own = id => preview || (id<=6)===isJesus;
+        const index = correctTiles.findIndex((id,i)=>own(id) && data.tiles[i]!==id);
+        if(index<0){notice=say('Tus piezas están bien. Ayuda a tu pareja.','Your pieces are correct. Help your partner.');return paint();}
+        puzzleHint={piece:correctTiles[index],slot:index+1}; puzzleHints++; notice=''; return paint();
+      }
+      if (action === 'piece') { piece = piece===Number(value)?0:Number(value); notice=''; return paint(); }
       if (action === 'slot') {
         const occupant = data.tiles[Number(value)-1];
+        if (piece && occupant) {notice=say('Esa casilla está ocupada. Deselecciona tu pieza para retirar una del tablero.','That slot is occupied. Deselect your piece to remove one from the board.');return paint();}
         if (piece) return act('place',`${piece}:${value}`);
         if (occupant && (preview || (occupant <= 6) === isJesus)) return act('remove',String(occupant));
         return;
