@@ -319,3 +319,67 @@
 .ann-art-4 .ann-art-motif {font-size:12cqw}
 .ann-art-4 .ann-art-label {font-size:3.5cqw}
 .ann-tile .ann-puzzle-art {display:block;position:absolute;inset:auto;top:calc(var(--row,0) * -100%);left:calc(var(--column,0) * -100%);width:300%;max-width:none;height:200%;aspect-ratio:3/2;margin:0;border:0;border-radius:0;outline:0;box-shadow:none}
+
+
+/* Extended cooperative event: four-by-three puzzle and sixteen pulse lights. */
+.ann-journey-panel .ann-puzzle,.ann-journey-panel .ann-deck {grid-template-columns:repeat(4,minmax(0,1fr))}
+.ann-journey-panel .ann-deck button {max-width:none}
+.ann-journey-panel .ann-art-4 {aspect-ratio:4/3}
+.ann-tile .ann-puzzle-art {width:400%;height:300%;aspect-ratio:4/3}
+.ann-tile {--column:0;--row:0}
+.ann-tile-0 {--column:0;--row:0}
+.ann-tile-1 {--column:1;--row:0}
+.ann-tile-2 {--column:2;--row:0}
+.ann-tile-3 {--column:3;--row:0}
+.ann-tile-4 {--column:0;--row:1}
+.ann-tile-5 {--column:1;--row:1}
+.ann-tile-6 {--column:2;--row:1}
+.ann-tile-7 {--column:3;--row:1}
+.ann-tile-8 {--column:0;--row:2}
+.ann-tile-9 {--column:1;--row:2}
+.ann-tile-10 {--column:2;--row:2}
+.ann-tile-11 {--column:3;--row:2}
+.ann-journey-panel .ann-beats {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+.ann-journey-panel .ann-beats i {width:100%;max-width:54px;justify-self:center}
+.ann-dance-score {text-align:center;color:#ffdfad!important;font-weight:700}
+.ann-journey-panel .ann-selection {overflow-wrap:anywhere;letter-spacing:0}
+.ann-motion-comic {--comic-duration:24s}
+/* Independent actor layers using original wardrobe sprites. Dream cuts and
+   morning transitions use different sprite cells, not a zoomed still image. */
+.ann-motion-comic .ann-comic-actor {position:absolute;bottom:0;width:50%;height:94%;transform-origin:50% 86%;animation:ann-comic-listen var(--comic-duration) ease-in-out both}
+.ann-motion-comic .ann-comic-actor.ann-jesus {left:0;animation-name:ann-comic-talk}
+.ann-motion-comic .ann-comic-actor.ann-julisa {right:0}
+.ann-motion-comic .ann-pose {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background-repeat:no-repeat;background-position:center;opacity:0}
+.ann-motion-comic .ann-pose-rest {opacity:1}
+.ann-motion-comic .ann-pose-cafe,.ann-motion-comic .ann-pose-astral {background-image:url('assets/bombitas/shared-outfits-v1.webp');background-size:400% 200%}
+.ann-motion-comic .ann-pose-cafe.ann-jesus {background-position:66.667% 0}
+.ann-motion-comic .ann-pose-cafe.ann-julisa {background-position:100% 0}
+.ann-motion-comic .ann-pose-astral.ann-jesus {background-position:0 100%}
+.ann-motion-comic .ann-pose-astral.ann-julisa {background-position:33.333% 100%}
+.ann-motion-comic .ann-pose-casual {background-image:url('assets/bombitas/characters-v2.png');background-size:400% 400%}
+.ann-motion-comic .ann-pose-casual.ann-jesus {background-position:0 0}
+.ann-motion-comic .ann-pose-casual.ann-julisa {background-position:33.333% 0}
+.ann-motion-comic .ann-frame-0 .ann-pose-rest,.ann-motion-comic .ann-frame-1 .ann-pose-rest {animation:ann-pose-opening-rest var(--comic-duration) steps(1,end) both}
+.ann-motion-comic .ann-frame-0 .ann-pose-cafe,.ann-motion-comic .ann-frame-1 .ann-pose-cafe {animation:ann-pose-opening-cafe var(--comic-duration) steps(1,end) both}
+.ann-motion-comic .ann-frame-2 .ann-pose-rest {animation:ann-pose-dream-rest var(--comic-duration) steps(1,end) both}
+.ann-motion-comic .ann-frame-2 .ann-pose-astral {animation:ann-pose-dream-astral var(--comic-duration) steps(1,end) both}
+.ann-motion-comic .ann-frame-3 .ann-comic-actor.ann-jesus {animation-name:ann-comic-sleep-left}
+.ann-motion-comic .ann-frame-3 .ann-comic-actor.ann-julisa {animation-name:ann-comic-sleep-right}
+.ann-motion-comic .ann-frame-4 .ann-comic-actor {animation-name:ann-comic-wake}
+.ann-motion-comic .ann-frame-4 .ann-pose-rest,.ann-motion-comic .ann-frame-5 .ann-pose-rest {animation:ann-pose-morning-rest var(--comic-duration) steps(1,end) both}
+.ann-motion-comic .ann-frame-4 .ann-pose-casual,.ann-motion-comic .ann-frame-5 .ann-pose-casual {animation:ann-pose-morning-casual var(--comic-duration) steps(1,end) both}
+@keyframes ann-pose-opening-rest {0%,100%{opacity:1} 0%,23%{opacity:0} 24%{opacity:1}}
+@keyframes ann-pose-opening-cafe {0%,23%{opacity:1} 24%,100%{opacity:0}}
+@keyframes ann-pose-dream-rest {0%,65%{opacity:1} 35%,64%{opacity:0}}
+@keyframes ann-pose-dream-astral {0%,65%,100%{opacity:0} 35%,64%{opacity:1}}
+@keyframes ann-pose-morning-rest {0%{opacity:1} 75%,100%{opacity:0}}
+@keyframes ann-pose-morning-casual {0%{opacity:0} 75%,100%{opacity:1}}
+@media(max-width:420px){
+ .ann-journey-panel .ann-beats{gap:4px;grid-template-columns:repeat(8,minmax(0,1fr));padding:10px 5px}
+ .ann-motion-comic .ann-comic-actor{height:85%}
+}
+@media(prefers-reduced-motion:reduce){
+ .ann-motion-comic .ann-pose{animation:none!important}
+ .ann-motion-comic .ann-pose-rest{opacity:1}
+ .ann-motion-comic .ann-pose-cafe,.ann-motion-comic .ann-pose-astral,.ann-motion-comic .ann-pose-casual{opacity:0}
+}
