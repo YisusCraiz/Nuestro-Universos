@@ -398,3 +398,32 @@
 .ann-journey-panel .ann-puzzle button:focus-visible,.ann-journey-panel .ann-deck button:focus-visible{outline:3px solid #fff0c2;outline-offset:-3px}
 .ann-journey-panel .ann-symbol-actions .btn{min-height:48px}
 @media(max-width:420px){.ann-journey-panel .ann-preview .ann-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ann-journey-panel .ann-preview .btn{padding:.4rem .2rem;min-width:0;font-size:.75rem;overflow-wrap:anywhere}.ann-journey-panel .ann-beats{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.ann-journey-panel .ann-beats i{max-width:38px}}
+
+
+/* Phase 2: three-step story, dialogue portraits and tactile choices. */
+.ann-story-meter {display:flex;justify-content:space-between;gap:8px;color:#f0caa8;font-size:.82rem;font-weight:700}
+.ann-story-track {height:5px;border-radius:8px;background:#181322;margin:7px 0 18px;overflow:hidden}
+.ann-story-track i {display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#c794de,#ffcc9b);transition:width .3s ease}
+.ann-story-speech {display:flex;align-items:center;gap:10px;padding:10px;margin:10px 0;background:#271d37;border:1px solid #947599;border-radius:14px;animation:ann-story-enter .35s ease-out}
+.ann-story-speech>div {min-width:0;flex:1}
+.ann-story-speech strong {color:#ffe1ad;font-size:.83rem}
+.ann-story-speech p {margin:4px 0;line-height:1.4;font-size:.95rem;overflow-wrap:anywhere}
+.ann-speaker-julisa {background:#432d47;border-color:#c08ea9}
+.ann-speaker-sani {background:#272d40;border-color:#8791ba}
+.ann-story-face {width:62px;aspect-ratio:1;flex:none;border-radius:12px;background-color:#382d47;background-repeat:no-repeat}
+.ann-face-jesus,.ann-face-julisa {background-image:url('assets/bombitas/characters-v2.png');background-size:400% 400%}
+.ann-face-jesus {background-position:0 0}
+.ann-face-julisa {background-position:33.333% 0}
+.ann-face-sani {display:grid;place-items:center}
+.ann-face-sani::before {content:'S';font:700 1.65rem Georgia,serif;color:#dbd5fa}
+.ann-story-question {text-align:center;font-weight:700;color:#ffe0b2!important}
+.ann-snack-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.ann-snack-choices .btn {min-height:72px;padding:8px 4px;font-size:clamp(.72rem,2.5vw,.95rem);overflow-wrap:anywhere}
+.ann-story-item,.ann-story-recap {display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0;color:#ffe1b9}
+.ann-story-recap span,.ann-story-item {background:#30233e;border:1px solid #b68fa9;border-radius:12px;padding:8px 12px;font-weight:650}
+.ann-game-body [data-anniversary-action="route"] {background:linear-gradient(145deg,#fff0c4,#f6ba91);color:#2d1e31;font-weight:750}
+.ann-game-body [data-anniversary-action="story-back"] {font-size:.85rem}
+.ann-story-choices [data-anniversary-action="story-choice"] {min-height:90px}
+@keyframes ann-story-enter {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:420px){.ann-story-face{width:46px}.ann-story-speech{padding:8px;gap:7px}.ann-story-speech p{font-size:.9rem}}
+@media(prefers-reduced-motion:reduce){.ann-story-speech{animation:none}.ann-story-track i{transition:none}}
