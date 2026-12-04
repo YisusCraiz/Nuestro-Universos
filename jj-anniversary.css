@@ -486,3 +486,27 @@
 .ann-reference .ann-chapter-art{margin:0 auto 6px;max-width:280px}
 .ann-reference p{font-size:.78rem;margin:0;color:#dec9e1}
 @media(max-width:420px){.ann-code-slots{gap:5px}.ann-code-slots span{font-size:1.15rem}.ann-game-rule{padding:8px}}
+
+
+/* Phase 5: sunrise celebration and keepsake. */
+.ann-finale{position:relative;text-align:center;isolation:isolate;overflow:hidden;padding:12px 4px 4px}
+.ann-celebration{position:absolute;inset:0 0 auto;height:330px;z-index:3;pointer-events:none;overflow:hidden}
+.ann-celebration i{position:absolute;top:-30px;left:var(--x);font-style:normal;font-size:1.1rem;color:#ffe0b2;animation:ann-celebrate 3.4s var(--d) ease-out both;text-shadow:0 0 10px #f9bb89}
+.ann-celebration i:nth-child(3n){color:#e9a0ce}
+@keyframes ann-celebrate{0%{opacity:0;transform:translateY(-10px) rotate(0)}15%{opacity:1}75%{opacity:.9}100%{opacity:0;transform:translateY(330px) rotate(var(--r))}}
+.ann-finale-medal{display:grid;place-items:center;margin:8px auto 16px;width:115px;aspect-ratio:1;display:flex;justify-content:center;gap:.12em;border:2px solid #ffdeb0;border-radius:50%;font:700 2rem Georgia,serif;color:#fff2d5;background:radial-gradient(circle,#805472,#423154 68%);box-shadow:0 0 0 7px #f6d5ac20,0 0 38px #edaf8350;animation:ann-finale-arrive .75s ease-out both}
+.ann-finale-medal b{color:#ffc7bc}
+@keyframes ann-finale-arrive{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}
+.ann-finale-kicker{text-transform:uppercase;letter-spacing:.14em;color:#ffdda9!important;font-size:.75rem;font-weight:800}
+.ann-finale h2{color:#ffe0b9}
+.ann-finale .ann-art-4{max-width:410px;margin:16px auto}
+.ann-finale-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:17px auto}
+.ann-finale-stats>div{display:grid;gap:4px;padding:12px 4px;border:1px solid #ad82ae;border-radius:12px;background:#35263f}
+.ann-finale-stats strong{font-size:1.3rem;color:#ffe4b1}
+.ann-finale-stats span{font-size:.75rem;color:#ecd2e6}
+.ann-keepsake{padding:16px 10px;margin:18px 0;border:1px solid #ddb196;border-radius:16px;background:linear-gradient(150deg,#29233f,#69435f);box-shadow:inset 0 0 30px #ebad8315}
+.ann-keepsake>span{color:#ffdea9;letter-spacing:.2em;font-weight:700}
+.ann-keepsake h3{margin:8px 0;color:#fff0d5}
+.ann-keepsake .btn{background:#f4cfaa;color:#32243a}
+.ann-finale details{margin-top:16px;text-align:left}
+@media(prefers-reduced-motion:reduce){.ann-celebration{display:none}.ann-finale-medal{animation:none}}
