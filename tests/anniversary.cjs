@@ -15,6 +15,8 @@ async function run() {
       create function auth.uid() returns uuid language sql stable as
         $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       create table public.profiles(id uuid primary key, handle text not null);
+      create table public.section_visibility(section text primary key,visible boolean not null);
+      insert into public.section_visibility values('flowers',false);
       create function public.is_member() returns boolean language sql stable as
         $$select exists(select 1 from public.profiles where id=auth.uid())$$;
       insert into public.profiles values
@@ -42,6 +44,13 @@ async function run() {
     await db.exec('reset role');
     await db.exec(launch);
     await db.exec(launch);
+    const visibility=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261127054000_anniversary_visibility.sql'),'utf8');
+    await db.exec(visibility);
+    await actor(2);
+    await assert.rejects(play(),/SECTION_HIDDEN/);
+    await actor(1);
+    assert.equal((await play()).available,true);
+    await db.exec("reset role; update public.section_visibility set visible=true where section='flowers'");
     const extended = fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261204034001_jj_anniversary_extended_coop.sql'),'utf8');
     await db.exec('begin;'+extended+'commit;');
     await actor(2);
@@ -51,6 +60,7 @@ async function run() {
     await assert.rejects(play(),/NOT_MEMBER/);
     await actor(1);
     await play('join');
+    assert.equal((await play('join')).joined.length,1);
     await assert.rejects(play('route','both'),/WAIT_PARTNER/);
     await actor(2);
     await play('join');
@@ -107,7 +117,11 @@ async function run() {
     }
     await actor(1);
     assert.equal((await play('confirm')).unlocked_at,null);
+    await play('remove','1');
+    await play('place','1:2');
     await actor(2);
+    assert.equal((await play('confirm')).unlocked_at,null);
+    await actor(1);
     result = await play('confirm');
     assert.equal(result.stage,5);
     assert.ok(result.unlocked_at);
