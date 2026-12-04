@@ -43,7 +43,23 @@ const server=http.createServer((req,res)=>{
    await stage(1);assert.equal(await page.locator('.ann-level-meter span').count(),4);await capture('02-simbolos-es');
    await stage(2);await capture('03-ritmo-es');
    await page.locator('[data-anniversary-action="dance_ready"]').click();assert.equal(await page.locator('.ann-beats i').count(),16);await capture('04-pulsos-es');
-   await stage(3);await page.locator('[data-anniversary-action="comic-pause"]').click();await capture('05-comic-es');
+   await stage(3);
+   for(let n=0;n<6;n++){
+     const comic=page.locator('.ann-motion-comic');
+     assert.equal(await comic.locator('.ann-comic-actor').count(),2);
+     assert.equal(await comic.locator('.ann-pose').count(),8);
+     await comic.locator('[data-anniversary-action="comic-pause"]').click();
+     await comic.locator('input[type=range]').evaluate(el=>{el.value='8000';el.dispatchEvent(new Event('input',{bubbles:true}));});
+     assert.match(await comic.locator('output').textContent(),/0:08/);
+     await capture('05-comic-'+(n+1)+'-es');
+     if(n===2){
+       await comic.locator('input[type=range]').evaluate(el=>{el.value='12000';el.dispatchEvent(new Event('input',{bubbles:true}));});
+       await capture('05-comic-3-sueno-es');
+     }
+     if(n<5)await page.locator('[data-anniversary-action="next"]').click();
+   }
+   await page.locator('[data-anniversary-action="comic-replay"]').click();
+   assert.equal(await page.locator('.ann-comic-paused').count(),0);
    await stage(4);assert.equal(await page.locator('.ann-puzzle button').count(),12);
    await page.locator('[data-anniversary-action="puzzle-hint"]').click();
    assert.equal(await page.locator('.ann-hint-slot').count(),1);assert.equal(await page.locator('.ann-hint-piece').count(),1);
