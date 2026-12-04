@@ -38,7 +38,9 @@
   const symbols = [
     ['☾', 'Luna', 'Moon'], ['✦', 'Estrella', 'Star'], ['♡', 'Corazón', 'Heart'], ['◇', 'Rombo', 'Diamond']
   ];
-  const correctTiles = [4,1,5,2,6,3];
+  const correctTiles = [7,1,10,4,2,9,5,12,11,6,8,3];
+  const beats = 16, beatSpacing = 900, danceGoal = 12, danceLevels = 3;
+  const beatWindow = wins => [350,300,250][Math.min(2,wins||0)];
   const shortTitle = ['La sorpresa menos secreta', 'The worst-kept surprise'];
   const sprites = (pajamas = false) => ['jesus', 'julisa'].map(handle => pajamas
     ? `<img alt="" class="ann-sprite ann-${handle}" src="assets/bombitas/matching-pajamas-v2-${handle}.webp">`
@@ -197,17 +199,20 @@
     [['jesus','Ya salió el sol…','The sun is already up…'],['julisa','Cinco minutos más.','Five more minutes.']],
     [['julisa','¿Sigues ahí?','Are you still there?'],['jesus','Aquí sigo.','I’m still here.']]
   ];
+  function comicSprites(page) {
+    return ['jesus','julisa'].map(handle=>`<span class="ann-comic-actor ann-${handle}" aria-hidden="true"><img class="ann-pose ann-pose-rest" alt="" src="assets/bombitas/matching-pajamas-v2-${handle}.webp"><span class="ann-pose ann-pose-cafe ann-atlas ann-${handle}"></span><span class="ann-pose ann-pose-astral ann-atlas ann-${handle}"></span><span class="ann-pose ann-pose-casual ann-atlas ann-${handle}"></span></span>`).join('');
+  }
   function comicPage(page) {
     const dialogue = comicDialogues[page].map(([who,es,en],i)=>`<span class="ann-comic-dialog ann-dialog-${i}" data-speaker="${who}">${bi(es,en)}</span>`).join('');
     const times = ['23:40','00:35','02:10','03:48','06:15','07:02'];
-    return `<figure class="ann-comic ann-motion-comic"><div class="ann-scene ann-comic-frame ann-frame-${page}">
+    return `<figure class="ann-comic ann-motion-comic" data-comic-page="${page}"><div class="ann-scene ann-comic-frame ann-frame-${page}">
       <div class="ann-comic-sky" aria-hidden="true"></div>
-      <div class="ann-call" aria-hidden="true">${sprites(true)}</div>
+      <div class="ann-call" aria-hidden="true">${comicSprites(page)}</div>
       <span class="ann-comic-time" aria-hidden="true">◉ · ${times[page]}</span>
       <span class="ann-comic-particles" aria-hidden="true">✦　·　✧　·　✦</span>
       ${dialogue}<span class="ann-comic-progress" aria-hidden="true"></span></div>
       <figcaption>${bi(...comic[page])}</figcaption>
-      <div class="ann-comic-tools"><small>${bi('Escena animada · 16 segundos','Animated scene · 16 seconds')}</small>
+      <div class="ann-comic-tools"><small>${bi('Escena animada · 24 segundos','Animated scene · 24 seconds')}</small>
       ${button('comic-replay','Repetir escena','Replay scene')} ${button('comic-pause','Pausar','Pause')}</div></figure>`;
   }
   function tile(piece) {
@@ -215,12 +220,12 @@
   }
 
   function rehearsal() {
-    const sequences = ['2013','3102'];
+    const sequences = ['201302','3102031','01322031','320101203'];
     let data;
     function select(stage) {
       data = {available:true,stage,joined:['jesus','julisa'],route:'both',revision:0,sequence_round:0,
-        clue:sequences[0],dance_ready:[],dance_round:0,dance_start:null,submitted:false,
-        comic_read:[],tiles:[0,0,0,0,0,0],puzzle_ready:[],unlocked_at:null};
+        clue:sequences[0],dance_ready:[],dance_round:0,dance_wins:0,dance_start:null,submitted:false,
+        comic_read:[],tiles:Array(12).fill(0),puzzle_ready:[],unlocked_at:null};
     }
     select(0);
     async function request(action='read',value=null) {
@@ -232,14 +237,14 @@
         case 'sequence':
           if (value!==data.clue) throw Error('TRY_SEQUENCE');
           data.clue=sequences[++data.sequence_round];
-          if (data.sequence_round===2) data.stage=2;
+          if (data.sequence_round===4) data.stage=2;
           break;
         case 'dance_ready':
           data.dance_round++;
           data.dance_start=Date.now()+3500;
           break;
         case 'dance_score':
-          if ([...value].filter(c=>c==='1').length>=3) data.stage=3;
+          if ([...value].filter(c=>c==='1').length>=danceGoal && ++data.dance_wins>=danceLevels) data.stage=3;
           data.dance_start=null;
           break;
         case 'dance_retry':
@@ -287,7 +292,7 @@
     }
 
     let busy = false, polling = false, notice = '', digits = '', piece = 0, page = 0;
-    let comicReview = false, endingReview = null, activeRound = 0, beatMask = [0,0,0,0], scoreSending = false, lastPulse;
+    let comicReview = false, endingReview = null, activeRound = 0, beatMask = Array(beats).fill(0), scoreSending = false, lastPulse;
     const context = value => JSON.stringify({...value,server_time:undefined});
     const status = (waitingEs,waitingEn) => readout(waitingEs,waitingEn);
     const symbol = digit => `<span aria-hidden="true">${symbols[digit][0]}</span> ${bi(...symbols[digit].slice(1))}`;
@@ -301,39 +306,39 @@
     }
     function sequence() {
       const clue = data.clue;
-      const round = data.sequence_round + 1;
-      return `<h2>${bi('¿De dónde vino el ruido?','Where did that noise come from?')} · ${round}/2</h2>`
+      const round = data.sequence_round + 1, count = 5+round;
+      return `<h2>${bi('¿De dónde vino el ruido?','Where did that noise come from?')} · ${round}/4</h2>`
         + (clue ? readout(...(preview ? ['Marca los símbolos en este orden.','Enter the symbols in this order.']
           : ['Lee estos símbolos en orden a tu pareja.','Read these symbols to your partner in order.']))
           + `<ol class="ann-clue">${[...clue].map(d => `<li>${symbol(d)}</li>`).join('')}</ol>` : '')
         + ((!clue || preview)
-          ? (preview ? '' : readout('Tu pareja tiene la pista. Marca los cuatro símbolos en orden.','Your partner has the clue. Enter the four symbols in order.')) +
-          `<p class="ann-selection" aria-live="polite">${[...digits].map(d => symbols[d][0]).join(' ') || '· · · ·'} (${digits.length}/4)</p>
-          <div class="ann-actions ann-symbol-actions">${symbols.map(([glyph,es,en],i) => button('symbol',glyph+' '+es,glyph+' '+en,i,busy || digits.length>=4)).join('')}
+          ? (preview ? '' : readout('Tu pareja tiene la pista. Marca los símbolos en orden; cada ronda será más larga.','Your partner has the clue. Enter the symbols in order; each round gets longer.')) +
+          `<p class="ann-selection" aria-live="polite">${[...digits].map(d => symbols[d][0]).join(' ') || Array(count).fill('·').join(' ')} (${digits.length}/${count})</p>
+          <div class="ann-actions ann-symbol-actions">${symbols.map(([glyph,es,en],i) => button('symbol',glyph+' '+es,glyph+' '+en,i,busy || digits.length>=count)).join('')}
           ${button('erase','Borrar último','Undo last','',busy || !digits.length)}
-          ${button('sequence','Comprobar','Check',digits,busy || digits.length!==4)}</div>` : '');
+          ${button('sequence','Comprobar','Check',digits,busy || digits.length!==count)}</div>` : '');
     }
 
     function rhythm() {
       const line = data.dance_start
-        ? `<p id="ann-beat-label" role="status"></p><div class="ann-beats" aria-hidden="true">${'<i></i>'.repeat(4)}</div>
+        ? `<p id="ann-beat-label" role="status"></p><div class="ann-beats" aria-hidden="true">${'<i></i>'.repeat(beats)}</div>
           ${button('beat','Marcar pulso','Tap the beat','',data.submitted)}
           <button type="button" class="btn secondary" data-anniversary-action="dance_retry" hidden>${bi('Repetir ronda','Retry round')}</button>`
         : button('dance_ready','Estoy listo','I’m ready','',busy || data.dance_ready.includes(me)) +
           (data.dance_ready.includes(me) ? status('Esperando a tu pareja.','Waiting for your partner.') : '');
-      return `<h2>${bi('A la cuenta de tres','On the count of three')}</h2>${readout('Cuando se encienda cada luz, pulsa el botón. Necesitan acertar las mismas tres de cuatro.','Tap the button when each light comes on. You need to hit the same three out of four.')}${line}`;
+      return `<h2>${bi('A la cuenta de tres','On the count of three')} · ${Math.min(danceLevels,(data.dance_wins||0)+1)}/${danceLevels}</h2>${readout('Superen tres coreografías de 16 pulsos. Acierten juntos al menos 12 de 16; cada ronda exige más precisión.','Clear three 16-beat routines. Match at least 12 of 16 beats together; each round demands more precision.')}<p class="ann-dance-score">${bi('Rondas superadas','Rounds cleared')}: ${data.dance_wins||0}/${danceLevels}</p>${line}`;
     }
 
     function puzzle() {
-      const deck = preview ? [1,2,3,4,5,6] : isJesus ? [1,2,3] : [4,5,6];
+      const deck = preview ? [8,2,11,4,1,10,6,9,3,12,5,7] : isJesus ? [4,1,6,2,5,3] : [11,8,12,7,10,9];
       const board = data.tiles.map((id,i) => `<button type="button" data-anniversary-action="slot" data-value="${i+1}"
         aria-label="${say('Casilla','Slot')} ${i+1}${id ? ', '+say('ocupada','occupied') : ''}" ${busy?'disabled':''}>${id?tile(id):i+1}</button>`).join('');
       return `<h2>${bi('La foto del amanecer','The sunrise picture')}</h2>
         ${readout('Toca una de tus piezas y luego una casilla. Toca una pieza tuya del tablero para retirarla.','Tap one of your pieces, then a slot. Tap one of your pieces on the board to remove it.')}
         <div class="ann-puzzle">${board}</div><div class="ann-deck">${deck.map(id => `<button type="button" data-anniversary-action="piece" data-value="${id}"
           aria-label="${say('Pieza','Piece')} ${id}" aria-pressed="${piece===id}" ${busy||data.tiles.includes(id)?'disabled':''}>${tile(id)}</button>`).join('')}</div>
-        <p class="ann-puzzle-count" aria-live="polite">${bi('Piezas colocadas','Pieces placed')} · ${data.tiles.filter(Boolean).length}/6</p>
-        ${button('confirm','Confirmar imagen','Confirm picture','',busy || data.puzzle_ready.includes(me))}
+        <p class="ann-puzzle-count" aria-live="polite">${bi('Piezas colocadas','Pieces placed')} · ${data.tiles.filter(Boolean).length}/12</p>
+        ${button('confirm','Confirmar imagen','Confirm picture','',busy || data.tiles.some(id=>!id) || data.puzzle_ready.includes(me))}
         ${data.puzzle_ready.includes(me) ? status('Esperando la confirmación de tu pareja.','Waiting for your partner to confirm.') : ''}`;
     }
 
@@ -368,14 +373,19 @@
         ].map(([es,en],stage)=>button('preview-stage',es,en,stage)).join('')}</div></div>` : '';
       const visualStage = comicReview ? 3 : Math.max(0,Math.min(5,data.stage));
       const joined = data.joined.includes(me) && data.joined.length>=2;
+      const oldComic = root.querySelector('.ann-motion-comic');
+      const oldPage = oldComic?.dataset.comicPage;
       root.innerHTML = `<section class="ann-panel ann-journey-panel ann-stage-${visualStage}">
-        <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>${bi('Nuestro aniversario','Our anniversary')}</p>${header}</header>
+        <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>${bi('Nuestro aniversario','Our anniversary')}</p>${header}<p>${bi('Aventura cooperativa · 8–12 min aprox.','Co-op adventure · approx. 8–12 min')}</p></header>
         ${previewControls}${joined?journeyBar(visualStage):''}
         ${joined && !comicReview && visualStage!==3 ? chapterArt(visualStage):''}
         <div class="ann-game-body">${body}</div>
         <p class="ann-status" role="status" aria-live="polite">${esc(notice)}</p>
         ${preview ? button('profile','Volver a Perfiles','Back to Profiles') : button('events','Volver a Eventos','Back to Events')}</section>`;
+      const newComic = root.querySelector('.ann-motion-comic');
+      if (oldComic && newComic && oldPage===newComic.dataset.comicPage) newComic.replaceWith(oldComic);
       if (focused) [...root.querySelectorAll('button')].find(b => !b.disabled && b.dataset.anniversaryAction===focused && b.dataset.value===currentValue)?.focus({preventScroll:true});
+      root.querySelectorAll('.ann-beats i').forEach((light,i)=>light.classList.toggle('hit',!!beatMask[i] && activeRound===data.dance_round));
       lastPulse = undefined;
     }
 
@@ -406,7 +416,7 @@
         if (current()) {
           if (action === 'place') piece = 0;
           if (action === 'dance_score' && next.data.stage === 2 && !next.data.dance_start) {
-            notice = say('Casi. Vamos otra vez.','Close. Let’s go again.');
+            notice = next.data.dance_wins > (data.dance_wins||0) ? say('¡Coreografía superada! Siguiente nivel.','Routine cleared! Next level.') : say('Casi. Vamos otra vez.','Close. Let’s go again.');
           }
           update(next);
         }
@@ -429,25 +439,25 @@
       if (!current() || data.stage !== 2 || !data.dance_start) return;
       if (activeRound !== data.dance_round) {
         activeRound = data.dance_round;
-        beatMask = [0,0,0,0];
+        beatMask = Array(beats).fill(0);
       }
       const elapsed = Date.now() + offset - data.dance_start;
-      const pulse = elapsed<0 ? -1 : Math.min(4,Math.floor(elapsed/900));
+      const pulse = elapsed<0 ? -1 : Math.min(beats,Math.round(elapsed/beatSpacing));
       if (pulse!==lastPulse) {
         lastPulse = pulse;
         root.querySelectorAll('.ann-beats i').forEach((light,i) => light.classList.toggle('lit',pulse===i));
       }
       const label = root.querySelector('#ann-beat-label');
       const text = elapsed < 0 ? String(Math.ceil(-elapsed/1000))
-        : elapsed < 3150 ? say('¡Ahora!','Now!')
+        : elapsed < 14000 ? say('¡Ahora!','Now!')
         : say('Comprobando la ronda…','Checking the round…');
       if (label && label.textContent !== text) label.textContent = text;
-      if (elapsed > 3500 && !data.submitted && !scoreSending && !busy && !document.hidden) {
+      if (elapsed > 14000 && !data.submitted && !scoreSending && !busy && !document.hidden) {
         scoreSending = true;
         act('dance_score',beatMask.join(''),activeRound).finally(() => { scoreSending = false; });
       }
       const retry = root.querySelector('[data-anniversary-action="dance_retry"]');
-      if (retry) retry.hidden = elapsed < 10300;
+      if (retry) retry.hidden = elapsed < 23300;
     }
 
     root.onclick = async event => {
@@ -501,13 +511,13 @@
       if (action === 'slot') {
         const occupant = data.tiles[Number(value)-1];
         if (piece) return act('place',`${piece}:${value}`);
-        if (occupant && (preview || (occupant <= 3) === isJesus)) return act('remove',String(occupant));
+        if (occupant && (preview || (occupant <= 6) === isJesus)) return act('remove',String(occupant));
         return;
       }
       if (action === 'beat') {
         const elapsed = Date.now()+offset-data.dance_start;
-        const beat = Math.round(elapsed/900);
-        if (beat>=0 && beat<4 && Math.abs(elapsed-beat*900)<=380) {
+        const beat = Math.round(elapsed/beatSpacing);
+        if (beat>=0 && beat<beats && Math.abs(elapsed-beat*beatSpacing)<=beatWindow(data.dance_wins)) {
           beatMask[beat]=1;
           root.querySelectorAll('.ann-beats i')[beat]?.classList.add('hit');
         }
