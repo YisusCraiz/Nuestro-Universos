@@ -383,3 +383,18 @@
  .ann-motion-comic .ann-pose-rest{opacity:1}
  .ann-motion-comic .ann-pose-cafe,.ann-motion-comic .ann-pose-astral,.ann-motion-comic .ann-pose-casual{opacity:0}
 }
+
+
+/* Phase 1: legible progress and limited puzzle guidance on small screens. */
+.ann-level-meter{display:flex;justify-content:center;gap:10px;margin:12px auto 16px}
+.ann-level-meter span{display:grid;place-items:center;width:38px;height:38px;border:1px solid #ad8ab5;border-radius:50%;color:#dcc8e4;background:#30253f;font-weight:700}
+.ann-level-meter .done{background:#4f5748;color:#e3ffd5;border-color:#a1c59b}
+.ann-level-meter .current{background:#ffd6a3;color:#2b1c31;border-color:#fff0cb;box-shadow:0 0 14px #ffc18270}
+.ann-journey-panel .ann-puzzle .ann-hint-slot{outline:3px solid #8ecfff;outline-offset:-3px;box-shadow:0 0 14px #70bfff80}
+.ann-journey-panel .ann-deck .ann-hint-piece,.ann-journey-panel .ann-puzzle .ann-hint-piece{outline:3px solid #ffd480;outline-offset:-3px;box-shadow:0 0 14px #ffc15e80}
+.ann-puzzle-tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:10px auto}
+.ann-puzzle-tools small{color:#e2cce4;font-weight:600}
+.ann-piece-selected{text-align:center;border:1px solid #c79ac1;border-radius:10px;padding:7px;background:#2d223d}
+.ann-journey-panel .ann-puzzle button:focus-visible,.ann-journey-panel .ann-deck button:focus-visible{outline:3px solid #fff0c2;outline-offset:-3px}
+.ann-journey-panel .ann-symbol-actions .btn{min-height:48px}
+@media(max-width:420px){.ann-journey-panel .ann-preview .ann-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ann-journey-panel .ann-preview .btn{padding:.4rem .2rem;min-width:0;font-size:.75rem;overflow-wrap:anywhere}.ann-journey-panel .ann-beats{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.ann-journey-panel .ann-beats i{max-width:38px}}
