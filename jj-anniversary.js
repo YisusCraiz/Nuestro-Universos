@@ -41,6 +41,15 @@
   const correctTiles = [7,1,10,4,2,9,5,12,11,6,8,3];
   const beats = 16, beatSpacing = 900, danceGoal = 12, danceLevels = 3;
   const beatWindow = wins => [350,300,250][Math.min(2,wins||0)];
+  const beatPatterns = [
+    Array.from({length:16},(_,i)=>i*900),
+    [0,750,1650,2600,3500,4150,5100,6050,7000,7800,8750,9550,10500,11250,12400,13500],
+    [0,650,1500,2550,3350,4000,5050,5700,6750,7550,8550,9250,10350,11100,12300,13500]
+  ];
+  const patternFor = wins => beatPatterns[Math.min(2,wins||0)];
+  function closestBeat(elapsed,wins){
+    return patternFor(wins).reduce((best,at,i,pattern)=>Math.abs(at-elapsed)<Math.abs(pattern[best]-elapsed)?i:best,0);
+  }
   const shortTitle = ['La sorpresa menos secreta', 'The worst-kept surprise'];
   const sprites = (pajamas = false) => ['jesus', 'julisa'].map(handle => pajamas
     ? `<img alt="" class="ann-sprite ann-${handle}" src="assets/bombitas/matching-pajamas-v2-${handle}.webp">`
@@ -335,6 +344,7 @@
 
     let busy = false, polling = false, notice = '', digits = '', piece = 0, page = 0;
     let puzzleHint = null, puzzleHints = 0, puzzleFails = 0, sequenceFails = 0;
+    let puzzleReference = false, combo = 0, bestCombo = 0, lastHit = -2;
     let storyStep = 0, snack = '', chosenRoute = '';
     let comicReview = false, endingReview = null, activeRound = 0, beatMask = Array(beats).fill(0), scoreSending = false, lastPulse;
     const context = value => JSON.stringify({...value,server_time:undefined});
@@ -380,15 +390,17 @@
     function sequence() {
       const clue = data.clue;
       const round = data.sequence_round + 1, count = 5+round;
+      const reversed = round>=3;
       return `<h2>${bi('¿De dónde vino el ruido?','Where did that noise come from?')} · ${round}/4</h2>`
          + `<div class="ann-level-meter" aria-label="${say('Rondas','Rounds')}">${Array.from({length:4},(_,i)=>`<span class="${i<round-1?'done':i===round-1?'current':''}">${i+1}</span>`).join('')}</div>`
         + (sequenceFails>=2 ? readout('Yuki: Sin prisas, separen los símbolos en grupos de tres.','Yuki: Take your time; split the symbols into groups of three.') : '')
+        + `<div class="ann-game-rule"><strong>${reversed?bi('Modo espejo','Mirror mode'):bi('Modo directo','Direct mode')}</strong><span>${reversed?bi('Lean la pista desde el último símbolo hasta el primero.','Read the clue from the last symbol to the first.'):bi('Lean de izquierda a derecha.','Read from left to right.')}</span></div>`
         + (clue ? readout(...(preview ? ['Marca los símbolos en este orden.','Enter the symbols in this order.']
           : ['Lee estos símbolos en orden a tu pareja.','Read these symbols to your partner in order.']))
-          + `<ol class="ann-clue">${[...clue].map(d => `<li>${symbol(d)}</li>`).join('')}</ol>` : '')
+          + `<ol class="ann-clue ${reversed?'ann-clue-mirror':''}">${(reversed?[...clue].reverse():[...clue]).map(d => `<li>${symbol(d)}</li>`).join('')}</ol>` : '')
         + ((!clue || preview)
           ? (preview ? '' : readout('Tu pareja tiene la pista. Marca los símbolos en orden; cada ronda será más larga.','Your partner has the clue. Enter the symbols in order; each round gets longer.')) +
-          `<p class="ann-selection" aria-live="polite">${[...digits].map(d => symbols[d][0]).join(' ') || Array(count).fill('·').join(' ')} (${digits.length}/${count})</p>
+          `<div class="ann-code-slots" aria-live="polite">${Array.from({length:count},(_,i)=>`<span class="${i===digits.length?'current':''} ${i<digits.length?'filled':''}">${i<digits.length?symbols[digits[i]][0]:'·'}</span>`).join('')}</div><p class="ann-selection">${digits.length}/${count}</p>
           <div class="ann-actions ann-symbol-actions">${symbols.map(([glyph,es,en],i) => button('symbol',glyph+' '+es,glyph+' '+en,i,busy || digits.length>=count)).join('')}
           ${button('erase','Borrar último','Undo last','',busy || !digits.length)}
           ${button('sequence','Comprobar','Check',digits,busy || digits.length!==count)}</div>` : '');
@@ -397,23 +409,23 @@
     function rhythm() {
       const line = data.dance_start
         ? `<p id="ann-beat-label" role="status"></p><div class="ann-beats" aria-hidden="true">${'<i></i>'.repeat(beats)}</div>
-          ${button('beat','Marcar pulso','Tap the beat','',data.submitted)}<p id="ann-hit-count" class="ann-dance-score" aria-live="off"></p>
+          <div class="ann-rhythm-target" id="ann-rhythm-target" aria-hidden="true"><span>♫</span></div>${button('beat','Marcar pulso','Tap the beat','',data.submitted)}<p id="ann-hit-count" class="ann-dance-score" aria-live="off"></p><p id="ann-combo" class="ann-combo" aria-live="off"></p>
           <button type="button" class="btn secondary" data-anniversary-action="dance_retry" hidden>${bi('Repetir ronda','Retry round')}</button>`
         : button('dance_ready','Estoy listo','I’m ready','',busy || data.dance_ready.includes(me)) +
           (data.dance_ready.includes(me) ? status('Esperando a tu pareja.','Waiting for your partner.') : '');
-      return `<h2>${bi('A la cuenta de tres','On the count of three')} · ${Math.min(danceLevels,(data.dance_wins||0)+1)}/${danceLevels}</h2>${readout('Superen tres coreografías de 16 pulsos. Acierten juntos al menos 12 de 16; cada ronda exige más precisión.','Clear three 16-beat routines. Match at least 12 of 16 beats together; each round demands more precision.')}<p class="ann-dance-score">${bi('Rondas superadas','Rounds cleared')}: ${data.dance_wins||0}/${danceLevels}</p>${line}`;
+      return `<h2>${bi('A la cuenta de tres','On the count of three')} · ${Math.min(danceLevels,(data.dance_wins||0)+1)}/${danceLevels}</h2>${readout('Superen tres coreografías de 16 pulsos. Acierten juntos al menos 12 de 16; cada ronda exige más precisión.','Clear three 16-beat routines. Match at least 12 of 16 beats together; each round demands more precision.')}<p class="ann-dance-score">${bi('Rondas superadas','Rounds cleared')}: ${data.dance_wins||0}/${danceLevels}</p><div class="ann-game-rule"><strong>${bi(...([['Paso básico','Basic step'],['Ritmo variable','Variable rhythm'],['Coreografía final','Final choreography']][Math.min(2,data.dance_wins||0)]))}</strong><span>${bi('Sigue la luz, no un ritmo fijo.','Follow the light, not a fixed rhythm.')}</span></div>${line}`;
     }
 
     function puzzle() {
       const deck = preview ? [8,2,11,4,1,10,6,9,3,12,5,7] : isJesus ? [4,1,6,2,5,3] : [11,8,12,7,10,9];
       const board = data.tiles.map((id,i) => `<button type="button" class="${puzzleHint?.slot===i+1?'ann-hint-slot':''} ${id&&puzzleHint?.piece===id?'ann-hint-piece':''}" data-anniversary-action="slot" data-value="${i+1}"
-        aria-label="${say('Casilla','Slot')} ${i+1}${id ? ', '+say('ocupada','occupied') : ''}" ${busy?'disabled':''}>${id?tile(id):i+1}</button>`).join('');
+        aria-label="${say('Casilla','Slot')} ${i+1}${id ? ', '+say('ocupada','occupied') : ''}" ${busy?'disabled':''}>${id?tile(id):i+1}${id?`<span class="ann-piece-owner ${id<=6?'jesus':'julisa'}" aria-hidden="true">${id<=6?'J':'Ju'}</span>`:''}</button>`).join('');
       return `<h2>${bi('La foto del amanecer','The sunrise picture')}</h2>
         ${readout('Toca una de tus piezas y luego una casilla. Toca una pieza tuya del tablero para retirarla.','Tap one of your pieces, then a slot. Tap one of your pieces on the board to remove it.')}
-        <div class="ann-puzzle">${board}</div><div class="ann-deck">${deck.map(id => `<button type="button" class="${puzzleHint?.piece===id?'ann-hint-piece':''}" data-anniversary-action="piece" data-value="${id}"
+        <div class="ann-puzzle">${board}</div><div class="ann-owner-legend"><span>${bi('Jesús','Jesús')}: ${data.tiles.filter(id=>id>0&&id<=6).length}/6</span><span>Julie: ${data.tiles.filter(id=>id>6).length}/6</span></div><div class="ann-deck">${deck.map(id => `<button type="button" class="${puzzleHint?.piece===id?'ann-hint-piece':''}" data-anniversary-action="piece" data-value="${id}"
           aria-label="${say('Pieza','Piece')} ${id}" aria-pressed="${piece===id}" ${busy||data.tiles.includes(id)?'disabled':''}>${tile(id)}</button>`).join('')}</div>
         <p class="ann-puzzle-count" aria-live="polite">${bi('Piezas colocadas','Pieces placed')} · ${data.tiles.filter(Boolean).length}/12</p>
-        <div class="ann-puzzle-tools">${button('puzzle-hint','Pista de Yuki','Yuki’s hint','',busy || puzzleHints>=3 || data.puzzle_ready.includes(me))}<small>${bi('Pistas disponibles','Hints left')}: ${3-puzzleHints}/3</small></div>
+        <div class="ann-puzzle-tools">${button('puzzle-hint','Pista de Yuki','Yuki’s hint','',busy || puzzleHints>=3 || data.puzzle_ready.includes(me))}<small>${bi('Pistas disponibles','Hints left')}: ${3-puzzleHints}/3</small>${button('puzzle-reference',puzzleReference?'Ocultar referencia':'Ver referencia',puzzleReference?'Hide reference':'View reference','',busy)}</div>${puzzleReference?`<div class="ann-reference">${chapterArt(4)}<p>${bi('Referencia visual · sin números ni solución','Visual reference · no numbers or solution')}</p></div>`:''}
         ${piece?`<p class="ann-piece-selected">${bi('Pieza seleccionada','Selected piece')}: ${piece} · ${bi('Elige una casilla','Choose a slot')}</p>`:''}
         ${puzzleHint?readout('Pieza dorada → casilla azul. Si está ocupada, retírenla primero.','Gold piece → blue slot. If occupied, remove that piece first.'):''}
         ${puzzleFails>=2?readout('Yuki: Revisen el cielo y los bordes de la imagen. ¡No se rindan!','Yuki: Check the sky and the edges of the picture. Don’t give up!'):''}
@@ -518,14 +530,15 @@
       if (!current() || data.stage !== 2 || !data.dance_start) return;
       if (activeRound !== data.dance_round) {
         activeRound = data.dance_round;
-        beatMask = Array(beats).fill(0);
+        beatMask = Array(beats).fill(0);combo=bestCombo=0;lastHit=-2;
       }
       const elapsed = Date.now() + offset - data.dance_start;
-      const nearest = Math.round(elapsed/beatSpacing);
-      const pulse = elapsed>=0 && nearest<beats && Math.abs(elapsed-nearest*beatSpacing)<=beatWindow(data.dance_wins) ? nearest : -1;
+      const pattern=patternFor(data.dance_wins), nearest=closestBeat(elapsed,data.dance_wins);
+      const pulse = elapsed>=0 && Math.abs(elapsed-pattern[nearest])<=beatWindow(data.dance_wins) ? nearest : -1;
       if (pulse!==lastPulse) {
         lastPulse = pulse;
         root.querySelectorAll('.ann-beats i').forEach((light,i) => light.classList.toggle('lit',pulse===i));
+        root.querySelector('#ann-rhythm-target')?.classList.toggle('lit',pulse>=0);
       }
       const label = root.querySelector('#ann-beat-label');
       const text = elapsed < 0 ? String(Math.ceil(-elapsed/1000))
@@ -540,6 +553,7 @@
       const hits = beatMask.filter(Boolean).length;
       const countText = say('Tus aciertos: ','Your hits: ') + hits + '/' + beats;
       if (counter && counter.textContent!==countText) counter.textContent=countText;
+      const streak=root.querySelector('#ann-combo');const streakText=say('Combo: ','Combo: ')+combo+' · '+say('Mejor: ','Best: ')+bestCombo;if(streak&&streak.textContent!==streakText)streak.textContent=streakText;
       const retry = root.querySelector('[data-anniversary-action="dance_retry"]');
       if (retry) retry.hidden = elapsed < 23300;
     }
@@ -564,7 +578,7 @@
         offset = next.offset;
         notice = digits = '';
         piece = page = activeRound = 0;
-        puzzleHint=null; puzzleHints=puzzleFails=sequenceFails=0;
+        puzzleHint=null; puzzleHints=puzzleFails=sequenceFails=0;puzzleReference=false;combo=bestCombo=0;lastHit=-2;
         storyStep=0; snack=chosenRoute='';
         endingReview = null;
         comicReview = false;
@@ -597,6 +611,7 @@
       if (action === 'next' || action === 'prev') { page += action==='next'?1:-1; return paint(); }
       if (action === 'review-comic' || action === 'close-comic') { comicReview = action==='review-comic'; page = 0; return paint(); }
       if (action === 'ending-preview') { endingReview = value; return paint(); }
+      if (action==='puzzle-reference') {puzzleReference=!puzzleReference;return paint();}
       if (action === 'puzzle-hint') {
         if (puzzleHints>=3) return;
         const own = id => preview || (id<=6)===isJesus;
@@ -614,10 +629,11 @@
       }
       if (action === 'beat') {
         const elapsed = Date.now()+offset-data.dance_start;
-        const beat = Math.round(elapsed/beatSpacing);
-        if (elapsed>=0 && beat>=0 && beat<beats && Math.abs(elapsed-beat*beatSpacing)<=beatWindow(data.dance_wins)) {
-          beatMask[beat]=1;
+        const beat=closestBeat(elapsed,data.dance_wins),at=patternFor(data.dance_wins)[beat];
+        if (elapsed>=0 && Math.abs(elapsed-at)<=beatWindow(data.dance_wins) && !beatMask[beat]) {
+          beatMask[beat]=1;combo=lastHit===beat-1?combo+1:1;lastHit=beat;bestCombo=Math.max(combo,bestCombo);
           root.querySelectorAll('.ann-beats i')[beat]?.classList.add('hit');
+          root.querySelector('#ann-rhythm-target')?.animate([{transform:'scale(1)'},{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:180});
         }
         return;
       }
