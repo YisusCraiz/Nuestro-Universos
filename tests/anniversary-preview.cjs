@@ -1,0 +1,48 @@
+'use strict';
+// Capture the real anniversary page in an isolated demo profile. No live account or DB.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const http=require('node:http'), fs=require('node:fs'), path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const output=path.join(root,'anniversary-preview-captures');
+fs.mkdirSync(output,{recursive:true});
+const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const server=http.createServer((req,res)=>{
+  const u=new URL(req.url,'http://local');
+  const file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));
+  if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
+  fs.readFile(file,(err,bytes)=>{if(err)return res.writeHead(404).end();res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(bytes);});
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+   browser=await chromium.launch({headless:true,...(process.env.PW_CHROMIUM_PATH?{executablePath:process.env.PW_CHROMIUM_PATH}:{})});
+   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,locale:'es-MX'});
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*.supabase.co/**',r=>r.abort());
+   await page.goto('http://127.0.0.1:'+server.address().port);
+   await page.evaluate(async()=>{state.demo=true;state.profile={id:'demo-anniversary',handle:'jesus',display_name:'Jesús'};await navigate('anniversary-preview');});
+   const panel=page.locator('.ann-journey-panel');
+   await panel.waitFor();
+   const capture=async(name)=>{await page.evaluate(()=>document.fonts.ready);await panel.screenshot({path:path.join(output,name+'.png'),timeout:20000});};
+   const stage=async(n)=>{await page.locator('[data-anniversary-action="preview-stage"][data-value="'+n+'"]').click();await panel.waitFor();};
+   await capture('01-historia-es');
+   await stage(1);assert.equal(await page.locator('.ann-level-meter span').count(),4);await capture('02-simbolos-es');
+   await stage(2);await capture('03-ritmo-es');
+   await page.locator('[data-anniversary-action="dance_ready"]').click();assert.equal(await page.locator('.ann-beats i').count(),16);await capture('04-pulsos-es');
+   await stage(3);await page.locator('[data-anniversary-action="comic-pause"]').click();await capture('05-comic-es');
+   await stage(4);assert.equal(await page.locator('.ann-puzzle button').count(),12);
+   await page.locator('[data-anniversary-action="puzzle-hint"]').click();
+   assert.equal(await page.locator('.ann-hint-slot').count(),1);assert.equal(await page.locator('.ann-hint-piece').count(),1);
+   await capture('06-rompecabezas-pista-es');
+   await stage(5);await capture('07-corto-es');
+   await page.evaluate(()=>navigate('anniversary-preview'));
+   await page.locator('[data-language="en"]').first().click();
+   await panel.waitFor();await capture('08-story-en');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   assert.deepEqual(errors,[]);
+   console.log('Anniversary UI: screenshots and core mobile controls verified.');
+ }finally{await browser?.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
