@@ -29,6 +29,17 @@ const server=http.createServer((req,res)=>{
    const capture=async(name)=>{await page.evaluate(()=>document.fonts.ready);await panel.screenshot({path:path.join(output,name+'.png'),timeout:20000});};
    const stage=async(n)=>{await page.locator('[data-anniversary-action="preview-stage"][data-value="'+n+'"]').click();await panel.waitFor();};
    await capture('01-historia-es');
+   await page.locator('[data-anniversary-action="story-snack"][data-value="popcorn"]').click();
+   assert.match(await panel.textContent(),/La noche apenas comienza/);
+   await capture('01b-historia-plan-es');
+   await page.locator('[data-anniversary-action="story-choice"][data-value="both"]').click();
+   assert.match(await panel.textContent(),/El susto con coreografía/);
+   await capture('01c-historia-confirmacion-es');
+   await page.locator('[data-anniversary-action="story-back"]').click();
+   assert.equal(await page.locator('[data-anniversary-action="story-choice"]').count(),3);
+   await page.locator('[data-anniversary-action="story-choice"][data-value="dance"]').click();
+   await page.locator('[data-anniversary-action="route"]').click();
+   assert.equal(await page.locator('.ann-level-meter span').count(),4);
    await stage(1);assert.equal(await page.locator('.ann-level-meter span').count(),4);await capture('02-simbolos-es');
    await stage(2);await capture('03-ritmo-es');
    await page.locator('[data-anniversary-action="dance_ready"]').click();assert.equal(await page.locator('.ann-beats i').count(),16);await capture('04-pulsos-es');
