@@ -42,8 +42,11 @@ async function run() {
     await db.exec('reset role');
     await db.exec(launch);
     await db.exec(launch);
+    const extended = fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261204034001_jj_anniversary_extended_coop.sql'),'utf8');
+    await db.exec('begin;'+extended+'commit;');
     await actor(2);
     assert.equal((await play()).available,true);
+    assert.equal((await play()).tiles.length,12);
     await actor(3);
     await assert.rejects(play(),/NOT_MEMBER/);
     await actor(1);
@@ -54,18 +57,18 @@ async function run() {
     let result = await play('route','both');
     assert.equal(result.stage,1);
     assert.equal(result.route,'both');
-    const first = result.clue;
-    assert.match(first,/^[0-3]{4}$/);
-    await assert.rejects(play('sequence',first,0),/PARTNER_TURN/);
-    await actor(1);
-    assert.equal((await play()).clue,null);
-    await assert.rejects(play('sequence','9999',0),/TRY_SEQUENCE/);
-    result = await play('sequence',first,0);
-    assert.equal(result.sequence_round,1);
-    const second = result.clue;
-    await actor(2);
-    assert.equal((await play('sequence',second,1)).stage,2);
-
+    for(let round=0;round<4;round++){
+      await actor(round%2===0?2:1);
+      const clue=(await play()).clue;
+      assert.match(clue,new RegExp('^[0-3]{'+(6+round)+'}$'));
+      await assert.rejects(play('sequence',clue,round),/PARTNER_TURN/);
+      await actor(round%2===0?1:2);
+      assert.equal((await play()).clue,null);
+      await assert.rejects(play('sequence','9999',round),/TRY_SEQUENCE/);
+      result=await play('sequence',clue,round);
+      assert.equal(result.sequence_round,round+1);
+      assert.equal(result.stage,round===3?2:1);
+    }
     async function dance(left,right) {
       await actor(1);
       await play('dance_ready');
@@ -73,32 +76,36 @@ async function run() {
       const start = await play('dance_ready');
       assert.ok(start.dance_start > start.server_time);
       await assert.rejects(play('dance_score',right,start.dance_round),/EVENT_CHANGED/);
-      await db.exec("reset role; update jj_anniversary_private.progress set dance_start=clock_timestamp()-interval '5 seconds'");
+      await db.exec("reset role; update jj_anniversary_private.progress set dance_start=clock_timestamp()-interval '15 seconds'");
       await actor(2);
       assert.equal((await play('dance_score',right,start.dance_round)).stage,2);
       await actor(1);
       return play('dance_score',left,start.dance_round);
     }
-
-    result = await dance('1110','1011');
+    result=await dance('1111111100000000','1111111111111111');
     assert.equal(result.stage,2);
+    assert.equal(result.dance_wins,0);
     assert.equal(result.dance_start,null);
-    assert.equal((await dance('1111','1011')).stage,3);
-
+    for(let level=1;level<=3;level++){
+      result=await dance('1111111111110000','1111111111111111');
+      assert.equal(result.dance_wins,level);
+      assert.equal(result.stage,level===3?3:2);
+    }
     assert.equal((await play('comic')).stage,3);
     await actor(2);
     assert.equal((await play('comic')).stage,4);
     await assert.rejects(play('confirm'),/TRY_PUZZLE/);
     await assert.rejects(play('place','1:1'),/PARTNER_TURN/);
-    await play('place','4:2');
-    await play('place','4:1');
-    await play('place','5:3');
-    await play('place','6:5');
+    await play('place','7:2');
+    await play('place','7:1');
     await actor(1);
     await assert.rejects(play('place','1:1'),/OCCUPIED/);
-    await play('place','1:2');
-    await play('place','2:4');
-    await play('place','3:6');
+    const solution=[7,1,10,4,2,9,5,12,11,6,8,3];
+    for(let i=0;i<solution.length;i++){
+      await actor(solution[i]<=6?1:2);
+      await play('place',solution[i]+':'+(i+1));
+    }
+    await actor(1);
     assert.equal((await play('confirm')).unlocked_at,null);
     await actor(2);
     result = await play('confirm');
