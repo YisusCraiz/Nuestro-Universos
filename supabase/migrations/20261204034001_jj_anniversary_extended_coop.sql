@@ -1,0 +1,42 @@
+lock table jj_anniversary_private.progress in access exclusive mode;
+do $$ begin
+ if exists(select 1 from jj_anniversary_private.progress where stage<>0 or cardinality(joined)>0) then raise exception 'Anniversary already started; cannot change rules'; end if;
+end $$;
+alter table jj_anniversary_private.progress add column dance_wins integer not null default 0;
+alter table jj_anniversary_private.progress alter column tiles set default array_fill(0, array[12]);
+update jj_anniversary_private.progress set tiles=array_fill(0,array[12]) where id=1;
+do $migration$
+declare fn text := pg_get_functiondef('jj_anniversary_private.play(text,text,integer)'::regprocedure);
+begin
+  if strpos(fn,$old$(array['jesus','julisa'])[progress.sequence_round+1]$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$(array['jesus','julisa'])[progress.sequence_round+1]$old$,$new$(array['jesus','julisa','jesus','julisa'])[progress.sequence_round+1]$new$);
+  if strpos(fn,$old$(array['julisa','jesus'])[progress.sequence_round+1]$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$(array['julisa','jesus'])[progress.sequence_round+1]$old$,$new$(array['julisa','jesus','julisa','jesus'])[progress.sequence_round+1]$new$);
+  if strpos(fn,$old$(array[progress.sequence_first,progress.sequence_second])[progress.sequence_round+1]$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$(array[progress.sequence_first,progress.sequence_second])[progress.sequence_round+1]$old$,$new$substr(md5(progress.sequence_first || progress.sequence_second || ':' || progress.sequence_round::text),1,6+progress.sequence_round)$new$);
+  if strpos(fn,$old$if progress.sequence_round = 2 then$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$if progress.sequence_round = 2 then$old$,$new$if progress.sequence_round = 4 then$new$);
+  if strpos(fn,$old$interval '3.15 seconds'$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$interval '3.15 seconds'$old$,$new$interval '14 seconds'$new$);
+  if strpos(fn,$old$'^[01]{4}$'$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$'^[01]{4}$'$old$,$new$'^[01]{16}$'$new$);
+  if strpos(fn,$old$::bit(4)$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$::bit(4)$old$,$new$::bit(16)$new$);
+  if strpos(fn,$old$if score >= 3 then progress.stage := 3; end if;$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$if score >= 3 then progress.stage := 3; end if;$old$,$new$if score >= 12 then progress.dance_wins := progress.dance_wins + 1; if progress.dance_wins >= 3 then progress.stage := 3; end if; end if;$new$);
+  if strpos(fn,$old$interval '10 seconds'$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$interval '10 seconds'$old$,$new$interval '23 seconds'$new$);
+  if strpos(fn,$old$'^[1-6]:[1-6]$'$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$'^[1-6]:[1-6]$'$old$,$new$'^([1-9]|1[0-2]):([1-9]|1[0-2])$'$new$);
+  if strpos(fn,$old$'^[1-6]$'$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$'^[1-6]$'$old$,$new$'^([1-9]|1[0-2])$'$new$);
+  if strpos(fn,$old$piece <= 3$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$piece <= 3$old$,$new$piece <= 6$new$);
+  if strpos(fn,$old$array[4,1,5,2,6,3]$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$array[4,1,5,2,6,3]$old$,$new$array[7,1,10,4,2,9,5,12,11,6,8,3]$new$);
+  if strpos(fn,$old$dance_round=progress.dance_round,$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$dance_round=progress.dance_round,$old$,$new$dance_round=progress.dance_round, dance_wins=progress.dance_wins,$new$);
+  if strpos(fn,$old$'dance_round',progress.dance_round,$old$)=0 then raise exception 'Anniversary rule marker missing'; end if;
+  fn := replace(fn,$old$'dance_round',progress.dance_round,$old$,$new$'dance_round',progress.dance_round,'dance_wins',progress.dance_wins,$new$);
+  execute fn;
+end $migration$;
