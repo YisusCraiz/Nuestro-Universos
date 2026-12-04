@@ -199,21 +199,63 @@
     [['jesus','Ya salió el sol…','The sun is already up…'],['julisa','Cinco minutos más.','Five more minutes.']],
     [['julisa','¿Sigues ahí?','Are you still there?'],['jesus','Aquí sigo.','I’m still here.']]
   ];
+  const comicFX = [
+    ['♡','✧'], ['!','♫'], ['✦','☾'], ['z z z','☾'], ['☀','✧'], ['♡','♡']
+  ];
   function comicSprites(page) {
-    return ['jesus','julisa'].map(handle=>`<span class="ann-comic-actor ann-${handle}" aria-hidden="true"><img class="ann-pose ann-pose-rest" alt="" src="assets/bombitas/matching-pajamas-v2-${handle}.webp"><span class="ann-pose ann-pose-cafe ann-atlas ann-${handle}"></span><span class="ann-pose ann-pose-astral ann-atlas ann-${handle}"></span><span class="ann-pose ann-pose-casual ann-atlas ann-${handle}"></span></span>`).join('');
+    return ['jesus','julisa'].map((handle,i)=>`<span class="ann-comic-actor ann-${handle}" aria-hidden="true"><span class="ann-actor-rig">
+      <img class="ann-pose ann-pose-rest" alt="" src="assets/bombitas/matching-pajamas-v2-${handle}.webp">
+      <span class="ann-pose ann-pose-cafe ann-atlas ann-${handle}"></span>
+      <span class="ann-pose ann-pose-astral ann-atlas ann-${handle}"></span>
+      <span class="ann-pose ann-pose-casual ann-atlas ann-${handle}"></span></span>
+      <span class="ann-actor-emote">${comicFX[page][i]}</span></span>`).join('');
   }
   function comicPage(page) {
     const dialogue = comicDialogues[page].map(([who,es,en],i)=>`<span class="ann-comic-dialog ann-dialog-${i}" data-speaker="${who}">${bi(es,en)}</span>`).join('');
     const times = ['23:40','00:35','02:10','03:48','06:15','07:02'];
-    return `<figure class="ann-comic ann-motion-comic" data-comic-page="${page}"><div class="ann-scene ann-comic-frame ann-frame-${page}">
+    const shots=[['La llamada','The call'],['Una pregunta más','One more question'],['Entre estrellas','Among the stars'],['Buenas noches','Good night'],['La primera luz','First light'],['Aquí sigo','Still here']];
+    return `<figure class="ann-comic ann-motion-comic" data-comic-page="${page}"><div class="ann-scene ann-comic-frame ann-frame-${page}" data-first-speaker="${comicDialogues[page][0][0]}">
       <div class="ann-comic-sky" aria-hidden="true"></div>
       <div class="ann-call" aria-hidden="true">${comicSprites(page)}</div>
       <span class="ann-comic-time" aria-hidden="true">◉ · ${times[page]}</span>
+      <span class="ann-comic-shot">${bi(...shots[page])}</span>
       <span class="ann-comic-particles" aria-hidden="true">✦　·　✧　·　✦</span>
       ${dialogue}<span class="ann-comic-progress" aria-hidden="true"></span></div>
       <figcaption>${bi(...comic[page])}</figcaption>
       <div class="ann-comic-tools"><small>${bi('Escena animada · 24 segundos','Animated scene · 24 seconds')}</small>
-      ${button('comic-replay','Repetir escena','Replay scene')} ${button('comic-pause','Pausar','Pause')}</div></figure>`;
+      <div class="ann-comic-seek"><label>${bi('Tiempo de escena','Scene time')} <output>0:00 / 0:24</output></label><input type="range" min="0" max="24000" step="100" value="0" aria-label="${say('Tiempo de escena','Scene time')}"></div>
+      ${button('comic-replay','Repetir escena','Replay scene')} ${button('comic-pause','Pausar','Pause')}</div>
+      <details class="ann-comic-transcript"><summary>${bi('Leer diálogos','Read dialogue')}</summary>${comicDialogues[page].map(([who,es,en])=>`<p><strong>${who==='jesus'?'Jesús':'Julie'}:</strong> ${bi(es,en)}</p>`).join('')}</details></figure>`;
+  }
+  function comicTime(figure, milliseconds) {
+    const scene=figure.querySelector('.ann-scene');
+    for(const animation of scene.getAnimations({subtree:true})) animation.currentTime=milliseconds;
+    const input=figure.querySelector('input[type=range]'), output=figure.querySelector('output');
+    if(input) input.value=String(milliseconds);
+    if(output) output.textContent='0:'+String(Math.floor(milliseconds/1000)).padStart(2,'0')+' / 0:24';
+  }
+  function bindComic(figure) {
+    if(!figure || figure.dataset.bound) return;
+    figure.dataset.bound='yes';
+    const input=figure.querySelector('input[type=range]');
+    const scene=figure.querySelector('.ann-scene');
+    const progress=scene.querySelector('.ann-comic-progress');
+    let raf;
+    const sync=()=>{
+      if(!figure.isConnected)return;
+      const time=progress.getAnimations()[0]?.currentTime;
+      if(!figure.matches(':focus-within') || document.activeElement!==input) {
+        if(typeof time==='number'){
+          input.value=String(Math.min(24000,time));
+          figure.querySelector('output').textContent='0:'+String(Math.floor(Math.min(time,24000)/1000)).padStart(2,'0')+' / 0:24';
+        }
+      }
+      if(typeof time==='number' && time<24000) raf=requestAnimationFrame(sync);
+      else raf=requestAnimationFrame(sync); // keep scrub and replay available
+    };
+    input.addEventListener('input',()=>comicTime(figure,Number(input.value)));
+    raf=requestAnimationFrame(sync);
+    JJ.cleanups.push(()=>cancelAnimationFrame(raf));
   }
   function tile(piece) {
     return `<span class="ann-tile ann-tile-${correctTiles.indexOf(piece)}" aria-hidden="true">${chapterArt(4,true)}</span>`;
@@ -418,6 +460,7 @@
         ${preview ? button('profile','Volver a Perfiles','Back to Profiles') : button('events','Volver a Eventos','Back to Events')}</section>`;
       const newComic = root.querySelector('.ann-motion-comic');
       if (oldComic && newComic && oldPage===newComic.dataset.comicPage) newComic.replaceWith(oldComic);
+      bindComic(root.querySelector('.ann-motion-comic'));
       if (focused) [...root.querySelectorAll('button')].find(b => !b.disabled && b.dataset.anniversaryAction===focused && b.dataset.value===currentValue)?.focus({preventScroll:true});
       root.querySelectorAll('.ann-beats i').forEach((light,i)=>light.classList.toggle('hit',!!beatMask[i] && activeRound===data.dance_round));
       lastPulse = undefined;
@@ -538,6 +581,7 @@
           const fresh = document.createElement('template');
           fresh.innerHTML = comicPage(page);
           figure.replaceWith(fresh.content.firstElementChild);
+          bindComic(root.querySelector('.ann-motion-comic'));
           root.querySelector('[data-anniversary-action="comic-replay"]')?.focus({preventScroll:true});
         }
         return;
