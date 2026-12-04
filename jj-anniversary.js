@@ -395,8 +395,8 @@
          + `<div class="ann-level-meter" aria-label="${say('Rondas','Rounds')}">${Array.from({length:4},(_,i)=>`<span class="${i<round-1?'done':i===round-1?'current':''}">${i+1}</span>`).join('')}</div>`
         + (sequenceFails>=2 ? readout('Yuki: Sin prisas, separen los símbolos en grupos de tres.','Yuki: Take your time; split the symbols into groups of three.') : '')
         + `<div class="ann-game-rule"><strong>${reversed?bi('Modo espejo','Mirror mode'):bi('Modo directo','Direct mode')}</strong><span>${reversed?bi('Lean la pista desde el último símbolo hasta el primero.','Read the clue from the last symbol to the first.'):bi('Lean de izquierda a derecha.','Read from left to right.')}</span></div>`
-        + (clue ? readout(...(preview ? ['Marca los símbolos en este orden.','Enter the symbols in this order.']
-          : ['Lee estos símbolos en orden a tu pareja.','Read these symbols to your partner in order.']))
+        + (clue ? readout(...(preview ? (reversed?['Introduce los símbolos de derecha a izquierda.','Enter the symbols from right to left.']:['Marca los símbolos en este orden.','Enter the symbols in this order.'])
+          : (reversed?['Lee la pista de derecha a izquierda a tu pareja.','Read the clue from right to left to your partner.']:['Lee estos símbolos en orden a tu pareja.','Read these symbols to your partner in order.'])))
           + `<ol class="ann-clue ${reversed?'ann-clue-mirror':''}">${(reversed?[...clue].reverse():[...clue]).map(d => `<li>${symbol(d)}</li>`).join('')}</ol>` : '')
         + ((!clue || preview)
           ? (preview ? '' : readout('Tu pareja tiene la pista. Marca los símbolos en orden; cada ronda será más larga.','Your partner has the clue. Enter the symbols in order; each round gets longer.')) +
@@ -466,7 +466,7 @@
       root.innerHTML = `<section class="ann-panel ann-journey-panel ann-stage-${visualStage}">
         <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>${bi('Nuestro aniversario','Our anniversary')}</p>${header}<p>${bi('Aventura cooperativa · 8–12 min aprox.','Co-op adventure · approx. 8–12 min')}</p></header>
         ${previewControls}${joined?journeyBar(visualStage):''}
-        ${joined && !comicReview && visualStage!==3 ? chapterArt(visualStage):''}
+        ${joined && !comicReview && visualStage!==3 && visualStage!==4 ? chapterArt(visualStage):''}
         <div class="ann-game-body">${body}</div>
         <p class="ann-status" role="status" aria-live="polite">${esc(notice)}</p>
         ${preview ? button('profile','Volver a Perfiles','Back to Profiles') : button('events','Volver a Eventos','Back to Events')}</section>`;
@@ -633,7 +633,7 @@
         if (elapsed>=0 && Math.abs(elapsed-at)<=beatWindow(data.dance_wins) && !beatMask[beat]) {
           beatMask[beat]=1;combo=lastHit===beat-1?combo+1:1;lastHit=beat;bestCombo=Math.max(combo,bestCombo);
           root.querySelectorAll('.ann-beats i')[beat]?.classList.add('hit');
-          root.querySelector('#ann-rhythm-target')?.animate([{transform:'scale(1)'},{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:180});
+          if(!matchMedia('(prefers-reduced-motion: reduce)').matches) root.querySelector('#ann-rhythm-target')?.animate([{transform:'scale(1)'},{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:180});
         }
         return;
       }
