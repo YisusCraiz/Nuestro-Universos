@@ -427,3 +427,38 @@
 @keyframes ann-story-enter {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:420px){.ann-story-face{width:46px}.ann-story-speech{padding:8px;gap:7px}.ann-story-speech p{font-size:.9rem}}
 @media(prefers-reduced-motion:reduce){.ann-story-speech{animation:none}.ann-story-track i{transition:none}}
+
+
+/* Phase 3: independently animated sprite rigs and scene-specific reactions. */
+.ann-motion-comic .ann-actor-rig{position:absolute;inset:0;transform-origin:50% 88%;animation:ann-rig-listen var(--comic-duration) ease-in-out both}
+.ann-motion-comic .ann-comic-actor{width:50%;height:auto;aspect-ratio:1;max-height:94%}
+.ann-motion-comic .ann-pose{inset:0;width:100%;height:100%;aspect-ratio:1}
+.ann-motion-comic .ann-actor-emote{position:absolute;z-index:4;top:6%;right:10%;font:700 clamp(.85rem,3vw,1.6rem) Georgia,serif;color:#ffe2a5;text-shadow:0 0 8px #bb608d;animation:ann-emote-second var(--comic-duration) ease-in-out both;pointer-events:none}
+.ann-motion-comic [data-first-speaker="jesus"] .ann-comic-actor.ann-jesus .ann-actor-rig,.ann-motion-comic [data-first-speaker="julisa"] .ann-comic-actor.ann-julisa .ann-actor-rig{animation-name:ann-rig-speak}
+.ann-motion-comic [data-first-speaker="jesus"] .ann-comic-actor.ann-jesus .ann-actor-emote,.ann-motion-comic [data-first-speaker="julisa"] .ann-comic-actor.ann-julisa .ann-actor-emote{animation-name:ann-emote-first}
+.ann-motion-comic .ann-frame-1 .ann-actor-rig{animation-name:ann-rig-surprise}
+.ann-motion-comic .ann-frame-2 .ann-actor-rig{animation-name:ann-rig-dream}
+.ann-motion-comic .ann-frame-3 .ann-actor-rig{animation-name:ann-rig-doze}
+.ann-motion-comic .ann-frame-3 .ann-actor-emote{animation-name:ann-emote-sleep}
+.ann-motion-comic .ann-frame-4 .ann-actor-rig{animation-name:ann-rig-wake}
+.ann-motion-comic .ann-frame-5 .ann-actor-rig{animation-name:ann-rig-happy}
+.ann-motion-comic .ann-frame-2 .ann-call{animation-name:ann-dream-camera}
+.ann-motion-comic .ann-comic-shot{position:absolute;top:3%;right:6%;z-index:2;max-width:58%;font-size:clamp(.62rem,1.9vw,.9rem);color:#ffe5cf;background:#201b34e0;border-radius:20px;padding:.15rem .5rem;text-align:right}
+.ann-motion-comic .ann-comic-particles{top:13%;right:7%}
+.ann-comic-seek{width:100%;max-width:420px;margin:6px auto;display:grid;gap:6px}
+.ann-comic-seek label{display:flex;justify-content:space-between;font-size:.8rem;color:#ead4e5;gap:8px}
+.ann-comic-seek input{width:100%;accent-color:#ffd299;min-height:32px;cursor:pointer}
+.ann-comic-transcript{margin:0 12px 12px!important;color:#eed9e8;font-size:.85rem}
+.ann-comic-transcript p{margin:.4rem 0}
+@keyframes ann-rig-speak{0%,100%{transform:none} 10%,26%,40%{transform:translateY(-2%) rotate(-3deg)} 18%,33%{transform:translateY(-1%) rotate(2deg)} 62%,80%{transform:rotate(1deg)}}
+@keyframes ann-rig-listen{0%,100%{transform:none} 18%,38%{transform:rotate(3deg)} 60%,76%,91%{transform:translateY(-2%) rotate(-2deg)} 68%,84%{transform:rotate(2deg)}}
+@keyframes ann-rig-surprise{0%,30%,100%{transform:none} 35%{transform:translateY(-9%) rotate(-6deg)} 45%{transform:translateY(1%) rotate(4deg)} 60%,80%{transform:translateY(-2%) rotate(-2deg)}}
+@keyframes ann-rig-dream{0%,100%{transform:none} 35%{transform:translateY(-6%) rotate(-4deg)} 50%{transform:translateY(-10%) rotate(4deg)} 65%{transform:translateY(-4%)}}
+@keyframes ann-rig-doze{0%{transform:none} 35%,100%{transform:scaleY(.96) translateY(4%)} 60%,85%{transform:scaleY(.985) translateY(3%)}}
+@keyframes ann-rig-wake{0%{transform:scale(.97)} 35%{transform:translateY(-5%) scale(1.02)} 55%,100%{transform:none}}
+@keyframes ann-rig-happy{0%,100%{transform:none} 25%,60%,80%{transform:translateY(-5%) rotate(-3deg)} 40%,70%,90%{transform:rotate(3deg)}}
+@keyframes ann-emote-first{0%,8%,48%,100%{opacity:0;transform:translateY(5px) scale(.8)} 15%,33%{opacity:1;transform:translateY(-8px) scale(1)}}
+@keyframes ann-emote-second{0%,48%,100%{opacity:0;transform:translateY(5px) scale(.8)} 58%,83%{opacity:1;transform:translateY(-8px) scale(1)}}
+@keyframes ann-emote-sleep{0%,35%{opacity:0} 45%,85%{opacity:1;transform:translateY(-10px)} 100%{opacity:.5;transform:translateY(-15px)}}
+@keyframes ann-dream-camera{0%,100%{transform:none} 35%,65%{transform:scale(1.025);box-shadow:0 0 22px #bea6ff99}}
+@media(prefers-reduced-motion:reduce){.ann-motion-comic .ann-actor-rig,.ann-motion-comic .ann-actor-emote{animation:none!important}.ann-motion-comic .ann-actor-emote{opacity:0}}
