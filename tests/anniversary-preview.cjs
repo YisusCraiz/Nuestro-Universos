@@ -41,8 +41,18 @@ const server=http.createServer((req,res)=>{
    await page.locator('[data-anniversary-action="route"]').click();
    assert.equal(await page.locator('.ann-level-meter span').count(),4);
    await stage(1);assert.equal(await page.locator('.ann-level-meter span').count(),4);await capture('02-simbolos-es');
+   for(const code of ['201302','3102031']){
+     for(const digit of code)await page.locator('[data-anniversary-action="symbol"][data-value="'+digit+'"]').click();
+     await page.locator('[data-anniversary-action="sequence"]').click();
+   }
+   assert.equal(await page.locator('.ann-clue-mirror').count(),1);
+   assert.equal(await page.locator('.ann-code-slots span').count(),8);
+   await capture('02b-simbolos-espejo-es');
+   for(const digit of '01322031')await page.locator('[data-anniversary-action="symbol"][data-value="'+digit+'"]').click();
+   await page.locator('[data-anniversary-action="sequence"]').click();
+   assert.equal(await page.locator('.ann-code-slots span').count(),9);
    await stage(2);await capture('03-ritmo-es');
-   await page.locator('[data-anniversary-action="dance_ready"]').click();assert.equal(await page.locator('.ann-beats i').count(),16);await capture('04-pulsos-es');
+   await page.locator('[data-anniversary-action="dance_ready"]').click();assert.equal(await page.locator('.ann-beats i').count(),16);assert.equal(await page.locator('#ann-rhythm-target').count(),1);await capture('04-pulsos-es');
    await stage(3);
    for(let n=0;n<6;n++){
      const comic=page.locator('.ann-motion-comic');
@@ -64,6 +74,13 @@ const server=http.createServer((req,res)=>{
    await page.locator('[data-anniversary-action="puzzle-hint"]').click();
    assert.equal(await page.locator('.ann-hint-slot').count(),1);assert.equal(await page.locator('.ann-hint-piece').count(),1);
    await capture('06-rompecabezas-pista-es');
+   await page.locator('[data-anniversary-action="puzzle-reference"]').click();
+   assert.equal(await page.locator('.ann-reference').count(),1);
+   await capture('06b-rompecabezas-referencia-es');
+   await page.locator('[data-anniversary-action="piece"][data-value="7"]').click();
+   await page.locator('[data-anniversary-action="slot"][data-value="1"]').click();
+   assert.equal(await page.locator('.ann-piece-owner.julisa').count(),1);
+   await capture('06c-rompecabezas-progreso-es');
    await stage(5);await capture('07-corto-es');
    await page.evaluate(()=>navigate('anniversary-preview'));
    await page.locator('[data-language="en"]').first().click();
