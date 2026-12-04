@@ -462,3 +462,27 @@
 @keyframes ann-emote-sleep{0%,35%{opacity:0} 45%,85%{opacity:1;transform:translateY(-10px)} 100%{opacity:.5;transform:translateY(-15px)}}
 @keyframes ann-dream-camera{0%,100%{transform:none} 35%,65%{transform:scale(1.025);box-shadow:0 0 22px #bea6ff99}}
 @media(prefers-reduced-motion:reduce){.ann-motion-comic .ann-actor-rig,.ann-motion-comic .ann-actor-emote{animation:none!important}.ann-motion-comic .ann-actor-emote{opacity:0}}
+
+
+/* Phase 4: visible rules, mirror cipher, variable rhythm and partner ownership. */
+.ann-game-rule{display:grid;gap:4px;padding:10px 12px;border:1px solid #b58cb7;background:#2e243f;border-radius:13px;margin:10px 0;color:#f0dcef;text-align:center}
+.ann-game-rule strong{color:#ffdb9b;font-size:.95rem}
+.ann-game-rule span{font-size:.84rem;line-height:1.4}
+.ann-clue-mirror{border:1px dashed #d0a2df;border-radius:12px;padding:10px!important;background:#251c38}
+.ann-code-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:390px;margin:14px auto 5px}
+.ann-code-slots span{display:grid;place-items:center;aspect-ratio:1;max-height:48px;border-radius:10px;border:1px solid #98799f;background:#20192f;color:#baa6ca;font-size:1.35rem}
+.ann-code-slots .filled{background:#67496e;border-color:#d9a7d4;color:#fff3df}
+.ann-code-slots .current{outline:2px solid #ffd59e;outline-offset:1px}
+.ann-rhythm-target{width:clamp(70px,24vw,108px);aspect-ratio:1;border:3px solid #9879af;border-radius:50%;background:radial-gradient(circle,#4d385e,#21182d 70%);display:grid;place-items:center;margin:12px auto;color:#d7c0e7;font-size:2rem;box-shadow:0 0 0 6px #32243f}
+.ann-rhythm-target.lit{border-color:#ffe5a1;background:radial-gradient(circle,#fff1b6,#bd795f 80%);color:#40263d;box-shadow:0 0 25px #ffc887aa,0 0 0 6px #8f5d8160}
+.ann-combo{text-align:center;color:#ffdda6!important;font-weight:700;min-height:1.3em;font-variant-numeric:tabular-nums}
+.ann-journey-panel [data-anniversary-action="beat"]{min-height:58px;touch-action:manipulation}
+.ann-owner-legend{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0;color:#f1e2f1;font-size:.8rem}
+.ann-owner-legend span{border:1px solid #95c7ed;border-radius:20px;background:#29435b;padding:3px 10px}
+.ann-owner-legend span+span{border-color:#ed9cc3;background:#603451}
+.ann-piece-owner{position:absolute;right:3px;bottom:3px;z-index:4;min-width:19px;height:19px;display:grid;place-items:center;font-size:.63rem;font-weight:800;color:#fff;border:1px solid #ffffff80;border-radius:5px;background:#315f85;pointer-events:none}
+.ann-piece-owner.julisa{background:#925071}
+.ann-reference{border:1px solid #b68bb4;border-radius:14px;padding:9px;background:#251b36;margin:10px 0;text-align:center}
+.ann-reference .ann-chapter-art{margin:0 auto 6px;max-width:280px}
+.ann-reference p{font-size:.78rem;margin:0;color:#dec9e1}
+@media(max-width:420px){.ann-code-slots{gap:5px}.ann-code-slots span{font-size:1.15rem}.ann-game-rule{padding:8px}}
