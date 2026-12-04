@@ -510,3 +510,12 @@
 .ann-keepsake .btn{background:#f4cfaa;color:#32243a}
 .ann-finale details{margin-top:16px;text-align:left}
 @media(prefers-reduced-motion:reduce){.ann-celebration{display:none}.ann-finale-medal{animation:none}}
+
+
+/* Phase 6: connection and bilingual film accessibility. */
+.ann-connection{margin:6px 0 12px;text-align:center;font-size:.78rem;color:#c7e7cf!important}
+.ann-connection::before{content:'●';margin-right:6px;color:#8acfa2}
+.ann-connection.offline{color:#ffe0a5!important}
+.ann-connection.offline::before{color:#ffd17a}
+.ann-short-subtitle{margin:6px auto 3px;min-height:1.3em;color:#ffe4c6!important;text-align:center;font-size:.9rem;line-height:1.4}
+.ann-short-clock{text-align:center;font-size:.8rem;color:#decce0!important;font-variant-numeric:tabular-nums}
