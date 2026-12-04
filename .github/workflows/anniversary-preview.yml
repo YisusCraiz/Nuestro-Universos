@@ -1,0 +1,33 @@
+name: Vista previa visual del aniversario
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jj-anniversary.js'
+      - 'jj-anniversary.css'
+      - 'tests/anniversary-preview.cjs'
+      - 'tests/anniversary.cjs'
+      - '.github/workflows/anniversary-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix tests --no-audit --no-fund
+      - run: node tests/anniversary.cjs
+      - run: npx --prefix tests playwright install --with-deps chromium
+      - run: node tests/anniversary-preview.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-aniversario
+          path: anniversary-preview-captures/*.png
+          if-no-files-found: warn
+          retention-days: 14
