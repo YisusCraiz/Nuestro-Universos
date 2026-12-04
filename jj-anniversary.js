@@ -433,6 +433,32 @@
         ${data.puzzle_ready.includes(me) ? status('Esperando la confirmación de tu pareja.','Waiting for your partner to confirm.') : ''}`;
     }
 
+    function finale() {
+      const date = data.unlocked_at ? new Intl.DateTimeFormat(say('es-MX','en-US'),{dateStyle:'long',timeZone:'America/Matamoros'}).format(new Date(data.unlocked_at)) : say('Vista previa','Preview');
+      return `<div class="ann-finale">
+        <div class="ann-celebration" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.18}s;--r:${i*57}deg"> ${['✦','♡','✧'][i%3]}</i>`).join('')}</div>
+        <div class="ann-finale-medal" aria-hidden="true">J <b>♡</b> J</div>
+        <p class="ann-finale-kicker">${bi('Aventura completada','Adventure completed')}</p>
+        <h2>${bi('Hasta que salga el sol','Until the sun comes up')}</h2>
+        ${chapterArt(4)}
+        <p>${bi('De una pregunta a otra, de un susto a una risa, llegamos juntos al amanecer. Gracias por ser mi coincidencia favorita.','From one question to the next, from a scare to a laugh, we reached the sunrise together. Thank you for being my favorite coincidence.')}</p>
+        <div class="ann-finale-stats"><div><strong>4/4</strong><span>${bi('Códigos','Codes')}</span></div><div><strong>3/3</strong><span>${bi('Bailes','Dances')}</span></div><div><strong>12/12</strong><span>${bi('Piezas','Pieces')}</span></div></div>
+        <div class="ann-keepsake"><span>✧ JxJ ✧</span><h3>${bi('Un amanecer para recordar','A sunrise to remember')}</h3><p>Jesús &amp; Julie · ${esc(date)}</p>${button('keepsake','Guardar recuerdo','Save keepsake')}</div>
+        <div class="ann-reveal"><span aria-hidden="true">✧</span><h2>${bi('Shorts JxJ desbloqueado','Shorts JxJ unlocked')}</h2><p>${bi(...shortTitle)}</p><div class="ann-scene ann-cover" aria-hidden="true"></div></div>
+        <div class="ann-actions">${button('short','Ver el episodio','Watch the episode')} ${button('review-comic','Volver a leer el cómic','Read the comic again')}</div>
+        <details ${endingReview?'open':''}><summary>${bi('Ver los otros finales','See the other endings')}</summary>
+        <div class="ann-actions">${storyOptions(true)}</div>${endingReview?ending(endingReview):''}</details>
+        </div>`;
+    }
+    function saveKeepsake() {
+      if(!preview && !data.unlocked_at) return;
+      const language=say('es','en'), date=data.unlocked_at?new Intl.DateTimeFormat(language==='es'?'es-MX':'en-US',{dateStyle:'long',timeZone:'America/Matamoros'}).format(new Date(data.unlocked_at)):say('VISTA PREVIA','PREVIEW');
+      const xml=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+      const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#171a3d"/><stop offset=".55" stop-color="#704369"/><stop offset="1" stop-color="#e5ac86"/></linearGradient></defs><rect width="1080" height="1350" fill="url(#sky)"/><rect x="45" y="45" width="990" height="1260" rx="48" fill="none" stroke="#f5dbb7" stroke-width="3"/><g fill="#ffe4be">${Array.from({length:30},(_,i)=>`<circle cx="${80+(i*173)%920}" cy="${100+(i*89)%420}" r="${i%3+1}"/>`).join('')}</g><circle cx="540" cy="495" r="125" fill="#ffcf9b" opacity=".85"/><path d="M0 580 Q270 510 540 590 T1080 570 V770 H0Z" fill="#332a4a"/><path d="M0 650 Q300 560 550 680 T1080 660 V780 H0Z" fill="#211e38"/><g fill="#fff0da" text-anchor="middle" font-family="Georgia,serif"><text x="540" y="170" font-size="40" letter-spacing="8">J ♡ J</text><text x="540" y="835" font-size="54">${xml(say('Hasta que salga el sol','Until the sun comes up'))}</text><text x="540" y="910" font-size="38">Jesús &amp; Julie</text><text x="540" y="980" font-size="28">${xml(date)}</text><text x="540" y="1075" font-size="30">4/4 · 3/3 · 12/12</text><text x="540" y="1160" font-size="30">${xml(say('Mi coincidencia favorita','My favorite coincidence'))}</text></g></svg>`;
+      const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}), url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url;a.download='JxJ-amanecer-'+language+(preview?'-preview':'')+'.svg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+
     function paint() {
       if (!current()) return;
       let body;
@@ -448,16 +474,13 @@
             : button('comic','Terminé de leer','I finished reading','',busy || data.comic_read.includes(me))}</div>
         ${data.stage===3 && data.comic_read.includes(me) ? status('Esperando a que tu pareja termine.','Waiting for your partner to finish.') : ''}`;
       else if (data.stage === 4) body = puzzle();
-      else body = `<div class="ann-reveal"><span aria-hidden="true">✧</span><h2>${bi('Shorts JxJ desbloqueado','Shorts JxJ unlocked')}</h2><p>${bi('La sorpresa menos secreta','The worst-kept surprise')}</p><div class="ann-scene ann-cover" aria-hidden="true"></div></div>
-        ${button('short','Ver el episodio','Watch the episode')} ${button('review-comic','Volver a leer el cómic','Read the comic again')}
-        <details ${endingReview?'open':''}><summary>${bi('Ver los otros finales','See the other endings')}</summary>
-        <div class="ann-actions">${storyOptions(true)}</div>${endingReview?ending(endingReview):''}</details>`;
+      else body = finale();
       const focused = document.activeElement?.dataset.anniversaryAction;
       const currentValue = document.activeElement?.dataset.value;
       const previewControls = preview ? `<div class="ann-preview">
         ${readout('Vista previa · Tu avance aquí es de ensayo.','Preview · This is a practice run.')}
         <div class="ann-actions">${[
-          ['Historia','Story'],['Símbolos','Symbols'],['Ritmo','Rhythm'],['Cómic','Comic'],['Rompecabezas','Puzzle'],['Corto','Short']
+          ['Historia','Story'],['Símbolos','Symbols'],['Ritmo','Rhythm'],['Cómic','Comic'],['Rompecabezas','Puzzle'],['Corto','Short'],['Final','Finale']
         ].map(([es,en],stage)=>button('preview-stage',es,en,stage)).join('')}</div></div>` : '';
       const visualStage = comicReview ? 3 : Math.max(0,Math.min(5,data.stage));
       const joined = data.joined.includes(me) && data.joined.length>=2;
@@ -572,7 +595,7 @@
       }
       if (busy) return;
       if (action === 'preview-stage') {
-        trial.select(Number(value));
+        trial.select(value==='6'?5:Number(value));
         const next = await request();
         data = next.data;
         offset = next.offset;
@@ -612,6 +635,7 @@
       if (action === 'review-comic' || action === 'close-comic') { comicReview = action==='review-comic'; page = 0; return paint(); }
       if (action === 'ending-preview') { endingReview = value; return paint(); }
       if (action==='puzzle-reference') {puzzleReference=!puzzleReference;return paint();}
+      if (action==='keepsake') return saveKeepsake();
       if (action === 'puzzle-hint') {
         if (puzzleHints>=3) return;
         const own = id => preview || (id<=6)===isJesus;
