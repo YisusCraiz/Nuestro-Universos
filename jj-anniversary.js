@@ -322,7 +322,7 @@
     function rhythm() {
       const line = data.dance_start
         ? `<p id="ann-beat-label" role="status"></p><div class="ann-beats" aria-hidden="true">${'<i></i>'.repeat(beats)}</div>
-          ${button('beat','Marcar pulso','Tap the beat','',data.submitted)}
+          ${button('beat','Marcar pulso','Tap the beat','',data.submitted)}<p id="ann-hit-count" class="ann-dance-score" aria-live="off"></p>
           <button type="button" class="btn secondary" data-anniversary-action="dance_retry" hidden>${bi('Repetir ronda','Retry round')}</button>`
         : button('dance_ready','Estoy listo','I’m ready','',busy || data.dance_ready.includes(me)) +
           (data.dance_ready.includes(me) ? status('Esperando a tu pareja.','Waiting for your partner.') : '');
@@ -442,7 +442,8 @@
         beatMask = Array(beats).fill(0);
       }
       const elapsed = Date.now() + offset - data.dance_start;
-      const pulse = elapsed<0 ? -1 : Math.min(beats,Math.round(elapsed/beatSpacing));
+      const nearest = Math.round(elapsed/beatSpacing);
+      const pulse = elapsed>=0 && nearest<beats && Math.abs(elapsed-nearest*beatSpacing)<=beatWindow(data.dance_wins) ? nearest : -1;
       if (pulse!==lastPulse) {
         lastPulse = pulse;
         root.querySelectorAll('.ann-beats i').forEach((light,i) => light.classList.toggle('lit',pulse===i));
@@ -456,6 +457,10 @@
         scoreSending = true;
         act('dance_score',beatMask.join(''),activeRound).finally(() => { scoreSending = false; });
       }
+      const counter = root.querySelector('#ann-hit-count');
+      const hits = beatMask.filter(Boolean).length;
+      const countText = say('Tus aciertos: ','Your hits: ') + hits + '/' + beats;
+      if (counter && counter.textContent!==countText) counter.textContent=countText;
       const retry = root.querySelector('[data-anniversary-action="dance_retry"]');
       if (retry) retry.hidden = elapsed < 23300;
     }
@@ -484,7 +489,7 @@
         comicReview = false;
         return paint();
       }
-      if (action === 'symbol') { digits += value; return paint(); }
+      if (action === 'symbol') { if (digits.length<6+data.sequence_round) digits += value; return paint(); }
       if (action === 'erase') { digits = digits.slice(0,-1); return paint(); }
       if (action === 'comic-replay') {
         const figure = root.querySelector('.ann-motion-comic');
@@ -517,7 +522,7 @@
       if (action === 'beat') {
         const elapsed = Date.now()+offset-data.dance_start;
         const beat = Math.round(elapsed/beatSpacing);
-        if (beat>=0 && beat<beats && Math.abs(elapsed-beat*beatSpacing)<=beatWindow(data.dance_wins)) {
+        if (elapsed>=0 && beat>=0 && beat<beats && Math.abs(elapsed-beat*beatSpacing)<=beatWindow(data.dance_wins)) {
           beatMask[beat]=1;
           root.querySelectorAll('.ann-beats i')[beat]?.classList.add('hit');
         }
