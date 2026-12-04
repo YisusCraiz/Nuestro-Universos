@@ -293,6 +293,7 @@
 
     let busy = false, polling = false, notice = '', digits = '', piece = 0, page = 0;
     let puzzleHint = null, puzzleHints = 0, puzzleFails = 0, sequenceFails = 0;
+    let storyStep = 0, snack = '', chosenRoute = '';
     let comicReview = false, endingReview = null, activeRound = 0, beatMask = Array(beats).fill(0), scoreSending = false, lastPulse;
     const context = value => JSON.stringify({...value,server_time:undefined});
     const status = (waitingEs,waitingEn) => readout(waitingEs,waitingEn);
@@ -300,6 +301,35 @@
 
     function storyOptions(review = false) {
       return Object.entries(branches).map(([key,branch]) => button(review?'ending-preview':'route',...branch.label,key,busy)).join('');
+    }
+    const snacks = {
+      popcorn:{icon:'🍿',label:['Palomitas','Popcorn'],reaction:['Julie: Perfecto, pero no te las acabes antes de que empiece la película.','Julie: Perfect, but don’t finish them before the movie starts.']},
+      cookies:{icon:'🍪',label:['Galletas','Cookies'],reaction:['Jesús: Compartimos… aunque alguien se va a quedar con la última.','Jesús: We’ll share… though someone is getting the last one.']},
+      cocoa:{icon:'☕',label:['Chocolate caliente','Hot cocoa'],reaction:['Julie: Con una cobija y chocolate, ya tenemos un buen plan.','Julie: With a blanket and cocoa, we already have a good plan.']}
+    };
+    function speech(who,es,en) {
+      return `<div class="ann-story-speech ann-speaker-${who}"><span class="ann-story-face ann-face-${who}" aria-hidden="true"></span><div><strong>${who==='julisa'?'Julie':who==='jesus'?'Jesús':'Sani'}</strong><p>${bi(es,en)}</p></div></div>`;
+    }
+    function story() {
+      const meter=`<div class="ann-story-meter"><span>${bi('Preparando la noche','Getting the night ready')}</span><strong>${storyStep+1}/3</strong></div><div class="ann-story-track"><i style="width:${(storyStep+1)*100/3}%"></i></div>`;
+      if(storyStep===0) return meter+`<h2>${bi('El plan perfecto… según quién','The perfect plan… depending on who you ask')}</h2>
+        ${speech('sani','¡Tres comidas! Ya no agreguen otras veinte ideas.','Three meals! Please don’t add another twenty ideas.')}
+        ${speech('julisa','Bueno, ¿y qué vamos a comer mientras vemos la película?','Okay, what are we having during the movie?')}
+        <p class="ann-story-question">${bi('Elijan una botana para compartir.','Choose a snack to share.')}</p>
+        <div class="ann-snack-choices">${Object.entries(snacks).map(([key,item])=>button('story-snack',item.icon+' '+item.label[0],item.icon+' '+item.label[1],key)).join('')}</div>`;
+      if(storyStep===1) return meter+`<h2>${bi('La noche apenas comienza','The night is just beginning')}</h2>
+        <div class="ann-story-item">${snacks[snack].icon} ${bi(...snacks[snack].label)}</div>
+        ${speech(snack==='cookies'?'jesus':'julisa',...snacks[snack].reaction.map(t=>t.replace(/^(Julie|Jesús): /,'')))}
+        ${speech('jesus','¿Película de terror, baile o las dos cosas?','Horror movie, dancing, or both?')}
+        <div class="ann-actions ann-story-choices">${Object.entries(branches).map(([key,item])=>button('story-choice',...item.label,key)).join('')}</div>
+        ${button('story-back','Cambiar botana','Change snack')}`;
+      const branch=branches[chosenRoute];
+      return meter+`<h2>${bi(...branch.ending)}</h2><div class="ann-story-recap"><span>${snacks[snack].icon} ${bi(...snacks[snack].label)}</span><span>✦ ${bi(...branch.label)}</span></div>
+        ${readout(...branch.story)}
+        ${speech('julisa','Espera… ¿escuchaste eso?','Wait… did you hear that?')}
+        ${speech('jesus','Vamos a descubrirlo juntos.','Let’s find out together.')}
+        <div class="ann-actions">${button('story-back','Cambiar plan','Change plan')}${button('route','Comenzar aventura juntos','Start our adventure together',chosenRoute,busy)}</div>
+        <small>${bi('La primera confirmación inicia el desafío para ambos.','The first confirmation starts the challenge for both.')}</small>`;
     }
     function ending(key) {
       const branch = branches[key];
@@ -354,10 +384,7 @@
       let body;
       if (!data.joined.includes(me)) body = button('join','Entrar con mi perfil','Join with my profile','',busy);
       else if (data.joined.length < 2) body = status('Esperando a que tu pareja entre desde Eventos.','Waiting for your partner to join from Events.');
-      else if (data.stage === 0) body = `<h2>${bi('El plan perfecto… según quién','The perfect plan… depending on who you ask')}</h2>
-        ${readout('En el chat del Airbnb, Sani vuelve a revisar el plan. De todas las ideas de comida quedan tres. Julie mira la lista y pregunta: «¿Y después qué hacemos?»',
-          'In the Airbnb group chat, Sani goes over the plan again. The big food list is down to three ideas. Julie looks at it and asks, “So what do we do after?”')}
-        <div class="ann-actions ann-story-choices">${storyOptions()}</div>`;
+      else if (data.stage === 0) body = story();
       else if (data.stage === 1) body = (data.sequence_round === 0 ? ending(data.route) : '') + sequence();
       else if (data.stage === 2) body = rhythm();
       else if (data.stage === 3 || comicReview) body = `<h2>${bi('Cinco minutos más','Five more minutes')}</h2>${comicPage(page)}
@@ -495,10 +522,14 @@
         notice = digits = '';
         piece = page = activeRound = 0;
         puzzleHint=null; puzzleHints=puzzleFails=sequenceFails=0;
+        storyStep=0; snack=chosenRoute='';
         endingReview = null;
         comicReview = false;
         return paint();
       }
+      if (action==='story-snack' && Object.hasOwn(snacks,value)) {snack=value;storyStep=1;return paint();}
+      if (action==='story-choice' && Object.hasOwn(branches,value)) {chosenRoute=value;storyStep=2;return paint();}
+      if (action==='story-back') {storyStep=Math.max(0,storyStep-1);return paint();}
       if (action === 'symbol') { if (digits.length<6+data.sequence_round) digits += value; return paint(); }
       if (action === 'erase') { digits = digits.slice(0,-1); return paint(); }
       if (action === 'comic-replay') {
