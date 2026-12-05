@@ -2,17 +2,29 @@
 (() => {
 const route='december-3-2026', preview='december-3-preview', base='assets/december-3-2026/';
 const start=Date.parse('2026-12-03T06:00:00Z'), end=Date.parse('2026-12-04T06:00:00Z');
-let early=false, mode=null, assetsReady=false, settingsReady=false, checking=false, checkedAt=0, checkedUser=null;
+let early=false, mode=null, assetsReady=false, settingsReady=false, checkedAt=0, checkedUser=null;
 const required=['banner.webp','cover-es.webp','cover-en.webp','comic-es.pdf','comic-en.pdf','puzzle.webp','minigame.webp','hug.gif','skin.gif','exe.gif'];
-const active=(now=Date.now())=>settingsReady&&assetsReady&&(mode==='open'||(mode!=='closed'&&(now>=start||early)&&now<end));
+const active=(now=Date.now())=>settingsReady&&(mode==='open'||(mode!=='closed'&&(now>=start||early)&&now<end));
 async function checkAssets(){return (await Promise.all(required.map(async f=>{try{const r=await fetch(base+f,{method:'HEAD',cache:'no-store'});const mime=r.headers.get('content-type')||'';return r.ok&&(f.endsWith('.pdf')?mime.includes('pdf'):mime.startsWith('image/'));}catch{return false;}}))).every(Boolean);}
+let refreshTask=null;
 async function refresh(force=false){
- if(!couple()){early=false;mode=null;settingsReady=false;assetsReady=false;checkedUser=null;return;}
- const user=state.profile.id;if(checkedUser!==user){checkedUser=user;settingsReady=false;early=false;mode=null;checkedAt=0;assetsReady=false;}
- if(checking)return;checking=true;
- try{const res=await db.from('jj_december3_settings').select('early_open,manual_mode').eq('id',1).single();if(!couple()||state.profile.id!==user)return;if(res.error)throw res.error;early=res.data.early_open;mode=res.data.manual_mode;settingsReady=true;
- if(force||!assetsReady&&Date.now()-checkedAt>25000){checkedAt=Date.now();const ok=await checkAssets();if(state.profile?.id===user)assetsReady=ok;}
- }catch(e){console.warn('December 3 settings',e);}finally{checking=false;}
+ if(!couple()){early=false;mode=null;settingsReady=false;assetsReady=false;checkedUser=null;return false;}
+ const user=state.profile.id;
+ if(checkedUser!==user){checkedUser=user;settingsReady=false;early=false;mode=null;checkedAt=0;assetsReady=false;}
+ if(refreshTask?.user===user){await refreshTask.promise;if(!force)return settingsReady; if(state.profile?.id!==user)return false;}
+ const task={user,promise:null};
+ task.promise=(async()=>{
+  try{
+   const res=await db.from('jj_december3_settings').select('early_open,manual_mode').eq('id',1).single();
+   if(!couple()||state.profile.id!==user||checkedUser!==user)return false;
+   if(res.error)throw res.error;
+   early=res.data.early_open;mode=res.data.manual_mode;settingsReady=true;
+   if(force||(!assetsReady&&Date.now()-checkedAt>25000)){checkedAt=Date.now();const ok=await checkAssets();if(state.profile?.id===user&&checkedUser===user)assetsReady=ok;}
+   return true;
+  }catch(e){console.warn('December 3 settings',e);return false;}
+ })();
+ refreshTask=task;
+ try{return await task.promise;}finally{if(refreshTask===task)refreshTask=null;}
 }
 const owner=()=>state.profile?.handle==='jesus', couple=()=>!state.demo&&['jesus','julisa'].includes(state.profile?.handle);
 const allowed=p=>couple()&&(p===preview?owner():active());
@@ -29,7 +41,7 @@ function sweater(k){return '<svg class="d3-sweater" viewBox="0 0 300 190" role="
 
 const css=document.createElement('style');css.textContent='.d3{color:#ffe9cf;background:linear-gradient(140deg,#241725,#573024);border:1px solid #ca9862;border-radius:22px;padding:clamp(12px,3vw,25px);overflow:hidden;max-width:980px;margin:12px auto;box-shadow:0 12px 35px #0004}.d3 h2,.d3 h3{color:#ffe9cf}.d3 p{line-height:1.55}.d3 .btn,.d3 button{min-height:42px;color:#fff0da;background:#713241;border:1px solid #cf9b66;border-radius:12px;padding:7px;cursor:pointer}.d3 button:disabled{opacity:.5;cursor:default}.d3-art{max-width:100%;max-height:650px;object-fit:contain;border-radius:14px;display:block;margin:10px auto}.d3-grid{display:grid;gap:5px;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));max-width:560px;margin:12px auto}.d3-grid button{aspect-ratio:1;min-height:0;padding:0;font-size:clamp(13px,3vw,22px)}.d3-grid button.on{outline:3px solid #ffdc91;background:#ae713f}.d3-puzzle{gap:2px}.d3-puzzle button{background:#322433;padding:0;overflow:hidden;position:relative}.d3-puzzle span{display:block;width:100%;height:100%;background-size:600% 600%}.d3-puzzle b{position:absolute;bottom:0;right:1px;background:#211723cc;font-size:10px}.d3-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.d3-progress{height:9px;border-radius:9px;background:#291d29;overflow:hidden}.d3-progress i{display:block;background:linear-gradient(90deg,#9d3d50,#efc47b);height:100%;transition:width .3s}.d3-status{min-height:2.5em;color:#ffdb9d}.d3-star{position:relative;max-width:480px;aspect-ratio:1;margin:auto;background:radial-gradient(#3d2c48,#151327);border-radius:50%;overflow:hidden}.d3-star button{position:absolute;width:12%;min-height:0;aspect-ratio:1;padding:0;border-radius:50%;transform:translate(-50%,-50%);z-index:1}.d3-star svg{position:absolute;inset:0;width:100%;height:100%}.d3-snow{position:relative}.d3-snow:after{content:"✦  ❄  ·  ✦  ❄";position:absolute;top:0;left:10%;right:10%;pointer-events:none;color:white;animation:d3snow 4s linear infinite;letter-spacing:1em;text-align:center}@keyframes d3snow{from{transform:translateY(-5px);opacity:0}30%{opacity:.9}to{transform:translateY(150px);opacity:0}}.d3-rewards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.d3-rewards img{width:100%}.d3 a{color:#ffdb9d}.d3:focus-within button:focus-visible{outline:3px solid #ffe5a3}@media(prefers-reduced-motion:reduce){.d3-snow:after{animation:none}.d3-progress i{transition:none}}';document.head.append(css);const theme=document.querySelector('link[href^="jj-december-3.css"]');if(theme)document.head.append(theme);const artTheme=document.querySelector('link[href^="jj-december-3-art.css"]');if(artTheme)document.head.append(artTheme);
 const prevAllowed=sectionAllowed;sectionAllowed=function(p){return p===route||p===preview?allowed(p):prevAllowed(p);};
-function paintHome(){if(!couple()||!active()){document.getElementById('december-3-home')?.remove();return;}if(document.getElementById('december-3-home'))return;const welcome=$('.welcome');if(!welcome)return;welcome.insertAdjacentHTML('afterend','<section class="d3" id="december-3-home"><div class="d3-snow">'+art('banner.webp')+'</div><h2>December 3rd</h2><p>'+label('Eres mi forma favorita de sentir calidez.','You are my favorite kind of warmth.')+'</p><button class="btn">'+label('Abrir evento','Open event')+'</button></section>');window.JJDecemberArt?.home($('#december-3-home'));$('#december-3-home button').onclick=()=>navigate(route);}
+function paintHome(){if(!couple()||!active()){document.getElementById('december-3-home')?.remove();return;}if(document.getElementById('december-3-home'))return;const welcome=$('.welcome');if(!welcome)return;welcome.insertAdjacentHTML('afterend','<section class="d3" id="december-3-home"><div class="d3-snow">'+art('banner.webp')+'</div><h2>December 3rd</h2><p>'+label('Eres mi forma favorita de sentir calidez.','You are my favorite kind of warmth.')+'</p><button class="btn">'+label('Abrir evento','Open event')+'</button></section>');const card=$('#december-3-home'), button=card.querySelector('button');button.type='button';button.id='d3-open-live';button.onclick=async e=>{e.preventDefault();e.stopPropagation();if(button.disabled)return;button.disabled=true;try{await openDecemberRoute(route);}finally{if(button.isConnected)button.disabled=false;}};try{window.JJDecemberArt?.home(card);}catch(e){console.warn('December 3 home artwork',e);}}
 const prevHome=home;home=function(){prevHome();paintHome();refresh().then(()=>{if(state.page==='home')paintHome();});};
 const prevProfile=profilePage;profilePage=async function(v){await prevProfile(v);if(v!==state.version||!couple())return;await refresh(true);if(v!==state.version||!couple())return;
  const uid=state.profile.id;
@@ -44,24 +56,26 @@ const prevProfile=profilePage;profilePage=async function(v){await prevProfile(v)
  const saved=await db.from('jj_december3_progress').select('stage,thread,claimed').eq('user_id',uid).maybeSingle();if(v!==state.version||state.profile?.id!==uid||saved.error||!saved.data?.claimed)return;
  ($('#profile-panel-mine')||$('#main')).insertAdjacentHTML('beforeend','<section class="d3"><span class="d3-kicker">JxJ · '+label('3 DE DICIEMBRE','DECEMBER 3')+'</span><h2>'+label('Recuerdos de invierno','Winter keepsakes')+'</h2><div class="d3-rewards"><div>'+art('skin.gif')+'<h3>Winter Warmth Set</h3></div><div>'+art('exe.gif')+'<h3>EXE — Eternal Warmth</h3></div></div><p>✦ Yuki’s Nemesis</p><p><a data-d3-comic-link="1" href="'+base+'comic-'+t('es','en')+'.pdf" target="_blank" rel="noopener">'+label('Volver a leer el cómic','Read the comic again')+'</a></p><details><summary>'+label('Dedicatoria','Dedication')+'</summary><p>'+label(...dedication)+'</p></details></section>');
 };
-const prevNav=navigate;navigate=async function(p){
- if(p!==route&&p!==preview)return prevNav(p);
+const prevNav=navigate;
+async function openDecemberRoute(p){
  const uid=state.profile?.id,originVersion=state.version,isPreview=p===preview;
  if(!couple()||(isPreview&&!owner()))return prevNav('home');
  // Private preview never depends on asset probes or live event settings.
- if(!isPreview){await refresh();if(state.profile?.id!==uid||state.version!==originVersion)return;if(!allowed(p))return prevNav('home');}
+ if(!isPreview){const confirmed=await refresh();if(state.profile?.id!==uid||state.version!==originVersion)return;if(!allowed(p)){toast(t(confirmed?'El evento está cerrado.':'No se pudo comprobar la apertura del evento. Intenta de nuevo.',confirmed?'The event is closed.':'Could not check whether the event is open. Please try again.'));return;} }
  if(state.profile?.id!==uid||state.version!==originVersion||!allowed(p))return;
  let version;
  try{
   jjCleanup();clearTimers();state.page=p;version=++state.version;rememberRoute(historyRoute(p));shell();window.scrollTo(0,0);
-  await mount($('#main'),isPreview,()=>state.version===version&&state.profile?.id===uid&&allowed(p));
+  const main=$('#main');main.innerHTML='<p class="loading" role="status">'+label('Abriendo evento…','Opening event…')+'</p>';
+  await mount(main,isPreview,()=>state.version===version&&state.profile?.id===uid&&allowed(p));
  }catch(e){
   console.error('December 3 navigation',e);
   if(state.profile?.id!==uid||(version!==undefined&&state.version!==version))return;
   await prevNav(isPreview?'profile':'home');
   toast(t('No se pudo abrir el evento. Vuelve a intentarlo.','Could not open the event. Please try again.'));
  }
-};
+}
+navigate=async function(p){return p===route||p===preview?openDecemberRoute(p):prevNav(p);};
 let lastActive=active();setInterval(()=>{const now=active();if(now===lastActive)return;lastActive=now;if(!couple())return;if(state.page==='home')paintHome();else if(state.page===route&&!now)navigate('home');},1000);
 setInterval(()=>{if(couple()&&!document.hidden)refresh().then(()=>{if(state.page==='home')paintHome();});else if(!couple())refresh();},6000);
 async function mount(main,isPreview,current){
@@ -87,9 +101,9 @@ async function mount(main,isPreview,current){
  function draw(){
   dispose();dispose=()=>{};if(!live())return;
   root.innerHTML='<div class="d3-top"><span class="d3-kicker">JxJ · '+label('3 DE DICIEMBRE','DECEMBER 3')+'</span>'+btn('d3back','Volver al inicio','Back home')+'</div><div class="d3-steps">'+['✦','▤','♡','❄','♔','✉'].map((x,i)=>'<span class="'+(i<progress.stage?'done':i===progress.stage?'current':'')+'" title="'+t(['Bienvenida','Cómic','Minijuego','Animación','Premios','Dedicatoria'][i],['Welcome','Comic','Minigame','Animation','Rewards','Dedication'][i])+'">'+x+'</span>').join('')+'</div><p class="d3-status" role="status"></p>';
-  window.JJDecemberArt?.steps(root,progress.stage);click('d3back',()=>navigate('home'));
+  try{window.JJDecemberArt?.steps(root,progress.stage);}catch(e){console.warn('December 3 step artwork',e);}click('d3back',()=>navigate('home'));
   const section=document.createElement('div');root.insertBefore(section,root.querySelector('.d3-status'));
-  const write=html=>{section.innerHTML=html;window.JJDecemberArt?.decorate(section,progress.stage,progress.thread,isPreview);};
+  const write=html=>{section.innerHTML=html;try{window.JJDecemberArt?.decorate(section,progress.stage,progress.thread,isPreview);}catch(e){console.warn('December 3 stage artwork',e);}};
   if(progress.stage===0){write('<div class="d3-snow">'+art('banner.webp')+'</div><h2>December 3rd</h2><p>'+label('Eres mi forma favorita de sentir calidez.','You are my favorite kind of warmth.')+'</p><p><a href="https://open.spotify.com/search/Sweater%20Weather%20The%20Neighbourhood" target="_blank" rel="noopener noreferrer">Sweater Weather — The Neighbourhood ↗</a></p>'+btn('d3next','Leer historia','Read story'));click('d3next',next);return;}
   if(progress.stage===1){write(art('cover-'+t('es','en')+'.webp')+'<h2>'+label('La calidez que quería darte','The Warmth I Wanted to Give You')+'</h2><p><a href="'+base+'comic-'+t('es','en')+'.pdf" target="_blank" rel="noopener">'+label('Abrir cómic de 15 páginas','Open 15-page comic')+'</a></p>'+btn('d3next','Continuar al minijuego','Continue to minigame'));click('d3next',next);return;}
   if(progress.stage===2){
