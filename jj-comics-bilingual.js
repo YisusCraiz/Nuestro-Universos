@@ -10,7 +10,27 @@ async function comicImage(path,img,current,bucket='universe-comics'){
  if(!current())return;if(error)throw error;img.src=data.signedUrl;
 }
 universeReadComic=async function(row){
- if(row.giftPdf||row.december3Pdf){
+ if(row.december3Pdf){
+  const lang=comicLanguage(row)==='en'?'en':'es',base='assets/december-3-2026/',file=base+'comic-'+lang+'.pdf',readerUrl=base+'read-'+lang+'.html';
+  modal('<div class="comic-reader-heading"><h2 translate="no">'+esc(comicTitle(row))+'</h2><p>'+bi('Desliza para leer las páginas.','Scroll to read the pages.')+'</p></div><div class="row"><a class="btn" href="'+readerUrl+'" target="_blank" rel="noopener">'+bi('Leer en página independiente','Read on a separate page')+'</a><a class="btn secondary" href="'+file+'" download>'+bi('Descargar PDF','Download PDF')+'</a></div><p id="d3-library-status" role="status"></p><div class="comic-reader comic-reader-continuous" id="universe-reader" translate="no"></div>');
+  const reader=$('#universe-reader'),generation=modalVersion,owner=state.profile?.id;
+  const current=()=>reader.isConnected&&modalVersion===generation&&state.profile?.id===owner;
+  const status=message=>{if(current())$('#d3-library-status').textContent=message;};
+  try{
+   status(say('Cargando páginas…','Loading pages…'));
+   const response=await fetch(base+'pages-'+lang+'.json',{cache:'no-cache'});if(!response.ok)throw Error('PAGES_UNAVAILABLE');
+   const pages=await response.json();if(!Array.isArray(pages)||!pages.length||!pages.every(p=>typeof p==='string'&&p.startsWith('pages-'+lang+'/')&&/^page-[0-9]+\.jpg$/.test(p.split('/')[1])&&p.split('/').length===2))throw Error('INVALID_PAGES');
+   if(!current())return;
+   status(pages.length+' '+say('páginas','pages'));
+   for(const [i,path] of pages.entries()){
+    const article=document.createElement('article'),img=document.createElement('img');
+    img.alt=say('Página ','Page ')+(i+1);img.loading=i<2?'eager':'lazy';img.decoding='async';img.style.width='100%';img.style.height='auto';
+    const load=()=>{img.src=base+path;};img.onerror=()=>{if(!current()||article.querySelector('button'))return;const retry=document.createElement('button');retry.className='comic-page-retry';retry.textContent=say('Reintentar página ','Retry page ')+(i+1);retry.onclick=()=>{retry.remove();load();};article.append(retry);};article.append(img);reader.append(article);load();
+   }
+  }catch(e){if(current()){status(say('No se pudieron cargar las imágenes. Usa el PDF o reintenta.','Images could not load. Use the PDF or retry.'));const retry=document.createElement('button');retry.className='btn secondary';retry.textContent=say('Reintentar','Retry');retry.onclick=()=>universeReadComic(row);reader.append(retry);}}
+  return;
+ }
+ if(row.giftPdf){
   const staticPdf=row.december3Pdf?'assets/december-3-2026/comic-'+(comicLanguage(row)==='en'?'en':'es')+'.pdf':null;
   modal(`<div class="comic-reader-heading"><h2 translate="no">${esc(comicTitle(row))}</h2><p>${bi('Desliza para leer el cómic completo.','Scroll to read the complete comic.')}</p></div><div class="row" id="received-pdf"></div><p id="received-pdf-status" role="status"></p><div class="comic-reader comic-reader-continuous" id="universe-reader" translate="no"></div>`);
   const root=$('#received-pdf'),reader=$('#universe-reader'),generation=modalVersion,owner=state.profile?.id;
