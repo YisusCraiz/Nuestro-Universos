@@ -76,20 +76,33 @@
       <span class="ann-art-label">J <b>♡</b> J</span></${tag}>`;
   }
   let unlocked = null;
+  let homeOverride = null, homeOverrideUser = null, homeRequest = 0;
+  const manualHome = () => homeOverrideUser === state.profile?.id ? homeOverride : null;
+  async function refreshAnniversaryHome() {
+    if (!isCouple() || state.demo) return;
+    const user = state.profile.id, request = ++homeRequest;
+    try {
+      const res = await db.from('jj_december3_settings').select('anniversary_home').eq('id',1).single();
+      if (res.error || request !== homeRequest || user !== state.profile?.id) return;
+      homeOverrideUser = user; homeOverride = res.data.anniversary_home;
+      if (state.page === 'home') paintAnniversaryHome();
+      paintSectionVisibility();
+    } catch(e) { console.warn('Anniversary Home settings',e); }
+  }
 
   menus.push([eventPage, '✦', 'Nuestro aniversario'], [shortsPage, '▸', 'Shorts JxJ'], [previewPage, '▧', 'Vista previa del aniversario']);
   const previousAllowed = sectionAllowed;
   sectionAllowed = function(page) {
-    if (page === eventPage) return isCouple() && previousAllowed('flowers');
+    if (page === eventPage) return isCouple() && (manualHome() === true || previousAllowed('flowers'));
     if (page === previewPage) return isOwner();
-    if (page === shortsPage) return isCouple() && previousAllowed('flowers') && unlocked === state.profile.id;
+    if (page === shortsPage) return isCouple() && (manualHome() === true || previousAllowed('flowers')) && unlocked === state.profile.id;
     return previousAllowed(page);
   };
   const previousVisibility = paintSectionVisibility;
   paintSectionVisibility = function() {
     previousVisibility();
     const card = $('#anniversary-home');
-    if (card) card.hidden = !sectionAllowed(eventPage);
+    if (card) card.hidden = manualHome() === false || !sectionAllowed(eventPage);
     for (const route of [eventPage,previewPage]) {
       const link = document.querySelector(`[data-nav="${route}"]`);
       if (link) link.hidden = true;
@@ -135,30 +148,44 @@
     await pending;
   };
 
-  const previousHome = home;
-  home = function() {
-    previousHome();
-    if (!isCouple() || state.demo || (isOwner() && localStorage.getItem('jj-show-anniversary-home') !== 'yes')) return;
-    const welcome = $('.welcome');
+  function paintAnniversaryHome() {
+    const override=manualHome();
+    const visible=isCouple()&&!state.demo&&(override===true||(override===null&&(!isOwner()||localStorage.getItem('jj-show-anniversary-home')==='yes')));
+    if(!visible){$('#anniversary-home')?.remove();return;}
+    const existing=$('#anniversary-home');if(existing){existing.hidden=!sectionAllowed(eventPage);return;}
+    const welcome=$('.welcome');if(!welcome)return;
     welcome.insertAdjacentHTML('afterend', `<section id="anniversary-home" ${sectionAllowed(eventPage) ? '' : 'hidden'} class="ann-panel ann-entry">
       <div><h2>${bi('Nuestro aniversario','Our anniversary')}</h2>
       <p>${bi('Una aventura para jugar juntos.','An adventure to play together.')}</p></div>
       ${button('enter','Abrir aniversario','Open anniversary')}</section>`);
     $('#anniversary-home button').onclick = () => navigate(eventPage);
+  }
+  const previousHome = home;
+  home = function() {
+    previousHome();
+    paintAnniversaryHome();
+    refreshAnniversaryHome();
   };
+  setInterval(()=>{if(state.page==='home'&&!document.hidden)refreshAnniversaryHome();},6000);
 
   const previousProfile = profilePage;
   profilePage = async function(version) {
     await previousProfile(version);
     if (version !== state.version || !isOwner()) return;
-    const main = $('#main');
+    if(!state.demo)await refreshAnniversaryHome();
+    if(version!==state.version||!isOwner())return;
+    const main = $('#main'), uid=state.profile.id;
     const heading = main.querySelector('.page-heading');
     (heading || main).insertAdjacentHTML(heading?'afterend':'afterbegin', `<section class="ann-panel" id="anniversary-profile">
       <h2>${bi('Nuestro aniversario','Our anniversary')}</h2>
       <div class="ann-actions">${button('preview','Ver vista previa','Open preview')} ${button('enter','Abrir aniversario','Open anniversary')}</div>
-      <label><input type="checkbox" id="ann-show-home" ${localStorage.getItem('jj-show-anniversary-home')==='yes'?'checked':''}> ${bi('Mostrar en mi Inicio','Show on my Home screen')}</label>
-      <p>${bi('Explora todas las escenas desde tu perfil.','Explore every scene from your profile.')}</p></section>`);
-    $('#ann-show-home').onchange = event => localStorage.setItem('jj-show-anniversary-home',event.target.checked?'yes':'no');
+      <div class="ann-actions"><button class="btn secondary" id="ann-show-home">${bi('Mostrar en Inicio','Show on Home')}</button><button class="btn secondary" id="ann-auto-home">${bi('Visibilidad original','Original visibility')}</button></div>
+      <p id="ann-home-status" role="status"></p>
+      <p>${bi('Controla la tarjeta de Inicio de ambos perfiles sin reiniciar la aventura.','Control the Home card for both profiles without resetting the adventure.')}</p></section>`);
+    const panel=$('#anniversary-profile'), toggle=$('#ann-show-home'), auto=$('#ann-auto-home'), status=$('#ann-home-status');
+    const paint=()=>{if(!panel.isConnected)return;const value=manualHome();toggle.innerHTML=value===true?bi('Quitar del Inicio','Remove from Home'):bi('Mostrar en Inicio','Show on Home');status.innerHTML=value===true?bi('Mostrado para ambos','Shown for both'):value===false?bi('Oculto del Inicio','Hidden from Home'):bi('Visibilidad original','Original visibility');toggle.disabled=state.demo||homeOverrideUser!==uid;auto.disabled=toggle.disabled||value===null;};
+    const save=async value=>{if(state.demo||!isOwner()||state.profile.id!==uid)return;toggle.disabled=auto.disabled=true;++homeRequest;try{const res=await db.from('jj_december3_settings').update({anniversary_home:value}).eq('id',1).select('anniversary_home').single();if(res.error)throw res.error;if(state.profile?.id!==uid)return;homeOverrideUser=uid;homeOverride=res.data.anniversary_home;paint();}catch(e){paint();if(panel.isConnected)status.innerHTML=bi('No se pudo guardar.','Could not save.');}};
+    paint();toggle.onclick=()=>save(manualHome()!==true);auto.onclick=()=>save(null);
     $('#anniversary-profile [data-anniversary-action="preview"]').onclick = () => navigate(previewPage);
     $('#anniversary-profile [data-anniversary-action="enter"]').onclick = () => navigate(eventPage);
   };
@@ -167,7 +194,7 @@
   navigate = async function(page) {
     if (![eventPage,shortsPage,previewPage].includes(page)) return previousNavigate(page);
     if (!isCouple() || (page === previewPage && !isOwner())) return previousNavigate('home');
-    if (!isOwner() && !previousAllowed('flowers')) return previousNavigate('home');
+    if (!isOwner()) { const uid=state.profile.id, version=state.version; await refreshAnniversaryHome(); if(state.profile?.id!==uid||state.version!==version)return; if(manualHome()!==true&&!previousAllowed('flowers'))return previousNavigate('home'); }
     jjCleanup();
     clearTimers();
     state.page = page;
