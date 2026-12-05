@@ -1,7 +1,7 @@
 'use strict';
 // Reserved keys cannot collide with owner/path image keys. Legacy transcripts stay intact.
 function comicLanguage(row){const code=row?.page_text?.__comic_language?.code;return ['es','en'].includes(code)?code:'unassigned';}
-let comicLanguageFilter=null;
+let comicLanguageFilter=null,comicFilterUser=null;
 function comicTitle(row){return comicLanguage(row)==='en'?(row.title_en?.trim()||row.title):row.title;}
 function comicCover(row){return row?.page_text?.__comic_cover?.path||row?.pages?.[0];}
 async function comicImage(path,img,current,bucket='universe-comics'){
@@ -10,18 +10,15 @@ async function comicImage(path,img,current,bucket='universe-comics'){
  if(!current())return;if(error)throw error;img.src=data.signedUrl;
 }
 universeReadComic=async function(row){
- if(row.december3Pdf){
-  const lang=comicLanguage(row),file='assets/december-3-2026/comic-'+lang+'.pdf';
-  modal(`<div class="comic-reader-heading"><h2 translate="no">${esc(comicTitle(row))}</h2><p>${bi('Recuerdo del evento · 15 páginas','Event keepsake · 15 pages')}</p></div><img class="comic-cover-preview" src="assets/december-3-2026/cover-${lang}.webp" alt="${esc(comicTitle(row))}"><div class="row"><a class="btn" href="${file}" target="_blank" rel="noopener">${bi('Abrir PDF','Open PDF')}</a><a class="btn secondary" href="${file}" download="December-3rd-${lang}.pdf">${bi('Descargar PDF','Download PDF')}</a></div>`);return;
- }
-
- if(row.giftPdf){
+ if(row.giftPdf||row.december3Pdf){
+  const staticPdf=row.december3Pdf?'assets/december-3-2026/comic-'+(comicLanguage(row)==='en'?'en':'es')+'.pdf':null;
   modal(`<div class="comic-reader-heading"><h2 translate="no">${esc(comicTitle(row))}</h2><p>${bi('Desliza para leer el cómic completo.','Scroll to read the complete comic.')}</p></div><div class="row" id="received-pdf"></div><p id="received-pdf-status" role="status"></p><div class="comic-reader comic-reader-continuous" id="universe-reader" translate="no"></div>`);
   const root=$('#received-pdf'),reader=$('#universe-reader'),generation=modalVersion,owner=state.profile?.id;
-  const file=row.giftPdf,storage=db.storage.from(row.giftBucket||'jj-secret-gifts');
+  const file=row.giftPdf,storage=staticPdf?null:db.storage.from(row.giftBucket||'jj-secret-gifts');
   const current=()=>reader.isConnected&&modalVersion===generation&&state.profile?.id===owner;
   const status=message=>{if(current())$('#received-pdf-status').textContent=message;};
   for(const [es,en,download] of [['Abrir PDF','Open PDF',false],['Descargar PDF','Download PDF',true]]){
+   if(staticPdf){const link=document.createElement('a');link.className='btn secondary';link.textContent=say(es,en);link.href=staticPdf;if(download)link.download='December-3rd-'+comicLanguage(row)+'.pdf';root.append(link);continue;}
    const button=document.createElement('button');
    button.className='btn secondary';button.textContent=say(es,en);
    button.onclick=async()=>{
@@ -47,9 +44,10 @@ universeReadComic=async function(row){
   const enqueue=fn=>{queue=queue.then(fn).catch(()=>{});};
   try{
    status(say('Cargando cómic…','Loading comic…'));
-   const {data,error}=await storage.createSignedUrl(file.path,3600);
-   if(error)throw error;if(!current()){cleanup();return;}
-   task=await GiftPdfCover.openDocument(data.signedUrl);
+   let source=staticPdf;
+   if(!source){const {data,error}=await storage.createSignedUrl(file.path,3600);if(error)throw error;source=data.signedUrl;}
+   if(!current()){cleanup();return;}
+   task=await GiftPdfCover.openDocument(source);
    if(closed||!current()){await task.destroy();cleanup();return;}
    const pdf=await task.promise;
    if(!current()){cleanup();return;}
@@ -146,6 +144,7 @@ universeComicForm=function(row){
  };
 };
 universeComics=async function(v){
+ const filterUser=state.profile?.id;if(comicFilterUser!==filterUser){comicFilterUser=filterUser;comicLanguageFilter=null;}
  const rows=state.demo?[]:await lifeRows('universe_comics');
  let receivedUnavailable=false;
  if(!state.demo){
