@@ -13,6 +13,7 @@ noticeDock.innerHTML=`<button type="button" id="jj-notification-button" class="e
  <section id="jj-push-settings" tabindex="0" hidden></section>
 </section>`;
 document.body.append(noticeDock);
+const rivalryNoticeStyle=document.createElement('style');rivalryNoticeStyle.textContent='.rivalry-notice-marks{display:grid;gap:3px;margin:7px 0;padding:8px;border-left:2px solid #cda960;border-radius:5px;background:#7c689518}.rivalry-notice-marks small{display:block;line-height:1.4}';document.head.append(rivalryNoticeStyle);
 const noticeButton=noticeDock.querySelector('#jj-notification-button');
 const noticePanel=noticeDock.querySelector('#jj-notice-panel');
 const noticeClose=noticeDock.querySelector('#jj-notice-close');
@@ -35,9 +36,22 @@ function toggleInbox(open){
  noticeButton.setAttribute('aria-expanded',String(open));
  if(open){renderInbox();activityTick();}
 }
-function noticeRoute(n){return ['music','memories','messages'].includes(n.kind)?n.kind:null;}
-function noticeText(n){if(n.kind==='heist'||noticeRoute(n))return bi(esc(noticePlain(n,'es')),esc(noticePlain(n,'en')));return n.kind==='crown'?bi(`${esc(n.name)} ganó una corona 👑`,`${esc(n.name)} won a crown 👑`):n.kind==='online'?bi(`${esc(n.name)} se conectó`,`${esc(n.name)} came online`):bi(`${esc(n.name)} se desconectó`,`${esc(n.name)} went offline`);}
-function noticePlain(n,lang=UniverseI18n.language){if(n.kind==='heist'){const amount=String(n.reference??'').match(/:(\d+)$/)?.[1]??'300';return lang==='en'?`Julie opened your vault · −${amount} JJ`:`Julie abrió tu bóveda · −${amount} JJ`;}const page=noticeRoute(n);if(page){const labels={music:['subió una canción','uploaded a song'],memories:['guardó un recuerdo','saved a memory'],messages:['escribió una cartita','wrote a letter']};return n.name+' '+labels[page][lang==='en'?1:0];}return n.kind==='crown'?say(`${n.name} ganó una corona 👑`,`${n.name} won a crown 👑`):n.kind==='online'?say(`${n.name} se conectó`,`${n.name} came online`):say(`${n.name} se desconectó`,`${n.name} went offline`);}
+function rivalryDetails(n){
+ const m=String(n.reference||'').match(/^([a-z]+):(\d{4}-\d{2}-\d{2}):(\d+):(\d+)$/);
+ if(!m||!JJ.games[m[1]])return null;
+ return {game:m[1],period:m[2],old:Number(m[3]),best:Number(m[4]),meta:JJ.games[m[1]]};
+}
+function rivalryMark(value,meta,lang){return meta.lower?(value/1000).toLocaleString(lang==='en'?'en-US':'es-MX',{minimumFractionDigits:2,maximumFractionDigits:3})+' s':value.toLocaleString(lang==='en'?'en-US':'es-MX')+' pts';}
+function noticeRoute(n){
+ if(n.kind==='rivalry'){
+  const d=rivalryDetails(n);if(!d||typeof sectionAllowed!=='function')return null;
+  const page=d.game==='secretpuzzle'?'vs':'games',part=d.game==='secretpuzzle'?'secretpuzzle':['maze','wordsearch'].includes(d.game)?'puzzles':'games';
+  return sectionAllowed(page)&&sectionAllowed(part)?page:null;
+ }
+ return ['music','memories','messages'].includes(n.kind)?n.kind:null;
+}
+function noticeText(n){if(n.kind==='rivalry'||n.kind==='heist'||noticeRoute(n))return bi(esc(noticePlain(n,'es')),esc(noticePlain(n,'en')));return n.kind==='crown'?bi(`${esc(n.name)} ganó una corona 👑`,`${esc(n.name)} won a crown 👑`):n.kind==='online'?bi(`${esc(n.name)} se conectó`,`${esc(n.name)} came online`):bi(`${esc(n.name)} se desconectó`,`${esc(n.name)} went offline`);}
+function noticePlain(n,lang=UniverseI18n.language){if(n.kind==='rivalry'){const d=rivalryDetails(n),game=d?(lang==='en'?d.meta.en:d.meta.es):lang==='en'?'a minigame':'un minijuego';return lang==='en'?n.name+' took the lead in '+game+'. Time for a rematch!':n.name+' tomó el liderazgo en '+game+'. ¡Hora de la revancha!';}if(n.kind==='heist'){const amount=String(n.reference??'').match(/:(\d+)$/)?.[1]??'300';return lang==='en'?`Julie opened your vault · −${amount} JJ`:`Julie abrió tu bóveda · −${amount} JJ`;}const page=noticeRoute(n);if(page){const labels={music:['subió una canción','uploaded a song'],memories:['guardó un recuerdo','saved a memory'],messages:['escribió una cartita','wrote a letter']};return n.name+' '+labels[page][lang==='en'?1:0];}return n.kind==='crown'?say(`${n.name} ganó una corona 👑`,`${n.name} won a crown 👑`):n.kind==='online'?say(`${n.name} se conectó`,`${n.name} came online`):say(`${n.name} se desconectó`,`${n.name} went offline`);}
 function paintBell(){
  noticeDock.hidden=!state.profile;
  if(noticeDock.hidden)toggleInbox(false);
@@ -57,7 +71,7 @@ async function activityTick(readThrough=null){
  if(JJActivity.busy)return;const generation=JJActivity.generation;JJActivity.busy=true;
  try{const data=await rpc('jj_activity',{p_session:JJActivity.session,p_action:'ping',p_read_through:readThrough});if(generation!==JJActivity.generation||state.profile?.id!==user)return;
   const fresh=data.notices.filter(n=>!JJActivity.seen.has(n.id)&&!n.read_at);data.notices.forEach(n=>JJActivity.seen.add(n.id));
-  const announce=JJActivity.initial?fresh.filter(n=>n.kind==='crown'||n.kind==='heist'):fresh;
+  const announce=JJActivity.initial?fresh.filter(n=>n.kind==='crown'||n.kind==='heist'||n.kind==='rivalry'):fresh;
   if(announce.length)toast(announce.length===1?noticePlain(announce[0]):say(`Tienes ${announce.length} avisos nuevos. Abre la campana.`,`You have ${announce.length} new notices. Open the bell.`));
   JJActivity.initial=false;JJActivity.error=false;JJActivity.data=data;paintBell();if(!noticePanel.hidden)renderInbox();
  }catch(error){if(generation===JJActivity.generation){JJActivity.error=true;paintBell();if(!noticePanel.hidden)renderInbox();}}
@@ -83,11 +97,12 @@ function renderInbox(){
    ? `<p>${JJActivity.error?bi('No se pudieron cargar los avisos.','Could not load notifications.'):bi('Cargando avisos…','Loading notifications…')}</p>${JJActivity.error?jjButton('retry-notices','Reintentar','Retry'):''}`
    : `<div class="presence-list">${d.people.map(p=>`<span><i class="presence-dot ${p.online?'online':''}" aria-hidden="true"></i>${esc(p.name)} · ${p.online?bi('En línea','Online'):bi('Sin conexión','Offline')}</span>`).join('')}</div>
     <div class="notice-list">${d.notices.length?d.notices.map(n=>{
-     const route=noticeRoute(n);
+     const route=noticeRoute(n),rival=n.kind==='rivalry'?rivalryDetails(n):null;
      return `<article class="notice ${n.read_at?'':'unread'}">
-      <strong><span class="christmas-notice-icon" aria-hidden="true">${n.kind==='online'?'↪':n.kind==='offline'?'↩':n.kind==='crown'?'♛':'♡'}</span>${noticeText(n)}</strong>
+      <strong><span class="christmas-notice-icon" aria-hidden="true">${n.kind==='online'?'↪':n.kind==='offline'?'↩':n.kind==='crown'?'♛':n.kind==='rivalry'?'⚔':'♡'}</span>${noticeText(n)}</strong>
       ${noticeTime(n.created_at)}
-      ${route?`<button class="btn secondary" data-notice-route="${route}">${bi('Abrir','Open')}</button>`:''}
+      ${rival?`<div class="rivalry-notice-marks"><small>${bi('Tu marca anterior','Your previous best')} · ${bi(rivalryMark(rival.old,rival.meta,'es'),rivalryMark(rival.old,rival.meta,'en'))}</small><small>${bi('Nueva marca rival','New rival best')} · ${bi(rivalryMark(rival.best,rival.meta,'es'),rivalryMark(rival.best,rival.meta,'en'))}</small><small>${bi('Liderazgo provisional','Provisional lead')} · ${jjDate(rival.period)}</small></div>`:''}
+      ${route?`<button class="btn secondary" data-notice-route="${route}" ${rival?`data-notice-game="${esc(rival.game)}"`:''}>${rival?bi('Ir a la revancha','Go to rematch'):bi('Abrir','Open')}</button>`:''}
       ${n.kind==='crown'?`<small>${bi('Período iniciado el','Period starting')} ${jjDate(n.reference)}</small>`:''}
      </article>`;
     }).join(''):`<p>${bi('Todavía no hay notificaciones.','No notifications yet.')}</p>`}</div>
@@ -97,7 +112,7 @@ function renderInbox(){
  inboxMarkup=markup;
  box.innerHTML=markup;
  box.scrollTop=scroll;
- box.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=()=>{toggleInbox(false);navigate(b.dataset.noticeRoute);});
+ box.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=async()=>{const route=b.dataset.noticeRoute,game=b.dataset.noticeGame,owner=state.profile?.id;if(game&&!sectionAllowed(route))return;toggleInbox(false);await navigate(route);if(game&&state.profile?.id===owner&&state.page===route){const main=document.getElementById('main');main?.querySelector('[data-ca-filter="all"]')?.click();const card=main?.querySelector('[data-ca-game="'+game+'"], [data-universe-route="'+game+'"]');card?.scrollIntoView({block:'center'});}});
  if($('#retry-notices'))$('#retry-notices').onclick=()=>activityTick();
  if($('#read-notices'))$('#read-notices').onclick=()=>activityTick(d.notices[0].id);
 }
