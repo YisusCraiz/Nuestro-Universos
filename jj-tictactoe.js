@@ -16,6 +16,7 @@ async function tttPage(){
   $('#ttt-join').disabled=busy||Boolean(me&&(r?.status==='active'||me.ready));$('#ttt-leave').disabled=busy||!me;
   $('#ttt-board').setAttribute('aria-label',say('Tablero del gato','Tic-tac-toe board'));$('#ttt-board').innerHTML=(r?.board||Array(9).fill('')).map((cell,i)=>`<button data-ttt-cell="${i}" ${busy||networkError||!me||!both||r?.status!=='active'||r.turn_user!==state.profile.id||cell?'disabled':''} aria-label="${say('Casilla','Cell')} ${i+1}${cell?': '+cell:''}" translate="no">${cell||'·'}</button>`).join('');
   document.querySelectorAll('[data-ttt-cell]').forEach(b=>b.onclick=()=>act('move',Number(b.dataset.tttCell)));$('#ttt-ranking').innerHTML=tttRanking(last?.scores||[]);
+  if(!networkError&&['won','draw'].includes(r?.status))window.JJRoyalCelebrations?.duel($('#ttt-ranking'),'tictactoe',r.round_id,r.winner,r.status==='draw');else if(!['won','draw'].includes(r?.status))window.JJRoyalCelebrations?.remove($('#ttt-ranking'));
  }
  async function act(action,cell=null){const background=action==='ping';if(ended||busy||(background&&polling))return;const request=++sequence;if(background)polling=true;else{busy=true;render();}try{
   if(state.demo){if(action==='join')toast(say('El gato compartido necesita los dos perfiles conectados a Supabase.','Shared tic-tac-toe needs both profiles connected to Supabase.'));return;}
