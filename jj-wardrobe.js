@@ -105,11 +105,17 @@ async function wardrobePage(v){
  const walletUpdate=event=>{
   if(current()&&data&&event.detail?.owner===user){data.coins=event.detail.coins;paint();}
  };
+ let wardrobeRefresh=0;
+ const wardrobeChanged=async()=>{if(!current()||busy)return;const seq=++wardrobeRefresh;try{const fresh=await JJWardrobe.read();if(current()&&!busy&&seq===wardrobeRefresh){data=fresh;paint();}}catch{/* Existing wardrobe remains visible. */}};
+ window.addEventListener('jj-wardrobe-changed',wardrobeChanged);
+ window.addEventListener('jj-royal-claimed',wardrobeChanged);
  window.addEventListener('jj-wallet-update',walletUpdate);
  window.addEventListener('bb-art-ready',draw);
  JJ.cleanups.push(()=>{
   window.removeEventListener('bb-art-ready',draw);
   window.removeEventListener('jj-wallet-update',walletUpdate);
+  window.removeEventListener('jj-wardrobe-changed',wardrobeChanged);
+  window.removeEventListener('jj-royal-claimed',wardrobeChanged);
  });
  try{
   await loadSeason();
