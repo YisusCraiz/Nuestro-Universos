@@ -1,0 +1,3 @@
+-- Support private, recipient-only artwork and original QR images.
+-- Existing Storage-backed cards remain unchanged.
+alter table public.jj_cards_3d add column front_inline text, add column qr_inline text, add column gift_url text, add constraint jj_cards_3d_inline_assets_check check ((front_inline is null and qr_inline is null and gift_url is null) or (front_inline is not null and qr_inline is not null and gift_url is not null and front_inline ~ '^data:image/webp;base64,[A-Za-z0-9+/=]+$' and qr_inline ~ '^data:image/png;base64,[A-Za-z0-9+/=]+$' and length(front_inline) <= 1000000 and length(qr_inline) <= 100000 and gift_url ~ '^https://yisuscraiz[.]github[.]io/Nuestro-Universos/regalos-jxj[.]html#gift=[A-F0-9]{32}&lang=en$'));
