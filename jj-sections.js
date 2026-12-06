@@ -98,7 +98,7 @@ contentPage=async function(kind, version) {
       }
     };
   }
-  const {data,error}=await db.from('jj_cards_3d').select('id,title,front_path,qr_path').eq('recipient_id',user).order('created_at',{ascending:false});
+  const {data,error}=await db.from('jj_cards_3d').select('id,title,front_path,qr_path,front_inline,qr_inline,gift_url').eq('recipient_id',user).order('created_at',{ascending:false});
   if(!current()) return;
   if(error) throw error;
   if(!data.length) {
@@ -128,7 +128,7 @@ contentPage=async function(kind, version) {
     entry.append(title,hint);
     gallery.append(entry);
     try {
-      const [frontSrc,qrSrc]=await Promise.all([imageData(card.front_path),imageData(card.qr_path)]);
+      const [frontSrc,qrSrc]=await Promise.all([card.front_inline || imageData(card.front_path),card.qr_inline || imageData(card.qr_path)]);
       if(!current()) return;
       const flip=document.createElement('button');
       flip.type='button';
@@ -140,12 +140,26 @@ contentPage=async function(kind, version) {
       front.querySelector('img').alt=card.title;
       back.querySelector('img').src=qrSrc;
       back.querySelector('img').alt=say('QR del regalo','Gift QR code');
+      // Direct access uses the original private gift URL from the recipient's card.
+      // Never put gift codes into public static assets or redeem automatically.
+      let openGift=null;
+      if(typeof card.gift_url==='string' && /^https:\/\/yisuscraiz\.github\.io\/Nuestro-Universos\/regalos-jxj\.html#gift=[A-F0-9]{32}&lang=en$/.test(card.gift_url)) {
+        openGift=document.createElement('a');
+        openGift.className='btn';
+        openGift.textContent=say('Abrir regalo','Open gift');
+        openGift.href=card.gift_url;
+        openGift.hidden=true;
+        openGift.style.marginTop='12px';
+        openGift.style.display='none';
+        entry.append(openGift);
+      }
       flip.onclick=()=>{
         const flipped=flip.getAttribute('aria-pressed')==='false';
         flip.setAttribute('aria-pressed',String(flipped));
         front.setAttribute('aria-hidden',String(flipped));
         back.setAttribute('aria-hidden',String(!flipped));
-        hint.textContent=flipped?say('Escanea el QR desde otro dispositivo.','Scan the QR from another device.'):say('Toca la carta para voltearla.','Tap the card to flip it.');
+        if(openGift){openGift.hidden=!flipped;openGift.style.display=flipped?'inline-flex':'none';}
+        hint.textContent=flipped?(openGift?say('Escanea el QR o abre el regalo en este dispositivo.','Scan the QR or open the gift on this device.'):say('Escanea el QR desde otro dispositivo.','Scan the QR from another device.')):say('Toca la carta para voltearla.','Tap the card to flip it.');
       };
       entry.insertBefore(flip,hint);
       hint.textContent=say('Toca la carta para voltearla.','Tap the card to flip it.');
