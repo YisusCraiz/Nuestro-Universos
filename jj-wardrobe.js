@@ -38,7 +38,7 @@ async function wardrobePage(v){
   $('#wardrobe-all').setAttribute('aria-pressed',String(!ownedOnly));
   $('#wardrobe-owned').setAttribute('aria-pressed',String(ownedOnly));
   const outfits=[...winterCostumes,...BBExtraSkins,...BBSkins.filter(([id])=>!newIds.has(id))]
-   .filter(([id])=>(id!=='december3-warmth'||data.owned.includes(id))&&(!newIds.has(id)||Object.hasOwn(data.catalog,id))&&(!ownedOnly||data.owned.includes(id)));
+   .filter(([id])=>(!id.startsWith('royal-')||data.owned.includes(id))&&(id!=='december3-warmth'||data.owned.includes(id))&&(!newIds.has(id)||Object.hasOwn(data.catalog,id))&&(!ownedOnly||data.owned.includes(id)));
   const grid=$('#wardrobe-grid');
   grid.innerHTML=outfits.map(([id,es,en,defaultPrice])=>{
    const equipped=data.equipped===id,owned=data.owned.includes(id),available=owned||seasonalSale(id);
