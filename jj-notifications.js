@@ -43,6 +43,7 @@ function rivalryDetails(n){
 }
 function rivalryMark(value,meta,lang){return meta.lower?(value/1000).toLocaleString(lang==='en'?'en-US':'es-MX',{minimumFractionDigits:2,maximumFractionDigits:3})+' s':value.toLocaleString(lang==='en'?'en-US':'es-MX')+' pts';}
 function noticeRoute(n){
+ if(n.kind==='challenge')return typeof sectionAllowed==='function'&&sectionAllowed('games')?'games':null;
  if(n.kind==='rivalry'){
   const d=rivalryDetails(n);if(!d||typeof sectionAllowed!=='function')return null;
   const page=d.game==='secretpuzzle'?'vs':'games',part=d.game==='secretpuzzle'?'secretpuzzle':['maze','wordsearch'].includes(d.game)?'puzzles':'games';
@@ -50,8 +51,8 @@ function noticeRoute(n){
  }
  return ['music','memories','messages'].includes(n.kind)?n.kind:null;
 }
-function noticeText(n){if(n.kind==='rivalry'||n.kind==='heist'||noticeRoute(n))return bi(esc(noticePlain(n,'es')),esc(noticePlain(n,'en')));return n.kind==='crown'?bi(`${esc(n.name)} ganó una corona 👑`,`${esc(n.name)} won a crown 👑`):n.kind==='online'?bi(`${esc(n.name)} se conectó`,`${esc(n.name)} came online`):bi(`${esc(n.name)} se desconectó`,`${esc(n.name)} went offline`);}
-function noticePlain(n,lang=UniverseI18n.language){if(n.kind==='rivalry'){const d=rivalryDetails(n),game=d?(lang==='en'?d.meta.en:d.meta.es):lang==='en'?'a minigame':'un minijuego';return lang==='en'?n.name+' took the lead in '+game+'. Time for a rematch!':n.name+' tomó el liderazgo en '+game+'. ¡Hora de la revancha!';}if(n.kind==='heist'){const amount=String(n.reference??'').match(/:(\d+)$/)?.[1]??'300';return lang==='en'?`Julie opened your vault · −${amount} JJ`:`Julie abrió tu bóveda · −${amount} JJ`;}const page=noticeRoute(n);if(page){const labels={music:['subió una canción','uploaded a song'],memories:['guardó un recuerdo','saved a memory'],messages:['escribió una cartita','wrote a letter']};return n.name+' '+labels[page][lang==='en'?1:0];}return n.kind==='crown'?say(`${n.name} ganó una corona 👑`,`${n.name} won a crown 👑`):n.kind==='online'?say(`${n.name} se conectó`,`${n.name} came online`):say(`${n.name} se desconectó`,`${n.name} went offline`);}
+function noticeText(n){if(n.kind==='challenge'||n.kind==='rivalry'||n.kind==='heist'||noticeRoute(n))return bi(esc(noticePlain(n,'es')),esc(noticePlain(n,'en')));return n.kind==='crown'?bi(`${esc(n.name)} ganó una corona 👑`,`${esc(n.name)} won a crown 👑`):n.kind==='online'?bi(`${esc(n.name)} se conectó`,`${esc(n.name)} came online`):bi(`${esc(n.name)} se desconectó`,`${esc(n.name)} went offline`);}
+function noticePlain(n,lang=UniverseI18n.language){if(n.kind==='challenge'){const event=String(n.reference||'').split(':').at(-1);const labels={invite:['te envió un desafío JxJ','sent you a JxJ challenge'],accepted:['aceptó tu desafío','accepted your challenge'],declined:['rechazó tu desafío','declined your challenge'],cancelled:['canceló un desafío','cancelled a challenge'],completed:['completó tu desafío','completed your challenge']};return n.name+' '+(labels[event]||['actualizó un desafío','updated a challenge'])[lang==='en'?1:0];}if(n.kind==='rivalry'){const d=rivalryDetails(n),game=d?(lang==='en'?d.meta.en:d.meta.es):lang==='en'?'a minigame':'un minijuego';return lang==='en'?n.name+' took the lead in '+game+'. Time for a rematch!':n.name+' tomó el liderazgo en '+game+'. ¡Hora de la revancha!';}if(n.kind==='heist'){const amount=String(n.reference??'').match(/:(\d+)$/)?.[1]??'300';return lang==='en'?`Julie opened your vault · −${amount} JJ`:`Julie abrió tu bóveda · −${amount} JJ`;}const page=noticeRoute(n);if(page){const labels={music:['subió una canción','uploaded a song'],memories:['guardó un recuerdo','saved a memory'],messages:['escribió una cartita','wrote a letter']};return n.name+' '+labels[page][lang==='en'?1:0];}return n.kind==='crown'?say(`${n.name} ganó una corona 👑`,`${n.name} won a crown 👑`):n.kind==='online'?say(`${n.name} se conectó`,`${n.name} came online`):say(`${n.name} se desconectó`,`${n.name} went offline`);}
 function paintBell(){
  noticeDock.hidden=!state.profile;
  if(noticeDock.hidden)toggleInbox(false);
@@ -71,7 +72,7 @@ async function activityTick(readThrough=null){
  if(JJActivity.busy)return;const generation=JJActivity.generation;JJActivity.busy=true;
  try{const data=await rpc('jj_activity',{p_session:JJActivity.session,p_action:'ping',p_read_through:readThrough});if(generation!==JJActivity.generation||state.profile?.id!==user)return;
   const fresh=data.notices.filter(n=>!JJActivity.seen.has(n.id)&&!n.read_at);data.notices.forEach(n=>JJActivity.seen.add(n.id));
-  const announce=JJActivity.initial?fresh.filter(n=>n.kind==='crown'||n.kind==='heist'||n.kind==='rivalry'):fresh;
+  const announce=JJActivity.initial?fresh.filter(n=>n.kind==='crown'||n.kind==='heist'||n.kind==='rivalry'||n.kind==='challenge'):fresh;
   if(announce.length)toast(announce.length===1?noticePlain(announce[0]):say(`Tienes ${announce.length} avisos nuevos. Abre la campana.`,`You have ${announce.length} new notices. Open the bell.`));
   JJActivity.initial=false;JJActivity.error=false;JJActivity.data=data;paintBell();if(!noticePanel.hidden)renderInbox();
  }catch(error){if(generation===JJActivity.generation){JJActivity.error=true;paintBell();if(!noticePanel.hidden)renderInbox();}}
@@ -102,7 +103,7 @@ function renderInbox(){
       <strong><span class="christmas-notice-icon" aria-hidden="true">${n.kind==='online'?'↪':n.kind==='offline'?'↩':n.kind==='crown'?'♛':n.kind==='rivalry'?'⚔':'♡'}</span>${noticeText(n)}</strong>
       ${noticeTime(n.created_at)}
       ${rival?`<div class="rivalry-notice-marks"><small>${bi('Tu marca anterior','Your previous best')} · ${bi(rivalryMark(rival.old,rival.meta,'es'),rivalryMark(rival.old,rival.meta,'en'))}</small><small>${bi('Nueva marca rival','New rival best')} · ${bi(rivalryMark(rival.best,rival.meta,'es'),rivalryMark(rival.best,rival.meta,'en'))}</small><small>${bi('Liderazgo provisional','Provisional lead')} · ${jjDate(rival.period)}</small></div>`:''}
-      ${route?`<button class="btn secondary" data-notice-route="${route}" ${rival?`data-notice-game="${esc(rival.game)}"`:''}>${rival?bi('Ir a la revancha','Go to rematch'):bi('Abrir','Open')}</button>`:''}
+      ${route?`<button class="btn secondary" data-notice-route="${route}" ${n.kind==='challenge'?'data-notice-challenge="yes"':''} ${rival?`data-notice-game="${esc(rival.game)}"`:''}>${n.kind==='challenge'?bi('Ver desafíos','View challenges'):rival?bi('Ir a la revancha','Go to rematch'):bi('Abrir','Open')}</button>`:''}
       ${n.kind==='crown'?`<small>${bi('Período iniciado el','Period starting')} ${jjDate(n.reference)}</small>`:''}
      </article>`;
     }).join(''):`<p>${bi('Todavía no hay notificaciones.','No notifications yet.')}</p>`}</div>
@@ -112,7 +113,7 @@ function renderInbox(){
  inboxMarkup=markup;
  box.innerHTML=markup;
  box.scrollTop=scroll;
- box.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=async()=>{const route=b.dataset.noticeRoute,game=b.dataset.noticeGame,owner=state.profile?.id;if(game&&!sectionAllowed(route))return;toggleInbox(false);await navigate(route);if(game&&state.profile?.id===owner&&state.page===route){const main=document.getElementById('main');main?.querySelector('[data-ca-filter="all"]')?.click();const card=main?.querySelector('[data-ca-game="'+game+'"], [data-universe-route="'+game+'"]');card?.scrollIntoView({block:'center'});}});
+ box.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=async()=>{const route=b.dataset.noticeRoute,game=b.dataset.noticeGame,owner=state.profile?.id;if(game&&!sectionAllowed(route))return;toggleInbox(false);if(b.dataset.noticeChallenge&&window.JJChallenges){await window.JJChallenges.focus();return;}await navigate(route);if(game&&state.profile?.id===owner&&state.page===route){const main=document.getElementById('main');main?.querySelector('[data-ca-filter="all"]')?.click();const card=main?.querySelector('[data-ca-game="'+game+'"], [data-universe-route="'+game+'"]');card?.scrollIntoView({block:'center'});}});
  if($('#retry-notices'))$('#retry-notices').onclick=()=>activityTick();
  if($('#read-notices'))$('#read-notices').onclick=()=>activityTick(d.notices[0].id);
 }
