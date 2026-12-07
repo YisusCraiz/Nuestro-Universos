@@ -35,6 +35,29 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  await p.locator('#mobile-menu').click();await p.keyboard.press('Escape');await p.locator('#jj-arcade-menu').waitFor({state:'detached'});
  assert.equal(await p.evaluate(()=>document.getElementById('app').inert),false);
  console.log(handle+': menu and notifications opened/closed 5 times, pagination and Escape passed; browser errors: '+JSON.stringify(errors));
+ await p.locator('#mobile-menu').click();
+ await p.locator('#jj-menu-search').fill('profile');
+ await p.locator('#jj-arcade-menu [data-arcade-route="profile"]').waitFor({state:'visible'});
+ await p.locator('#jj-menu-search').fill('zzzz-no-match');
+ await p.locator('.arcade-search-empty').waitFor({state:'visible'});
+ await p.locator('#jj-arcade-menu .arcade-close').click();
+ await p.evaluate(async()=>{state.demo=true;JJSections.user=state.profile.id;JJSections.values=Object.fromEntries(menus.map(([id])=>[id,true]));await navigate('games');});
+ await p.locator('#jj-arena-guide').waitFor({state:'visible'});
+ assert.equal(await p.locator('#main').getAttribute('data-jal'),'solo');
+ await p.locator('[data-jal-select="progress"]').click();
+ assert.equal(await p.locator('#main').getAttribute('data-jal'),'progress');
+ await p.locator('.ca-grid').waitFor({state:'hidden'});
+ await p.locator('[data-jal-select="rewards"]').click();
+ await p.locator('.cv-panel').waitFor({state:'visible'});
+ await p.locator('[data-jal-select="solo"]').click();
+ await p.locator('.ca-grid').waitFor({state:'visible'});
+ await p.locator('[data-jal-select="duo"]').click();
+ await p.locator('.jai-panel').waitFor({state:'visible'});
+ await p.locator('[data-jai-game="jj-dungeon"]').click();
+ assert.equal(await p.locator('#jj-dungeon details').getAttribute('open'),'');
+ await p.locator('[data-jal-select="solo"]').click();
+ assert.equal(await p.locator('#jj-dungeon details').getAttribute('open'),null);
+ console.log(handle+': search, four arena views, game shortcut and panel collapse passed');
  await context.close();
  }
  }finally{clearTimeout(watchdog);await browser?.close();server.close();}
