@@ -43,8 +43,18 @@ function cooking(){
  function play(){const dish=dishes[order],chef=duo?(step+order)%2:player;
  const options=[...new Set([dish[step+1],dishes[(order+1)%4][step+1],dishes[(order+2)%4][step+1]])].sort();
  screen(names[chef]+' · '+dish[0],note+' '+t('Pedido','Order')+' '+(order+1)+'/4 · '+dish.slice(1).map((item,i)=>i<step?'✓':item).join(' → '),options.map(item=>[item,()=>{if(item!==dish[step+1]){errors++;note=t('Revisa el siguiente símbolo.','Check the next symbol.');return play();}note='';if(++step===3){step=0;order++;}if(order<4)return play();score.push(Math.max(0,120-errors*5));if(!duo&&!player){player=1;step=order=errors=0;return screen(names[1],t('Tu turno con los mismos pedidos.','Your turn with the same orders.'),[[t('Abrir cocina','Open kitchen'),play]]);}screen(duo?t('Servicio terminado','Service complete'):score[0]===score[1]?t('Empate','Tie'):names[Number(score[1]>score[0])]+ ' 🏆',duo?score[0]+'/120':names.map((n,i)=>n+' '+score[i]).join(' · '),[again()]);} ]));}
- screen(title,t('Sigue los ingredientes de izquierda a derecha. Cada error cuesta cinco puntos.','Follow ingredients from left to right. Each mistake costs five points.'),[['VS',play],[t('Dúo','Duo'),()=>{duo=true;play();}]]);
+ screen(title,t('Sigue los ingredientes de izquierda a derecha. Cada error cuesta cinco puntos.','Follow ingredients from left to right. Each mistake costs five points.'),[['VS',play],[t('Dúo','Duo'),()=>{duo=true;play();}],[t('Turno con dos pedidos','Two-ticket shift'),shift]]);
 }
+function shift(){
+ const names=[t('Chocoflan','Chocolate flan'),t('Pizza personalizada','Custom pizza'),t('Helado de vainilla','Vanilla sundae'),t('Café con leche','Milk coffee')],icons=['🍫','🍅','🍦','☕'],stations=[t('Horno','Oven'),t('Mesa de pizza','Pizza counter'),t('Congelador','Freezer'),t('Cafetera','Coffee bar')];
+ let tick=0,served=0,ingredient=-1,next=2,score=0,best=null,last=null;const tickets=[{id:0,end:null},{id:2,end:null}],queue=[1,3];
+ function show(note=''){if(served===4)return screen(t('Servicio completo','Shift complete'),score+'/100 · '+t('Plato estrella','Star dish')+' '+names[best.id]+' · '+t('Último pedido','Last ticket')+' '+names[last.id],[again()]);
+ const visible=tickets.filter(Boolean);const menu=visible.map(a=>[icons[a.id]+' '+names[a.id],()=>{ingredient=a.id;show();}]);
+ if(ingredient>=0)stations.forEach((n,i)=>menu.push([n,()=>{if(i!==ingredient)return show(t('Busca la estación del ingrediente.','Find the station for this ingredient.'));const a=visible.find(a=>a.id===i);if(a.end==null){a.end=tick+[3,2,1,1][i];tick++;ingredient=-1;return show();}if(tick<a.end)return show(t('Todavía se está preparando.','Still preparing.'));const pts=Math.max(5,25-5*(tick-a.end));score+=pts;last={id:i,pts};if(!best||pts>best.pts)best=last;tickets[tickets.indexOf(a)]=queue.length?{id:queue.shift(),end:null}:null;served++;tick++;ingredient=-1;show();}]));
+ menu.push([t('Avanzar un turno','Wait one turn'),()=>{tick++;show();}]);
+ const status=visible.map(a=>icons[a.id]+' '+(a.end==null?t('por preparar','to prepare'):a.end>tick?'⏳ '+(a.end-tick):'✓')).join(' · ');
+ screen(title+' · '+served+'/4',note+' '+t('Toca ingrediente y estación para preparar o servir. Cada turno de retraso cuesta 5 puntos.','Tap ingredient and station to prepare or serve. Each turn late costs 5 points.')+' '+status+(ingredient>=0?' → '+icons[ingredient]:''),menu);}
+ show();}
 function kart(){
  const tracks=[t('Paseo del Café','Café promenade'),t('Azoteas del Reino','Kingdom rooftops')];
  function race(track){let p=0,lap=0,angle=0,target=0,points=[[],[]],last='';
@@ -72,11 +82,11 @@ function practice(track){
  ctx.fillStyle='#782f49';ctx.fillRect(200+x*145-11,194,22,22);ctx.fillStyle='#ffe4ac';ctx.fillRect(200+x*145-7,192,14,6);ctx.fillStyle='#27263b';ctx.font='bold 14px sans-serif';ctx.fillText(time.toFixed(1)+' s   '+Math.min(100,Math.floor(dist/3.6))+'%',10,25);
  if(dist<360){id=requestAnimationFrame(frame);return;}dispose();if(!record||time<record.time){try{localStorage.setItem(key,JSON.stringify({time,trace}));}catch{}}screen(t('Vuelta completa','Lap complete'),time.toFixed(2)+' s · '+t('Récord','Best')+' '+Math.min(time,record?.time||time).toFixed(2)+' s',[[t('Repetir','Retry'),()=>practice(track)],[t('Cambiar pista','Switch track'),()=>practice(1-track)],again()]);}
  id=requestAnimationFrame(frame);}
-function dungeon(){let p=0,room=0,points=0,hits=0,route=[],logs=[],pattern=Array.from({length:3},()=>Math.floor(Math.random()*3));const tiles=['◆','●','▲'];
+function dungeon(){let p=0,room=0,points=0,hits=0,bossStep=0,route=[],logs=[],pattern=Array.from({length:3},()=>Math.floor(Math.random()*3));const tiles=['◆','●','▲'];
  function explore(){screen(names[p]+' · '+t('Sala','Room')+' '+(room+1),t('El farol revela una baldosa agrietada','The lantern reveals a cracked tile')+' '+tiles[pattern[room]],[[t('Pasillo corto (+1)','Short passage (+1)'),()=>advance(1,'→')],[t('Abrir la cámara del tesoro','Open the treasure chamber'),()=>choose(false)]]);}
- function choose(boss){const danger=pattern[boss?2:room];screen(boss?t('El guardián levanta el brazo','The guardian raises its arm'):t('Cruza hacia el cofre','Cross to the chest'),t('Se agrieta','Cracking')+' '+tiles[danger],tiles.map((tile,i)=>[tile,()=>{if(i===danger)hits++;if(boss)return end(i!==danger);advance(i===danger?0:3,tile);} ]));}
+ function choose(boss){const danger=pattern[boss?(bossStep?0:2):room];screen(boss?t('El guardián levanta el brazo','The guardian raises its arm'):t('Cruza hacia el cofre','Cross to the chest'),t('Se agrieta','Cracking')+' '+tiles[danger],tiles.map((tile,i)=>[tile,()=>{if(i===danger)hits++;if(boss){if(!bossStep++){if(i!==danger)points++;return choose(true);}return end(i!==danger);}advance(i===danger?0:3,tile);} ]));}
  function advance(value,tile){points+=value;route.push(tile);if(++room<3)explore();else choose(true);}
- function end(dodge){logs.push({score:Math.max(0,points+(dodge?3:0)-hits),route:route.join(' '),hits});if(!p){p=1;room=hits=points=0;route=[];return screen(names[p],t('El mismo mapa te espera.','The same map awaits.'),[[t('Entrar','Enter'),explore]]);}screen(logs[0].score===logs[1].score?t('Empate','Tie'):names[Number(logs[1].score>logs[0].score)]+' ♛',logs.map((a,i)=>names[i]+' '+a.route+' · '+a.score+' pts · '+t('golpes','hits')+' '+a.hits).join(' | '),[again()]);}
+ function end(dodge){logs.push({score:Math.max(0,points+(dodge?3:0)-hits),route:route.join(' '),hits});if(!p){p=1;room=hits=points=bossStep=0;route=[];return screen(names[p],t('El mismo mapa te espera.','The same map awaits.'),[[t('Entrar','Enter'),explore]]);}screen(logs[0].score===logs[1].score?t('Empate','Tie'):names[Number(logs[1].score>logs[0].score)]+' ♛',logs.map((a,i)=>names[i]+' '+a.route+' · '+a.score+' pts · '+t('golpes','hits')+' '+a.hits).join(' | '),[again()]);}
  explore();}
 
 function elemental(){let wins=[0,0],hp=[3,3],energy=[0,0],pending=[0,0],moves=[],report='',round=1;
