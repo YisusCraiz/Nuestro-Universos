@@ -15,7 +15,11 @@ const style=document.createElement('style');style.id='jj-arena-layout-css';style
 @media(max-width:640px){#main[data-jal]>.ca-hero{padding:14px;gap:8px;margin-bottom:10px}#main[data-jal]>.ca-hero h1{font-size:1.7rem}#main[data-jal]>.ca-hero .ca-stage{display:grid;max-width:none;gap:8px}#main[data-jal]>.ca-hero .ca-stage canvas{width:110px;height:125px;object-fit:contain;margin:auto}#main[data-jal]>.ca-hero .ca-stage:before{display:none}#main[data-jal]>.ca-hero .ca-stage .ca-player{padding:5px;background:#11152caa;border-radius:8px}#main[data-jal]>.ca-hero .ca-score{margin-top:9px}#main[data-jal]>.ca-hero .ca-score>div{padding:6px}#main[data-jal]>.ca-hero .ca-score strong{font-size:1.08rem}.jal-grid button{min-height:84px;padding:8px;gap:6px}}
 `;document.head.append(style);
 let current=null;
-function reveal(target){if(!target||!current||!current.root.isConnected||state.page!==current.page||state.version!==current.version)return;let child=target;while(child&&child.parentElement!==current.root)child=child.parentElement;if(child?.dataset.jalGroup)current.select(child.dataset.jalGroup);}
+function reveal(target){if(!target||!current||!current.root.isConnected||state.page!==current.page||state.version!==current.version)return;let child=target;while(child&&child.parentElement!==current.root)child=child.parentElement;if(child?.dataset.jalGroup)current.select(child.dataset.jalGroup);
+ if(current.page==='vs'&&child?.matches('.jd-panel,.jk-panel,.je-panel,.jck-panel')){
+  current.root.querySelectorAll('.vs-game-open').forEach(el=>{if(el!==child){el.classList.remove('vs-game-open');el.querySelector('details')?.removeAttribute('open');}});
+  child.classList.add('vs-game-open');
+ }}
 function mount(){
  const root=document.getElementById('main'),page=state.page;if(!root||!state.profile||!['games','vs'].includes(page)||root.querySelector('.jal-panel'))return;
  if(page==='games'&&!root.querySelector('.ca-hero'))return;
@@ -33,7 +37,7 @@ function mount(){
  function select(k){
  if(!valid()||!available.some(g=>g[0]===k))return;
  if(page==='vs'&&k==='solo'){navigate('games');return;}
- if(page==='games'&&k==='duo'&&!root.querySelector('.jai-panel,.jd-panel,.jk-panel,.je-panel,.jck-panel')){navigate('vs');return;}
+ if(page==='games'&&k==='duo'){navigate('vs');return;}
  if(root.dataset.jal!==k){for(const el of root.querySelectorAll(':scope > [data-jal-group]'))if(el.dataset.jalGroup!==k&&el.matches(selectors.duo))el.querySelector('details')?.removeAttribute('open');root.dataset.jal=k;}
  nav.querySelectorAll('[data-jal-select]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.jalSelect===k)));
  const g=groups.find(x=>x[0]===k);nav.querySelector('[data-jal-current]').innerHTML=L('Viendo: ','Viewing: ')+L(g[2],g[3]);
@@ -41,8 +45,31 @@ function mount(){
  current={root,page,version,select};nav.querySelectorAll('[data-jal-select]').forEach(b=>b.onclick=()=>select(b.dataset.jalSelect));
  // Preserve routes and shortcuts that programmatically open the official game filter.
  const click=e=>{if(e.target.closest('[data-ca-filter],[data-ca-zone="arcade"]'))select('solo');};root.addEventListener('click',click,true);
- if(page==='games'&&hasDuo){const button=document.createElement('button');button.type='button';button.className='jal-other';button.dataset.jalGroup='duo';button.innerHTML=L('Ver todos los juegos en pareja (UNO, Billar, Piano y más)','See all two-player games (UNO, Pool, Piano and more)');button.onclick=()=>navigate('vs');nav.after(button);}
- if(page==='vs'){const heading=root.querySelector('.page-heading h1');if(heading)heading.innerHTML=L('Jugar juntos','Play together');const grid=root.querySelector('.universe-grid');if(grid){const p=document.createElement('p');p.className='jal-guide';p.dataset.jalGroup='duo';p.innerHTML=L('Juegos con sala: creen o únanse a una partida con su código. En las aventuras nuevas solo necesitan estar listos los dos.','Room games: create or join a game with its code. In new adventures, both players just need to be ready.');grid.before(p);}}
+ if(page==='vs'){
+  root.classList.add('royal-vs');
+  const heading=root.querySelector('.page-heading h1');
+  if(heading)heading.innerHTML=L('Jugar juntos','Play together');
+  const catalog=root.querySelector('.universe-grid');
+  const newer=root.querySelector('.jai-panel');
+  const groups=[
+   [['Cooperación','Co-op'],['jj-dungeon','jj-cooking','secretpuzzle','piano','truth']],
+   [['Duelos y carreras','Duels and races'],['jj-kart','jj-elemental','bombitas','golf','pool','wands','tictactoe']],
+   [['Juegos de cartas','Card games'],['cards','playingcards']]
+  ];
+  for(const [label,ids] of groups){
+   const buttons=ids.map(id=>catalog.querySelector('[data-universe-route="'+id+'"]')||newer?.querySelector('[data-jai-game="'+id+'"]')).filter(Boolean);
+   if(!buttons.length)continue;
+   const title=document.createElement('h2');title.innerHTML=L(...label);catalog.append(title);
+   for(const button of buttons){button.classList.add('royal-game');catalog.append(button);}
+  }
+  catalog.addEventListener('click',event=>{
+   const game=event.target.closest('[data-jai-game]');if(game)reveal(root.querySelector('#'+game.dataset.jaiGame));
+  },true);
+  if(newer&&!newer.querySelector('[data-jai-game]'))newer.remove();
+  nav.after(catalog);
+  const server=root.querySelector('#universe-minecraft');if(server)root.append(server);
+  JJ.cleanups.push(()=>root.classList.remove('royal-vs'));
+ }
  select(initial);JJ.cleanups.push(()=>{root.removeEventListener('click',click,true);delete root.dataset.jal;if(current?.root===root)current=null;});
 }
 window.JJArenaLayout={reveal};

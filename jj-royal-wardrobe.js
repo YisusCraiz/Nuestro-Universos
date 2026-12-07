@@ -20,10 +20,22 @@ const couture=[
 ];
 const map=new Map(sets.map(s=>[s[0],s]));
 for(const s of sets)if(!BBSkins.some(x=>x[0]===s[0]))BBSkins.push([s[0],s[1],s[2],0,s[4]]);
+const illustrated=new Image();
+illustrated.onload=()=>window.dispatchEvent(new Event('jj-couture-ready'));
+illustrated.src='assets/jxj-couture/royals.webp';
 const prior=bbCharacter;
 function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
  const s=map.get(skin);if(!s)return prior(ctx,x,y,size,handle,skin,time);
  const girl=handle==='julisa',tier=sets.indexOf(s),design=couture[tier],metal=girl?design.fs:design.ms,cloth=girl?design.female:design.male,trim=girl?design.fc:design.ms,hair=girl?'#754834':'#342422',ink='#252035',skinTone='#f4c6a7';
+ if(illustrated.naturalWidth && (options.crown!==false || skin==='royal-twins')){
+  const col=(tier*2+Number(girl))%4,row=Math.floor(tier/2);
+  const h=size*1.17,w=h*.8;
+  ctx.save();
+  ctx.translate(x,y+size*.30+Math.sin(time/300)*size*.012);
+  ctx.rotate(pose==='tease'?.045:pose==='defeat'?-.055:0);
+  ctx.drawImage(illustrated,col*256,row*320,256,320,-w/2,-h-(pose==='victory'?size*.035:0),w,h);
+  ctx.restore();return;
+ }
  ctx.save();ctx.translate(x,y+Math.sin(time/190)*size*.017);ctx.scale(size/100,size/100);ctx.lineCap='round';ctx.lineJoin='round';
  const path=(d,fill,stroke=ink,w=1.3)=>{const p=new Path2D(d);if(fill){ctx.fillStyle=fill;ctx.fill(p);}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.stroke(p);}};
  const oval=(a,b,rx,ry,color,stroke=null,w=1)=>{ctx.beginPath();ctx.ellipse(a,b,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.stroke();}};
@@ -107,7 +119,7 @@ function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
 bbCharacter=function(ctx,x,y,size,handle,skin='casual',time=0){return render(ctx,x,y,size,handle,skin,time,'idle');};
 window.JJRoyalWardrobe={draw:render};
 const style=document.createElement('style');style.textContent=`
-.rw-panel{background:radial-gradient(ellipse at 80% 0%,#403157,transparent 60%),#161a30;color:#f7f2ff;border:1px solid #76658e;border-radius:20px;margin:14px 0;padding:clamp(12px,3vw,22px)}.rw-panel h2,.rw-panel h3{color:#ffe3a5;margin:.4em 0}.rw-panel p{color:#cbd3eb;line-height:1.4;font-size:.85rem}.rw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}.rw-card{border:1px solid var(--rw);background:#24263e;border-radius:14px;padding:10px;min-width:0}.rw-stage{display:flex;background:radial-gradient(ellipse at bottom,#57517666,transparent 75%),#191b31;border-radius:10px;justify-content:center;align-items:flex-end}.rw-stage figure{margin:0;width:48%;min-width:0;text-align:center}.rw-stage figcaption{color:#f4ebdd;font-weight:600;padding-bottom:6px}.rw-stage canvas{width:100%;max-width:155px;height:auto;display:block}.rw-card.locked .rw-stage{opacity:.65}.rw-card h3{font-size:1rem}.rw-btn{font:inherit;border:1px solid #8d80a8;border-radius:10px;color:#f8f4ff;background:#37304e;padding:9px 12px;min-height:42px;cursor:pointer}.rw-btn:disabled{opacity:.6;cursor:default}.rw-btn.primary{color:#201b30;background:#f1cd85;font-weight:700}.rw-row{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.rw-row button[aria-pressed=true]{background:#f1cd85;color:#211a2c}.rw-kicker{font-size:.73rem;color:#f4d18d;letter-spacing:.1em}.rw-caption{color:#f4d18d!important}.rw-status{font-size:.77rem!important}
+.rw-panel{background:radial-gradient(ellipse at 80% 0%,#403157,transparent 60%),#161a30;color:#f7f2ff;border:1px solid #76658e;border-radius:20px;margin:14px 0;padding:clamp(12px,3vw,22px)}.rw-panel h2,.rw-panel h3{color:#ffe3a5;margin:.4em 0}.rw-panel p{color:#cbd3eb;line-height:1.4;font-size:.85rem}.rw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}.rw-card{border:1px solid var(--rw);background:#24263e;border-radius:14px;padding:10px;min-width:0}.rw-stage{display:flex;background:radial-gradient(ellipse at bottom,#57517666,transparent 75%),#191b31;border-radius:10px;justify-content:center;align-items:flex-end}.rw-stage figure{margin:0;width:48%;min-width:0;text-align:center}.rw-stage figcaption{color:#f4ebdd;font-weight:600;padding-bottom:6px}.rw-stage canvas{width:100%;max-width:155px;height:auto;display:block}.rw-card.locked .rw-stage{opacity:1}.rw-card h3{font-size:1rem}.rw-btn{font:inherit;border:1px solid #8d80a8;border-radius:10px;color:#f8f4ff;background:#37304e;padding:9px 12px;min-height:42px;cursor:pointer}.rw-btn:disabled{opacity:.6;cursor:default}.rw-btn.primary{color:#201b30;background:#f1cd85;font-weight:700}.rw-row{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.rw-row button[aria-pressed=true]{background:#f1cd85;color:#211a2c}.rw-kicker{font-size:.73rem;color:#f4d18d;letter-spacing:.1em}.rw-caption{color:#f4d18d!important}.rw-status{font-size:.77rem!important}
 `;
 document.head.append(style);
 function mount(page){
@@ -125,7 +137,7 @@ function mount(page){
  async function refresh(){if(!valid()||busy)return;busy=true;q('[data-rw-refresh]').disabled=true;try{const d=await JJWardrobe.read();if(!valid())return;if(!Array.isArray(d?.owned))throw Error('Invalid wardrobe');data=d;q('[data-rw-status]').textContent=say('Armario sincronizado.','Wardrobe synced.');}catch(e){if(valid())q('[data-rw-status]').textContent=say('No se pudo sincronizar.','Could not sync.');}finally{busy=false;if(valid()){q('[data-rw-refresh]').disabled=false;paint();}}}
  async function equip(id){if(!valid()||busy||state.demo||!data?.owned.includes(id)||!map.has(id))return;busy=true;paint();try{const d=await JJWardrobe.equip(id);if(valid()&&d?.equipped===id){data=d;toast(say('¡Atuendo real equipado!','Royal outfit equipped!'));}}catch(e){if(valid())toast(say('No se pudo equipar.','Could not equip.'));}finally{busy=false;if(valid())paint();}}
  panel.querySelectorAll('[data-rw-pose]').forEach(b=>b.onclick=()=>{pose=b.dataset.rwPose;panel.querySelectorAll('[data-rw-pose]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw(0);});q('[data-rw-refresh]').onclick=refresh;q('[data-rw-vault]')?.addEventListener('click',()=>navigate('games'));
- const updated=()=>{if(valid()&&!busy)refresh();};window.addEventListener('jj-royal-claimed',updated);window.addEventListener('jj-wardrobe-changed',updated);JJ.cleanups.push(()=>{active=false;cancelAnimationFrame(raf);window.removeEventListener('jj-royal-claimed',updated);window.removeEventListener('jj-wardrobe-changed',updated);});if(!matchMedia('(prefers-reduced-motion: reduce)').matches)raf=requestAnimationFrame(frame);refresh();
+ const redraw=()=>{if(valid())draw(0);};window.addEventListener('jj-couture-ready',redraw);const updated=()=>{if(valid()&&!busy)refresh();};window.addEventListener('jj-royal-claimed',updated);window.addEventListener('jj-wardrobe-changed',updated);JJ.cleanups.push(()=>{active=false;window.removeEventListener('jj-couture-ready',redraw);cancelAnimationFrame(raf);window.removeEventListener('jj-royal-claimed',updated);window.removeEventListener('jj-wardrobe-changed',updated);});if(!matchMedia('(prefers-reduced-motion: reduce)').matches)raf=requestAnimationFrame(frame);refresh();
 }
 const prev=navigate;let request=0;navigate=async function(page){const n=++request;await prev(page);if(n===request&&state.profile&&['games','puzzles','profile','shop'].includes(page)&&['games','profile','shop'].includes(state.page))try{mount(state.page);}catch(e){console.warn('Royal wardrobe',e);}};
 })();

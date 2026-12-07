@@ -70,6 +70,7 @@ function drawFallback(ctx,x,y,size,handle,theme='academy',pose='idle'){
 // Use the original illustrated JxJ sprite sheets, based on the reference art.
 // The vector character is only a fallback; never modify the purchased wardrobe.
 const sources={
+ couture:{path:'assets/jxj-couture/atlas.webp',cols:4,rows:3},
  original:{path:'assets/bombitas/characters-v2.png',cols:4,rows:4},
  shared:{path:'assets/bombitas/shared-outfits-v1.webp',cols:4,rows:2},
  galaJesus:{path:'assets/piano-band/jesus.webp',cols:1,rows:1,single:true},
@@ -77,22 +78,22 @@ const sources={
 };
 // Each number identifies a pair of matching illustrated outfits.
 const looks={
- academy:['gala',0,'♛','#e4c68c'],
- train:['shared',0,'✦','#bca4ef'],
- knight:['original',6,'⚔','#e1c58a'],
- mage:['original',7,'✧','#cfb4f0'],
- racer:['shared',2,'⚑','#9ecce8'],
- chef:['shared',1,'♡','#e4b995'],
- fire:['original',7,'✹','#f1a17c'],
- water:['shared',3,'≈','#9edaf0'],
- nature:['original',1,'✿','#b6d9a4'],
- earth:['shared',2,'◆','#d0b58c']
+ academy:['couture',0,'♛','#e4c68c'],
+ train:['couture',1,'✦','#bca4ef'],
+ knight:['couture',1,'⚔','#e1c58a'],
+ mage:['couture',1,'✧','#cfb4f0'],
+ racer:['couture',2,'⚑','#9ecce8'],
+ chef:['couture',4,'♡','#e4b995'],
+ fire:['couture',3,'✹','#f1a17c'],
+ water:['couture',3,'≈','#9edaf0'],
+ nature:['couture',3,'✿','#b6d9a4'],
+ earth:['couture',3,'◆','#d0b58c']
 };
 const pending=new Map();
 let repaintQueued=false;
 function loaded(src){return !!src?.img?.complete&&src.img.naturalWidth>0;}
 function paintArt(ctx,x,y,size,handle,theme,pose){
- const look=looks[theme]||looks.academy,girl=handle==='julisa',src=sources[look[0]==='gala'?(girl?'galaJulie':'galaJesus'):look[0]],accent=look[3];
+ const girl=handle==='julisa',look=(theme==='knight'&&girl)?['original',6,'⚔','#e1c58a']:(theme==='mage'&&!girl)?['original',7,'✧','#cfb4f0']:looks[theme]||looks.academy,src=sources[look[0]==='gala'?(girl?'galaJulie':'galaJesus'):look[0]],accent=look[3];
  if(!loaded(src)){drawFallback(ctx,x,y,size,handle,theme,pose);return false;}
  const cw=src.img.naturalWidth/src.cols,ch=src.img.naturalHeight/src.rows,cell=src.single?0:look[1]*2+(girl?1:0);
  // The art fills the original sprite cell. Keep its proportions, and leave room for shoes and hair.

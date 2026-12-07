@@ -66,12 +66,6 @@
   if(owner()||sectionAllowed('yuki')){
    const memory=document.createElement('a');memory.className='btn secondary';memory.href='yuki-memory.html';memory.textContent=say('Revisar memoria de Yuki','Review Yuki memories');memory.style.display='inline-block';memory.style.margin='8px 0';card.append(memory);
   }
-  if(owner()){
-   const row=document.createElement('label');row.className='row';row.style.margin='18px 0';const box=document.createElement('input');box.type='checkbox';box.checked=JJSections.values?.yuki===true;
-   const msg=document.createElement('p');msg.setAttribute('role','status');
-   row.append(box,say('Mostrar Primer aniversario / Yuki a Julie','Show First anniversary / Yuki to Julie'));card.append(row,msg);
-   box.onchange=async()=>{box.disabled=true;try{JJSections.values=await rpc('jj_sections',{p_section:'yuki',p_visible:box.checked});await loadEvent(true);document.querySelectorAll('[data-section-toggle="yuki"]').forEach(el=>el.checked=box.checked);msg.textContent=say('Guardado. Julie verá el cambio en unos segundos.','Saved. Julie will see the change shortly.');}catch{box.checked=!box.checked;msg.textContent=say('No se guardó. Inténtalo de nuevo.','Could not save. Please try again.');}finally{box.disabled=false;}};
-  }
   const open=document.createElement('button');open.className='btn';open.textContent=eventState?.unlocked?say('Abrir Yuki','Open Yuki'):say('Ver Primer aniversario','Open First anniversary');open.onclick=()=>navigate('yuki');card.append(open);
   if(owner()&&!eventState?.unlocked){const prepare=document.createElement('button');prepare.className='btn secondary';prepare.textContent=say('Preparar mi cuarto de Yuki','Prepare my Yuki room');prepare.onclick=()=>{nextTab='room';navigate('yuki')};card.append(prepare);}
   if(owner())welcomeModule().then(({welcomeEditor})=>{if(v===state.version&&card.isConnected)card.append(welcomeEditor());}).catch(()=>{});

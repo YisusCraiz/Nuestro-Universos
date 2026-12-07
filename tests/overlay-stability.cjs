@@ -57,8 +57,8 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   return calls;
  });
  assert.equal(art.length,20);
- assert.equal(art.filter(x=>x.path.includes('/piano-band/')).length,2);
- assert.ok(art.some(x=>x.path.endsWith('/characters-v2.png'))&&art.some(x=>x.path.endsWith('/shared-outfits-v1.webp')));
+ assert.equal(art.filter(x=>x.path.endsWith('/jxj-couture/atlas.webp')).length,18);
+ assert.ok(art.some(x=>x.path.endsWith('/characters-v2.png')));
  assert.ok(art.every(x=>x.args.length===8&&x.args[4]>=-15&&x.args[5]>=0&&x.args[5]+x.args[7]<=180));
  console.log(handle+': 20 illustrated sprite combinations, original sources, full-body bounds and all 8 home canvases passed');
  const pixel=await p.locator('[data-jhu-person]').first().evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0));assert.equal(pixel,true);
@@ -80,11 +80,14 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  await p.locator('[data-jal-select="solo"]').click();
  await p.locator('.ca-grid').waitFor({state:'visible'});
  await p.locator('[data-jal-select="duo"]').click();
- await p.locator('.jai-panel').waitFor({state:'visible'});
+ await p.locator('.royal-vs .universe-grid').waitFor({state:'visible'});
+ assert.equal(await p.locator('.royal-vs .universe-grid [data-jai-game]').count(),4);
+ assert.equal(await p.locator('.royal-vs .universe-grid [data-universe-route]').count(),10);
  await p.locator('[data-jai-game="jj-dungeon"]').click();
  assert.equal(await p.locator('#jj-dungeon details').getAttribute('open'),'');
  await p.locator('[data-jal-select="solo"]').click();
- assert.equal(await p.locator('#jj-dungeon details').getAttribute('open'),null);
+ await p.locator('#main[data-jal=solo]').waitFor();
+ assert.equal(await p.locator('#jj-dungeon details[open]').count(),0);
  console.log(handle+': search, four arena views, game shortcut and panel collapse passed');
  await context.close();
  }

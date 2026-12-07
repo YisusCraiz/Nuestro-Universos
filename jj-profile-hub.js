@@ -160,6 +160,7 @@
     panel.querySelector('#profile-open-titles')?.addEventListener('click', () => {
       $('#main [data-profile-tab="mine"]').click();
       document.getElementById('profile-titles')?.scrollIntoView({block: 'start'});
+      const dressing=document.querySelector('.profile-dressing');if(dressing)dressing.open=true;
       document.getElementById('profile-coupon-picker')?.focus({preventScroll:true});
     });
   }
@@ -213,14 +214,18 @@
     for (const panel of connectionPanels) panels.menus.append(panel);
     const photoForm = root.querySelector('#profile-form');
     const titles = root.querySelector('#profile-titles');
-    if (photoForm) panels.mine.append(photoForm);
+    const wardrobe = document.createElement('details');
+    wardrobe.className='profile-dressing';
+    wardrobe.innerHTML='<summary>'+bi('Personalizar apariencia','Customize appearance')+'</summary>';
+    panels.mine.append(wardrobe);
+    if (photoForm) wardrobe.append(photoForm);
     const mineStyle = styles.value?.find(style => style.user_id === user) || {};
     const partnerStyle = styles.value?.find(style => style.user_id === partner?.id) || {};
     styleCard(mineCard, mineStyle);
     styleCard(partnerCard, partnerStyle);
-    appearance(panels.mine, mineCard, mineStyle, styles.status === 'fulfilled' && !state.demo);
+    appearance(wardrobe, mineCard, mineStyle, styles.status === 'fulfilled' && !state.demo);
     if (titles) {
-      panels.mine.append(titles);
+      wardrobe.append(titles);
       discountTitles(titles, coupons.value || []);
     }
     if (partner && !state.demo) {

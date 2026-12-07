@@ -44,7 +44,7 @@ function mount(page){const main=document.getElementById('main');if(!main||!state
  shortcuts.querySelectorAll('[data-cv-link]').forEach(button=>button.onclick=async()=>{if(!valid()||busy)return;const id=button.dataset.cvLink;
  if(id==='palace'){scroll(main.querySelector('.jp-panel'));return;}
  if(id==='wardrobe'){const local=main.querySelector('.rw-panel');if(local){scroll(local);return;}if(sectionAllowed('shop')){await navigate('shop');if(state.profile?.id===owner&&state.page==='shop')scroll(document.querySelector('#main .rw-panel'));}return;}
- if(id==='profile'&&sectionAllowed('profile')){if(state.page!=='profile')await navigate('profile');if(state.profile?.id!==owner||state.page!=='profile')return;document.querySelector('#main [data-profile-tab="mine"]')?.click();scroll(document.querySelector('#main .rp-panel'));return;}
+ if(id==='profile'&&sectionAllowed('profile')){if(state.page!=='profile')await navigate('profile');if(state.profile?.id!==owner||state.page!=='profile')return;document.querySelector('#main [data-profile-tab="mine"]')?.click();const royal=document.querySelector('#main .rp-panel');const dressing=royal?.closest('details');if(dressing)dressing.open=true;scroll(royal);return;}
  if(id==='album'&&sectionAllowed('collection')){await navigate('collection');if(state.profile?.id===owner&&state.page==='collection')document.querySelector('#main [data-collect-tab="crown"]')?.click();}
  });
  q('[data-cv-owned]').ontoggle=e=>showOwned=e.currentTarget.open;panel.querySelectorAll('[data-cv-claim]').forEach(b=>b.onclick=()=>claim(b.dataset.cvClaim,b));
