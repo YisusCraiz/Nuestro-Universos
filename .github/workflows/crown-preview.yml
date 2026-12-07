@@ -1,0 +1,32 @@
+name: Crown couture visual preview
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jj-royal-wardrobe.js'
+      - 'jj-royal-exe.js'
+      - 'tests/crown-preview.cjs'
+      - '.github/workflows/crown-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check jj-royal-wardrobe.js && node --check jj-royal-exe.js
+      - run: npm ci --prefix tests --no-audit --no-fund
+      - run: npx --prefix tests playwright install --with-deps chromium
+      - run: node tests/crown-preview.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-crown-couture
+          path: crown-preview-captures/*.png
+          if-no-files-found: warn
+          retention-days: 14
