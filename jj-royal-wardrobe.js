@@ -9,17 +9,26 @@ const sets=[
  ['royal-twins','Estrellas gemelas','Twin stars',2,'#a9d9f0','#233c55','#24466b','#d6efff','twin-stars'],
  ['royal-dynasty','Dinastía infinita','Infinite dynasty',5,'#d4a9f8','#34234c','#2e285d','#ead2ff','eternal-dynasty']
 ];
+// Paired couture: six separate silhouettes and contrasting palettes, without changing reward IDs.
+const couture=[
+ {male:'#192c51',female:'#f4dfc3',mc:'#111d39',fc:'#a34c43',ms:'#e6bc78',fs:'#b46b48',emblem:'sun'},
+ {male:'#282044',female:'#d7e7f5',mc:'#171329',fc:'#536eb3',ms:'#c1b1ef',fs:'#789ad1',emblem:'moon'},
+ {male:'#682b43',female:'#b9d9dc',mc:'#35192d',fc:'#244e68',ms:'#efb1ba',fs:'#c1a46e',emblem:'rose'},
+ {male:'#151e3e',female:'#f5d9a3',mc:'#080f27',fc:'#953d54',ms:'#f4cd7c',fs:'#b66a65',emblem:'star'},
+ {male:'#204d73',female:'#f6d4e5',mc:'#15364f',fc:'#865a9e',ms:'#b7e8ed',fs:'#b985bc',emblem:'twins'},
+ {male:'#422653',female:'#d8e9dc',mc:'#25152e',fc:'#427768',ms:'#e5b9f6',fs:'#8abd9f',emblem:'infinity'}
+];
 const map=new Map(sets.map(s=>[s[0],s]));
 for(const s of sets)if(!BBSkins.some(x=>x[0]===s[0]))BBSkins.push([s[0],s[1],s[2],0,s[4]]);
 const prior=bbCharacter;
 function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
  const s=map.get(skin);if(!s)return prior(ctx,x,y,size,handle,skin,time);
- const girl=handle==='julisa',tier=sets.indexOf(s),metal=s[4],cloth=girl?s[6]:s[5],trim=s[7],hair=girl?'#694232':'#382a2b',ink='#252035',skinTone='#f4c6a7';
+ const girl=handle==='julisa',tier=sets.indexOf(s),design=couture[tier],metal=girl?design.fs:design.ms,cloth=girl?design.female:design.male,trim=girl?design.fc:design.ms,hair=girl?'#754834':'#342422',ink='#252035',skinTone='#f4c6a7';
  ctx.save();ctx.translate(x,y+Math.sin(time/190)*size*.017);ctx.scale(size/100,size/100);ctx.lineCap='round';ctx.lineJoin='round';
  const path=(d,fill,stroke=ink,w=1.3)=>{const p=new Path2D(d);if(fill){ctx.fillStyle=fill;ctx.fill(p);}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.stroke(p);}};
  const oval=(a,b,rx,ry,color,stroke=null,w=1)=>{ctx.beginPath();ctx.ellipse(a,b,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.stroke();}};
  const line=(d,color,w=1.3)=>path(d,null,color,w);
- const gradient=(a,b,c,d)=>{const g=ctx.createLinearGradient(a,b,c,d);g.addColorStop(0,cloth);g.addColorStop(.55,cloth);g.addColorStop(1,girl?'#101932':'#100f20');return g;};
+ const gradient=(a,b,c,d)=>{const g=ctx.createLinearGradient(a,b,c,d);g.addColorStop(0,cloth);g.addColorStop(.6,cloth);g.addColorStop(1,girl?design.fc:design.mc);return g;};
  const gold=(a,b,c,d)=>{const g=ctx.createLinearGradient(a,b,c,d);g.addColorStop(0,'#fff2d4');g.addColorStop(.48,metal);g.addColorStop(1,trim);return g;};
  const gem=(a,b,r,color=metal)=>path(`M${a} ${b-r} ${a+r*.65} ${b} ${a} ${b+r} ${a-r*.65} ${b}Z`,color,'#fff2dc',.6);
  const star=(a,b,r,color=trim)=>path(`M${a} ${b-r} ${a+r*.23} ${b-r*.23} ${a+r} ${b} ${a+r*.23} ${b+r*.23} ${a} ${b+r} ${a-r*.23} ${b+r*.23} ${a-r} ${b} ${a-r*.23} ${b-r*.23}Z`,color,null);
@@ -28,9 +37,9 @@ function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
  if(tier===3||tier===5){ctx.save();ctx.globalAlpha=.55;const g=ctx.createRadialGradient(0,-30,3,0,-30,48);g.addColorStop(0,metal+'44');g.addColorStop(1,metal+'00');oval(0,-30,48,55,g);for(let i=0;i<7;i++){const a=i*2*Math.PI/7+time/1800;star(Math.cos(a)*43,Math.sin(a)*38-26,2.6);}ctx.restore();}
  // Layered cape with independently animated hem.
  const sway=Math.sin(time/230)*3;
- path(`M-17 -9 Q-31 -7 -33 11 L${-36+sway} 26 Q-10 32 0 22 Q17 31 ${36+sway} 26 L33 11 Q31 -7 17 -9Z`,girl?'#243450':tier===2?'#642e44':'#303047',ink,1.5);
+ path(`M-17 -9 Q-31 -7 -33 11 L${-36+sway} 26 Q-10 32 0 22 Q17 31 ${36+sway} 26 L33 11 Q31 -7 17 -9Z`,girl?design.fc:design.mc,ink,1.5);
  line(`M-29 0 L${-32+sway} 24 Q-18 29 -8 23 M29 0 L${32+sway} 24 Q18 29 8 23`,metal,1.4);
- if(girl){path('M-17 -44 Q-28 -38 -29 -13 Q-32 4 -22 13 Q-8 8 0 1 Q9 9 24 13 Q33 0 28-18 Q29-40 17-45Z',hair,ink,1.3);line('M-24-31Q-23-9-24 5 M23-31Q24-7 24 6','#aa7754',1.2);}
+ if(girl){path('M-17 -44 Q-31 -38 -30 -12 Q-35 8 -29 24 Q-15 29 0 8 Q15 28 29 24 Q36 9 30-16 Q30-40 17-45Z',hair,ink,1.3);line('M-24-31Q-23-9-27 18 M23-31Q24-7 27 18','#aa7754',1.2);}
  // Feet and garment silhouette; same proportions for every cosmetic.
  if(!girl){path('M-15 8H-2V26H-15Z M2 8H15V26H2Z','#202335',ink);path('M-17 24H-2L-1 29H-19Z M2 24H17L19 29H1Z','#171823',metal,.85);
  path('M-19-8 Q-11-13 0-12 Q11-13 19-8 L17 13 7 20 0 13 -7 20 -17 13Z',gradient(-20,-12,20,18),metal,1.25);
@@ -39,7 +48,7 @@ function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
  }else{
  path('M-12 21H-2V28H-15Z M2 21H12L15 28H2Z','#1d2137',metal,.8);
  path('M-12-9 Q0-13 12-9 L10 2 Q19 8 26 25 Q0 33-26 25 Q-19 8-10 2Z',gradient(-24,-10,24,27),metal,1.3);
- path('M-11-8 Q0 0 11-8 L8 1 Q0 5-8 1Z','#bdc7e2',trim,.8);line('M-10 3 Q-15 13-19 25 M10 3Q15 13 19 25 M0 5V27',trim,.85);line('M-23 23Q0 31 23 23',metal,1.4);
+ path('M-11-8 Q0 0 11-8 L8 1 Q0 5-8 1Z',design.fc,metal,.8);line('M-10 3 Q-15 13-19 25 M10 3Q15 13 19 25 M0 5V27',trim,.85);line('M-23 23Q0 31 23 23',metal,1.4);
  }
  // Sleeves, gloves and epaulettes.
  const wave=pose==='victory'? -8:pose==='tease'?-3:0;
@@ -50,6 +59,23 @@ function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
  if(tier===2){rose(girl?10:-10,-4,4);rose(-15,19,3);rose(15,19,3);}
  if(tier===1||tier===3||tier===4||tier===5){for(const a of [-13,13])star(a,15,3);if(girl){star(0,19,4);star(-8,23,2);star(8,23,2);}else{star(9,-1,3);}}
  if(tier===3||tier===5){for(let i=0;i<5;i++)gem(-16+i*8,23+(i===2?2:0),1.7);}
+ // Hand-tailored ornaments and distinct silhouettes for each role.
+ const crescent=(a,b,r)=>path(`M${a+r*.7} ${b-r} A${r} ${r} 0 1 0 ${a+r*.7} ${b+r} Q${a-r*.8} ${b} ${a+r*.7} ${b-r}Z`,metal,null);
+ const sun=(a,b,r)=>{oval(a,b,r*.5,r*.5,metal);for(let k=0;k<8;k++){const t=k*Math.PI/4;line(`M${a+Math.cos(t)*r*.7} ${b+Math.sin(t)*r*.7}L${a+Math.cos(t)*r} ${b+Math.sin(t)*r}`,metal,.8);}};
+ if(girl){
+   // Contrasting layered overskirt with a ribbon at the waist.
+   path('M-9 4Q-17 12-23 24Q-12 27-5 24L0 8 5 24Q12 27 23 24Q17 12 9 4Z',design.fc,metal,.65);
+   path('M-2 4Q-12-3-13 4Q-13 11-2 6L-5 15 0 11 5 15 2 6Q13 11 13 4Q12-3 2 4Z',design.fc,metal,.65);
+   gem(0,4,2.2,metal);
+   for(const a of [-17,17]){star(a,23,2.1);if(tier===2)rose(a,20,2.8);}
+   if(tier===0||tier===3)sun(0,19,5);else if(tier===1)crescent(0,19,5);else if(tier===4){star(-5,19,3);star(5,19,3);}else if(tier===5)line('M-7 19c-4-7-10 5-2 5s12-10 16-5-5 8-9 0',metal,1.2);
+ }else{
+   // Tailored long coat and asymmetrical military sash.
+   path('M-15 8L-20 24-8 21 0 11 8 21 20 24 15 8Z',design.mc,metal,.85);
+   path('M-16-7L-12-9 14 10 10 13Z',design.ms,ink,.65);
+   line('M-17 15L-17 21M17 15L17 21',metal,.9);
+   if(tier===0||tier===1||tier===3)crescent(10,-3,4);else if(tier===2)rose(10,-3,3.7);else if(tier===4){star(9,-4,3);star(13,0,2);}else line('M6-2c-3-5-7 3-2 3s8-6 11-3-3 5-6 0',metal,1);
+ }
  // Head and characteristic hairstyles.
  oval(-22,-24,4.1,6,skinTone,ink);oval(22,-24,4.1,6,skinTone,ink);oval(0,-25,22,22,skinTone,ink,1.35);
  const blush=pose==='tease'||pose==='victory'?'#e49c95':'#ebafa2';oval(-15,-17,4,1.9,blush);oval(15,-17,4,1.9,blush);
@@ -57,10 +83,11 @@ function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
  path('M-22-28Q-26-47-12-51Q5-57 19-44Q27-35 21-24L17-33Q10-34 3-43Q-4-36-19-31L-20-17Q-25-17-25-25Z',hair,ink,1.1);
  path('M17-40Q24-30 21-13L17-8Q16-20 16-30Z',hair,ink,.8);line('M-17-43Q-8-50 1-47M4-48Q16-44 19-35','#ae7c59',1.3);
  }else{
- for(let i=0;i<8;i++){const a=-19+i*5.5,b=-42-4*Math.sin(i*1.5);oval(a,b,7,7,hair,ink,.9);}
+ for(let i=0;i<10;i++){const a=-21+i*4.7,b=-42-5*Math.sin(i*1.5);oval(a,b,7.5,7.3,hair,ink,.9);line(`M${a-3} ${b-1}q5-6 8-1q1 4-3 4`,'#6f4939',.8);}
  path('M-23-33Q-24-48-11-48Q0-55 14-46Q24-43 23-31L17-36 12-33 7-38 2-34-5-39-11-35-17-37-21-29Z',hair,ink,1);
  for(let i=0;i<5;i++)line(`M${-17+i*8} -44q5-5 8 0`,'#674846',1);
  }
+ if(girl){path('M17-39Q26-47 27-39Q29-32 19-36L25-28 19-30 17-36Z',design.fc,metal,.65);star(19,-38,3.4,metal);}
  const glasses=girl?'#e9e7ef':'#242631';ctx.lineWidth=2;ctx.strokeStyle=glasses;for(const a of [-19,3]){ctx.beginPath();ctx.roundRect(a,-29,16,11,4);ctx.stroke();}line('M-3-25Q0-27 3-25M-19-26-23-28M19-26 23-28',glasses,1.8);
  if(pose==='victory'){line('M-15-23q5-5 10 0M5-23q5-5 10 0','#583932',1.4);}else if(pose==='defeat'){line('M-15-22q5 3 10 0M5-22q5 3 10 0','#583932',1.4);}else{oval(-10,-23,2.5,3.5,'#53372f');oval(10,-23,2.5,3.5,'#53372f');oval(-9,-24.5,.8,.9,'#fff');oval(11,-24.5,.8,.9,'#fff');}
  line(pose==='defeat'?'M-3-12q3-4 6 0':'M-3-14q3 4 6 0','#a65b59',1.15);
@@ -74,6 +101,7 @@ function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
  else if(tier===5){path(`M-18 ${cy+8}L-20 ${cy-3} -10 ${cy+2} 0 ${cy-10} 10 ${cy+2} 20 ${cy-3} 18 ${cy+8}Z`,metal,ink,.8);line(`M0 ${cy+3}c-12-12-15 10-5 5c8-4 11-12 16-5c4 8-8 10-11 0`,'#fff1fc',1.5);}
  else{path(`M-14 ${cy+8}L-17 ${cy-4} -6 ${cy+1} 0 ${cy-8} 6 ${cy+1} 17 ${cy-4} 14 ${cy+8}Z`,gold(-14,cy,14,cy+8),ink,.85);gem(0,cy+2,3.5,girl?'#a2c1ff':'#eab879');}
  }
+ if(girl&&options.crown!==false){for(const a of [-10,10])gem(a,-47,1.4,design.fs);}
  ctx.restore();
 }
 bbCharacter=function(ctx,x,y,size,handle,skin='casual',time=0){return render(ctx,x,y,size,handle,skin,time,'idle');};
@@ -90,7 +118,7 @@ function mount(page){
  if(page==='shop')slot.before(panel);else slot.after(panel);
  let data=null,pose='idle',active=true,busy=false,raf=0;
  const valid=()=>active&&panel.isConnected&&state.profile?.id===owner&&state.version===v&&state.page===page,q=s=>panel.querySelector(s);
- const descriptors=[['Capa corta, uniforme negro y tiara dorada.','Short cape, black uniform and golden tiara.'],['Plata, cristales lunares y capas violeta.','Silver, moon crystals and violet capes.'],['Rosas bordadas, vino y azul medianoche.','Embroidered roses, burgundy and midnight blue.'],['Coronas imperiales, estrellas en órbita y filigrana.','Imperial crowns, orbiting stars and filigree.'],['Azul y plata, dos estrellas a juego.','Blue and silver, two matching stars.'],['Violeta, gemas e insignia infinita.','Violet, gems and infinity insignia.']];
+ const descriptors=[['Azul nocturno y marfil: luna y sol en contraste.','Midnight blue and ivory: contrasting moon and sun.'],['Violeta oscuro y plata celeste: eclipse y luna.','Dark violet and sky silver: eclipse and moon.'],['Vino y turquesa: rosas y bordados de medianoche.','Burgundy and teal: roses and midnight embroidery.'],['Azul imperial y champán: filigrana y estrellas doradas.','Imperial blue and champagne: filigree and golden stars.'],['Azul océano y rosa aurora: dos estrellas distintas.','Ocean blue and aurora pink: two distinct stars.'],['Ciruela y jade: dos mitades del infinito.','Plum and jade: two halves of infinity.']];
  function paint(){if(!valid()||!data)return;q('[data-rw-grid]').innerHTML=sets.map((s,i)=>{const owned=data.owned.includes(s[0]),equipped=data.equipped===s[0];return `<article class="rw-card ${owned?'':'locked'}" style="--rw:${s[4]}"><div class="rw-stage">${['jesus','julisa'].map(a=>`<canvas width="180" height="200" data-rw-skin="${s[0]}" data-rw-handle="${a}" aria-label="${a==='jesus'?'Jesús':'Julie'}"></canvas>`).join('')}</div><h3>${bi(s[1],s[2])}</h3><p>${bi(...descriptors[i])}</p><p class="rw-caption">♛ ${s[3]} ${i>=4?bi('coronas cada uno','crowns each'):bi('coronas','crowns')}</p><button class="rw-btn ${owned&&!equipped?'primary':''}" data-rw-equip="${s[0]}" ${!owned||equipped||state.demo||busy?'disabled':''}>${equipped?bi('Equipada','Equipped'):owned?bi('Equipar','Equip'):bi('Reclama el medallón','Claim the medallion')}</button></article>`;}).join('');panel.querySelectorAll('[data-rw-equip]').forEach(b=>b.onclick=()=>equip(b.dataset.rwEquip));draw(0);}
  function draw(t){for(const c of panel.querySelectorAll('canvas[data-rw-skin]')){const ctx=c.getContext('2d');if(!ctx)continue;ctx.clearRect(0,0,c.width,c.height);render(ctx,90,145,145,c.dataset.rwHandle,c.dataset.rwSkin,t,pose);}}
  function frame(t){if(!valid())return;if(!document.hidden&&panel.getBoundingClientRect().bottom>0&&panel.getBoundingClientRect().top<window.innerHeight)draw(t);raf=requestAnimationFrame(frame);}
