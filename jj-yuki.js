@@ -23,6 +23,7 @@
  function sync(){
   const id=state.profile?.id;
   if(viewerId!==id){eventState=null;viewerId=id;if(id&&!state.demo)loadEvent(true);}
+  window.dispatchEvent(new Event('jj-yuki-comment-permission'));
   const show=id && state.page!=='yuki' && allowed() && avatarVisible() && document.getElementById('primary-nav');
   if(host&&(!show || !host.isConnected || host.dataset.owner!==id)){dispose?.();dispose=null;host.remove();host=null;}
   if(!show||host)return;
@@ -48,7 +49,7 @@
   const p=document.createElement('p');p.textContent=say('Un nuevo look y un rincón acogedor. Usa tus monedas JJ para ampliar tu colección.','A new look and a cozy corner. Use your JJ coins to grow your collection.');
   const b=document.createElement('button');b.className='btn';b.textContent=say('Visitar la tienda de Yuki','Visit Yuki’s shop');b.onclick=()=>{nextTab='shop';navigate('yuki')};card.append(h,p,b);$('#main').prepend(card);
  }
- window.YukiHub={sync};
+ window.YukiHub={sync,canComment:()=>allowed()&&avatarVisible()};
  const previousProfile=profilePage;
  profilePage=async function(v){
   await previousProfile(v);if(v!==state.version||state.demo||(!owner()&&!sectionAllowed('yuki')))return;
