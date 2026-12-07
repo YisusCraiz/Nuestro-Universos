@@ -38,13 +38,13 @@ async function wardrobePage(v){
   $('#wardrobe-all').setAttribute('aria-pressed',String(!ownedOnly));
   $('#wardrobe-owned').setAttribute('aria-pressed',String(ownedOnly));
   const outfits=[...winterCostumes,...BBExtraSkins,...BBSkins.filter(([id])=>!newIds.has(id))]
-   .filter(([id])=>(!id.startsWith('royal-')||data.owned.includes(id))&&(id!=='december3-warmth'||data.owned.includes(id))&&(!newIds.has(id)||Object.hasOwn(data.catalog,id))&&(!ownedOnly||data.owned.includes(id)));
+   .filter(([id])=>(id!=='december3-warmth'||data.owned.includes(id))&&(!newIds.has(id)||Object.hasOwn(data.catalog,id))&&(!ownedOnly||data.owned.includes(id)));
   const grid=$('#wardrobe-grid');
   grid.innerHTML=outfits.map(([id,es,en,defaultPrice])=>{
-   const equipped=data.equipped===id,owned=data.owned.includes(id),available=owned||seasonalSale(id);
+   const equipped=data.equipped===id,owned=data.owned.includes(id),reward=window.JJRoyalWardrobe?.requirement(id),available=owned||reward||seasonalSale(id);
    return `<article class="bb-card" data-equipped="${equipped}">
     <canvas width="220" height="260" data-wardrobe-preview="${id}" aria-label="${esc(say(es,en))}"></canvas>
-    <h2>${bi(es,en)}</h2><p>${owned?bi('En tu armario','In your wardrobe'):(data.catalog[id]??defaultPrice)+' JJ'}</p>
+    <h2>${bi(es,en)}</h2><p>${owned?bi('En tu armario','In your wardrobe'):reward?bi('Medallón real','Royal medallion')+' · '+reward:(data.catalog[id]??defaultPrice)+' JJ'}</p>
     <button class="btn secondary" type="button" data-wardrobe-item="${id}" ${busy||!available||equipped?'disabled':''}>
      ${equipped?bi('Equipada','Equipped'):!available?bi('Fuera de temporada','Out of season'):bi('Vista previa','Preview')}
     </button>
@@ -58,9 +58,10 @@ async function wardrobePage(v){
  function preview([id,es,en,defaultPrice]){
   const owned=data.owned.includes(id),price=data.catalog[id]??defaultPrice;
   const balance=data.coins>=price?` · ${bi('Saldo después','Balance afterwards')}: ${data.coins-price} JJ`:'';
-  const priceDetails=owned?'':`<p>${price} JJ${balance}</p>`;
+  const reward=window.JJRoyalWardrobe?.requirement(id);
+  const priceDetails=owned?'':reward?'<p>'+bi('Reclama el medallón en Recompensas','Claim the medallion in Rewards')+' · '+reward+'</p>':`<p>${price} JJ${balance}</p>`;
   const buy=owned?jjButton('wardrobe-equip','Equipar en mi perfil','Equip on my profile')
-   :jjButton('wardrobe-buy','Comprar y equipar','Buy and equip');
+   :reward?'':jjButton('wardrobe-buy','Comprar y equipar','Buy and equip');
   modal(`<section class="wardrobe-preview-dialog" aria-labelledby="wardrobe-preview-title">
    <h2 id="wardrobe-preview-title">${bi(es,en)}</h2>
    <div class="wardrobe-fit-grid">
@@ -73,6 +74,7 @@ async function wardrobePage(v){
   </section>`);
   draw();
   const confirm=$('#wardrobe-equip')||$('#wardrobe-buy');
+  if(!confirm)return;
   confirm.disabled=!owned&&data.coins<price;
   if(confirm.disabled)$('#wardrobe-preview-status').textContent=say('Te faltan monedas JJ.','Not enough JJ coins.');
   confirm.onclick=()=>save(owned?'equip':'buy',id,price,confirm);
@@ -108,6 +110,7 @@ async function wardrobePage(v){
  let wardrobeRefresh=0;
  const wardrobeChanged=async()=>{if(!current()||busy)return;const seq=++wardrobeRefresh;try{const fresh=await JJWardrobe.read();if(current()&&!busy&&seq===wardrobeRefresh){data=fresh;paint();}}catch{/* Existing wardrobe remains visible. */}};
  window.addEventListener('jj-wardrobe-changed',wardrobeChanged);
+ window.addEventListener('jj-couture-ready',draw);
  window.addEventListener('jj-royal-claimed',wardrobeChanged);
  window.addEventListener('jj-wallet-update',walletUpdate);
  window.addEventListener('bb-art-ready',draw);
@@ -115,6 +118,7 @@ async function wardrobePage(v){
   window.removeEventListener('bb-art-ready',draw);
   window.removeEventListener('jj-wallet-update',walletUpdate);
   window.removeEventListener('jj-wardrobe-changed',wardrobeChanged);
+  window.removeEventListener('jj-couture-ready',draw);
   window.removeEventListener('jj-royal-claimed',wardrobeChanged);
  });
  try{
