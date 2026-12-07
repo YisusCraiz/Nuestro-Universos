@@ -47,6 +47,20 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  assert.equal(await p.locator('#jj-home-games [data-jhu-game]').count(),4);
  assert.equal(await p.locator('#main > #crown-hall .crown-ending img').count(),1);
  assert.match(await p.locator('#crown-hall .crown-ending img').getAttribute('src'),/assets\/crowns\/final-/);
+ await p.waitForFunction(()=>window.JJCharacterScenes?.ready()===true);
+ await p.waitForFunction(()=>[...document.querySelectorAll('#jj-home-games canvas')].every(c=>c.dataset.jxjArt==='illustrated'));
+ const art=await p.evaluate(()=>{
+  const c=document.createElement('canvas');c.width=180;c.height=180;const ctx=c.getContext('2d'),calls=[],original=ctx.drawImage.bind(ctx);
+  ctx.drawImage=(source,...args)=>{calls.push({path:new URL(source.src).pathname,args});original(source,...args);};
+  const themes=['academy','train','knight','mage','racer','chef','fire','water','nature','earth'];
+  for(const h of ['jesus','julisa'])for(const theme of themes){ctx.clearRect(0,0,180,180);window.JJCharacterScenes.draw(ctx,90,131,145,h,theme);}
+  return calls;
+ });
+ assert.equal(art.length,20);
+ assert.equal(art.filter(x=>x.path.includes('/piano-band/')).length,2);
+ assert.ok(art.some(x=>x.path.endsWith('/characters-v2.png'))&&art.some(x=>x.path.endsWith('/shared-outfits-v1.webp')));
+ assert.ok(art.every(x=>x.args.length===8&&x.args[4]>=-15&&x.args[5]>=0&&x.args[5]+x.args[7]<=180));
+ console.log(handle+': 20 illustrated sprite combinations, original sources, full-body bounds and all 8 home canvases passed');
  const pixel=await p.locator('[data-jhu-person]').first().evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0));assert.equal(pixel,true);
  await p.locator('#jj-home-games [data-jhu-game="jj-kart"]').click();
  await p.locator('#jj-kart details[open]').waitFor({state:'visible'});
