@@ -1,0 +1,2 @@
+create policy jj_cards_3d_author_read on public.jj_cards_3d for select to authenticated using ((select public.is_jesus()) and exists (select 1 from public.profiles p where p.id=recipient_id and p.handle='julisa'));
+create policy jj_cards_3d_author_images on storage.objects for select to authenticated using (bucket_id='jj-cards-3d' and (select public.is_jesus()) and exists (select 1 from public.jj_cards_3d c join public.profiles p on p.id=c.recipient_id where p.handle='julisa' and (c.front_path=objects.name or c.qr_path=objects.name)));
