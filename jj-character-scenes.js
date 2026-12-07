@@ -13,7 +13,7 @@ const palettes={
  earth:['#66503c','#805d43','#e2b67c','#f1d6b4'],
  train:['#34314d','#414c74','#b6a6e6','#efdcac']
 };
-function draw(ctx,x,y,size,handle,theme='academy',pose='idle'){
+function drawFallback(ctx,x,y,size,handle,theme='academy',pose='idle'){
  if(!ctx||!Number.isFinite(size)||size<=0)return;
  const girl=handle==='julisa',p=palettes[theme]||palettes.academy,cloth=p[girl?1:0],accent=p[2],trim=p[3],ink='#302630',hair=girl?'#754a39':'#38272a',skin='#f3c5a8';
  ctx.save();ctx.translate(x,y);ctx.scale(size/100,size/100);ctx.lineJoin='round';ctx.lineCap='round';
@@ -67,6 +67,75 @@ function draw(ctx,x,y,size,handle,theme='academy',pose='idle'){
  if(theme==='mage'){gem(0,-51,4);}
  ctx.restore();
 }
+// Use the original illustrated JxJ sprite sheets, based on the reference art.
+// The vector character is only a fallback; never modify the purchased wardrobe.
+const sources={
+ original:{path:'assets/bombitas/characters-v2.png',cols:4,rows:4},
+ shared:{path:'assets/bombitas/shared-outfits-v1.webp',cols:4,rows:2}
+};
+// Each number identifies a pair of matching illustrated outfits.
+const looks={
+ academy:['original',7,'♛','#e4c68c'],
+ train:['shared',0,'✦','#bca4ef'],
+ knight:['original',6,'⚔','#e1c58a'],
+ mage:['original',7,'✧','#cfb4f0'],
+ racer:['shared',2,'⚑','#9ecce8'],
+ chef:['shared',1,'♡','#e4b995'],
+ fire:['original',7,'✹','#f1a17c'],
+ water:['shared',3,'≈','#9edaf0'],
+ nature:['original',1,'✿','#b6d9a4'],
+ earth:['shared',2,'◆','#d0b58c']
+};
+const pending=new Map();
+let repaintQueued=false;
+function loaded(src){return !!src?.img?.complete&&src.img.naturalWidth>0;}
+function paintArt(ctx,x,y,size,handle,theme,pose){
+ const look=looks[theme]||looks.academy,src=sources[look[0]],girl=handle==='julisa',accent=look[3];
+ if(!loaded(src)){drawFallback(ctx,x,y,size,handle,theme,pose);return false;}
+ const cw=src.img.naturalWidth/src.cols,ch=src.img.naturalHeight/src.rows,cell=look[1]*2+(girl?1:0);
+ // The art fills the original sprite cell. Keep its proportions, and leave room for shoes and hair.
+ const height=size*1.08,width=height*cw/ch,top=y-size*.81;
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ const g=ctx.createRadialGradient(x,y+size*.17,size*.03,x,y+size*.17,size*.39);
+ g.addColorStop(0,accent+'44');g.addColorStop(1,accent+'00');ctx.fillStyle=g;
+ ctx.beginPath();ctx.ellipse(x,y+size*.21,size*.36,size*.10,0,0,Math.PI*2);ctx.fill();
+ ctx.drawImage(src.img,cell%src.cols*cw,Math.floor(cell/src.cols)*ch,cw,ch,x-width/2,top,width,height);
+ // A separate emblem identifies the role/element without altering the original character's face or outfit.
+ if(['knight','mage','fire','water','nature','earth','racer','academy'].includes(theme)){
+  const bx=x+size*.29,by=y+size*.12,br=size*.095;
+  ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fillStyle='#292237';ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=Math.max(1,size*.012);ctx.stroke();
+  ctx.fillStyle=accent;ctx.font='700 '+Math.max(10,size*.13)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(look[2],bx,by);
+ }
+ ctx.restore();return true;
+}
+function scheduleRepaint(){
+ if(repaintQueued)return;repaintQueued=true;
+ requestAnimationFrame(()=>{repaintQueued=false;
+  for(const [c,commands] of pending){
+   if(!c.isConnected){pending.delete(c);continue;}
+   const ctx=c.getContext('2d');if(!ctx){pending.delete(c);continue;}
+   ctx.clearRect(0,0,c.width,c.height);let ready=true;
+   for(const a of commands.values())ready=paintArt(ctx,...a)&&ready;
+   if(ready){c.dataset.jxjArt='illustrated';pending.delete(c);}
+   else if(Object.values(sources).every(src=>src.failed||loaded(src))){pending.delete(c);}
+  }
+ });
+}
+for(const src of Object.values(sources)){src.img=new Image();src.img.onload=scheduleRepaint;src.img.onerror=()=>{src.failed=true;scheduleRepaint();};src.img.src=src.path;}
+function draw(ctx,x,y,size,handle,theme='academy',pose='idle'){
+ if(!ctx||!Number.isFinite(size)||size<=0)return;
+ const args=[x,y,size,handle,theme,pose],c=ctx.canvas;
+ const success=paintArt(ctx,...args);
+ if(c&&c.dataset){
+  if(!success||pending.has(c)||Object.values(sources).some(src=>!src.failed&&!loaded(src))){
+   if(!pending.has(c)){if(pending.size>=160)pending.delete(pending.keys().next().value);pending.set(c,new Map());}
+   pending.get(c).set(handle+':'+x+':'+y,args);
+   c.dataset.jxjArt=success?'illustrated':'fallback';
+   if(Object.values(sources).every(src=>src.failed||loaded(src)))scheduleRepaint();
+  }else c.dataset.jxjArt=success?'illustrated':'fallback';
+ }
+}
+
 function canvas(c,handle,theme,pose='idle'){const ctx=c?.getContext('2d');if(!ctx)return;ctx.clearRect(0,0,c.width,c.height);draw(ctx,c.width/2,c.height*.73,c.height*.82,handle,theme,pose);}
-window.JJCharacterScenes={draw,canvas};
+window.JJCharacterScenes={draw,canvas,ready:()=>Object.values(sources).every(loaded)};
 })();
