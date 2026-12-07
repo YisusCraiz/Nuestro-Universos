@@ -57,10 +57,12 @@ function create(root,outcome){
  const controls=document.createElement('div');controls.innerHTML=`<div class="jca-audio"><button type="button" class="jce-btn" data-jca-sound aria-pressed="false"></button><label><span>${L('Volumen','Volume')}</span><input data-jca-volume type="range" min="0" max="100" value="35" aria-label="${esc(say('Volumen ceremonial','Ceremony volume'))}"></label></div><p class="jca-status" data-jca-status role="status"></p><div class="jca-yuki" data-jca-yuki hidden><span class="jca-avatar" aria-hidden="true"></span><div><strong>Yuki · ${L('Maestra de ceremonias','Master of ceremonies')}</strong><p data-jca-dialogue></p></div></div>`;
  const copy=root.querySelector('.jci-copy');copy.append(controls);const q=s=>controls.querySelector(s);
  function current(){return !disposed&&root.isConnected&&state.profile?.id===owner&&!state.demo&&state.page==='home'&&!document.hidden&&root.closest('details')?.open!==false;}
+ let languageKey='';
  function language(){
+  const allowed=commentaryAllowed(),key=JSON.stringify([enabled,err,phase,allowed,UniverseI18n.language]);if(key===languageKey)return;languageKey=key;
   const b=q('[data-jca-sound]');b.disabled=!AC;b.innerHTML=L(enabled?'Silenciar sonido':'Activar sonido',enabled?'Mute sound':'Enable sound');b.setAttribute('aria-pressed',String(enabled));
   q('[data-jca-status]').innerHTML=!AC?L('Audio no compatible; la cinemática sigue disponible.','Audio unsupported; the cinematic is still available.'):err?L('No se pudo iniciar el sonido. Pulsa Activar sonido.','Sound could not start. Press Enable sound.'):L('Melodía original y efectos opcionales. No cambia tu reproductor de música.','Original music and optional effects. Your music player is unchanged.');
-  const box=q('[data-jca-yuki]'),line=dialogue[outcome][phase];box.hidden=!commentaryAllowed();if(!box.hidden){box.querySelector('.jca-avatar').dataset.mood=line[2];q('[data-jca-dialogue]').innerHTML=L(line[0],line[1]);}
+  const box=q('[data-jca-yuki]'),line=dialogue[outcome][phase];box.hidden=!allowed;if(!box.hidden){box.querySelector('.jca-avatar').dataset.mood=line[2];q('[data-jca-dialogue]').innerHTML=L(line[0],line[1]);}
  }
  function silence(){generation++;for(const n of nodes){try{n.osc.stop();}catch{}try{n.osc.disconnect();n.g.disconnect();}catch{}}nodes.clear();}
  function resetIndex(t){index=events.findIndex(e=>e.at>=t-.05);if(index<0)index=events.length;}
