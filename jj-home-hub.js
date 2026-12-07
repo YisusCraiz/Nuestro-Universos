@@ -63,6 +63,64 @@ function mount(){
    }
   }finally{busy=false;}
  }
+ if(canDuo&&canSolo&&!state.demo){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='btn';
+  button.hidden=true;
+  hub.querySelector('.jhu-grid').before(button);
+  const tables={'jj-dungeon':'jj_dungeon_runs','jj-kart':'jj_kart_races','jj-cooking':'jj_cooking_sessions'};
+  let fetching=false,joining=false;
+  async function currentRoom(id){
+   if(id==='jj-elemental'){
+    const rows=await rpc('jj_elemental_list');
+    return rows.find(r=>r.status==='active'||r.status==='lobby');
+   }
+   const {data,error}=await db.from(tables[id]).select('*').in('status',['active','lobby']).order('created_at',{ascending:false}).limit(1);
+   if(error)throw error;
+   return data?.[0];
+  }
+  async function refresh(){
+   if(fetching||joining||!valid()||document.hidden)return;
+   fetching=true;
+   try{
+    const results=await Promise.allSettled(featured.map(async ([id,es,en])=>({id,name:say(es,en),room:await currentRoom(id)})));
+    if(!valid()||joining)return;
+    const rooms=results.filter(x=>x.status==='fulfilled'&&x.value.room).map(x=>x.value);
+    const ready='ready_'+handle;
+    const priority=r=>r.status==='active'?0:r[ready]?2:1;
+    rooms.sort((a,b)=>priority(a.room)-priority(b.room)||String(b.room.created_at||'').localeCompare(String(a.room.created_at||'')));
+    const choice=rooms[0];
+    button.hidden=!choice;
+    if(!choice)return;
+    const {room,id,name}=choice;
+    const invite=room.status==='lobby'&&!room[ready];
+    const chooseElement=invite&&id==='jj-elemental';
+    const action=chooseElement?say('Aceptar y elegir elemento','Accept and choose element'):invite?say('Aceptar invitación','Accept invitation'):say('Continuar partida','Continue game');
+    button.textContent=action+' · '+name+(id==='jj-dungeon'&&room.status==='active'?' · '+say('Sala','Room')+' '+room.room+'/3':'');
+    button.onclick=async()=>{
+     if(joining||!valid()||!sectionAllowed('vs')||!sectionAllowed('games'))return;
+     joining=true;button.disabled=true;
+     try{
+      if(invite&&!chooseElement){
+       const args={p_action:'ready',p_id:room.id};
+       if(id==='jj-kart')args.p_step=room['step_'+handle];
+       else args.p_revision=room.revision;
+       if(id==='jj-cooking')args.p_choice=null;
+       await rpc(id.replace('-','_')+'_action',args);
+      }
+      if(valid())await go('vs','duo',id);
+     }catch{
+      if(valid())toast(say('La sala pudo cambiar. Revisa su estado y vuelve a intentar.','The room may have changed. Check its status and try again.'));
+     }finally{joining=false;button.disabled=false;if(valid())void refresh();}
+    };
+   }finally{fetching=false;}
+  }
+  void refresh();
+  const interval=setInterval(refresh,20000);
+  document.addEventListener('visibilitychange',refresh);
+  JJ.cleanups.push(()=>{clearInterval(interval);document.removeEventListener('visibilitychange',refresh);});
+ }
  hub.querySelectorAll('[data-jhu-view]').forEach(b=>b.onclick=()=>go(b.dataset.jhuView==='duo'?'vs':'games',b.dataset.jhuView));
  hub.querySelectorAll('[data-jhu-game]').forEach(b=>b.onclick=()=>go('vs','duo',b.dataset.jhuGame));
  }
