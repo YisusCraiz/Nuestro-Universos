@@ -20,10 +20,12 @@
   const promise=(async()=>{try{const data=await rpc('yuki_event');if(request===revision&&state.profile?.id===id){eventState=data;viewerId=id;paintLabel();sync();}return data;}catch{if(request===revision){eventState=null;viewerId=id;sync();}return null;}})();
   loading={id,promise};try{return await promise}finally{if(loading?.promise===promise)loading=null}
  }
+ let lastCommentPermission=null;
  function sync(){
   const id=state.profile?.id;
   if(viewerId!==id){eventState=null;viewerId=id;if(id&&!state.demo)loadEvent(true);}
-  window.dispatchEvent(new Event('jj-yuki-comment-permission'));
+  const permissionKey=JSON.stringify([id||null,!state.demo&&allowed()&&avatarVisible()]);
+  if(permissionKey!==lastCommentPermission){lastCommentPermission=permissionKey;window.dispatchEvent(new Event('jj-yuki-comment-permission'));}
   const show=id && state.page!=='yuki' && allowed() && avatarVisible() && document.getElementById('primary-nav');
   if(host&&(!show || !host.isConnected || host.dataset.owner!==id)){dispose?.();dispose=null;host.remove();host=null;}
   if(!show||host)return;
