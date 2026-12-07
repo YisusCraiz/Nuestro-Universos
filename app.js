@@ -20,8 +20,68 @@ $('.close').onclick=()=>{if(!modalBusy)$('#modal').close();};
 function gate(inner){app.innerHTML=`<div class="gate"><section class="gate-art"><div><div class="eyebrow">Un rincón para nosotros</div><h1>Hay encuentros<br>que se vuelven<br><em class="gold">universo.</em></h1><p>Y el mío empezó el día que te conocí.</p></div></section><section class="gate-form"><div class="gate-inner"><div class="brand"><span>✦</span> Nuestro universo</div>${inner}<p class="footnote">JULISSA & JESÚS · UN RINCÓN SOLO NUESTRO</p></div></section></div>`;}
 function dateGate(){gate(`<div class="eyebrow">Nuestra pequeña contraseña</div><h2>Todo empezó un día…</h2><p>¿Recuerdas la fecha en que nos conocimos?</p><form id="date-form" class="stack"><div class="row"><label style="flex:1">Día<input name="day" type="number" min="1" max="31" placeholder="01" required></label><label style="flex:2">Mes<select name="month" required><option value="">Elige el mes</option>${['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></label></div><p class="error" id="gate-error"></p><button class="btn">Abrir nuestro universo <span>✦</span></button></form>`);$('#date-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);if(f.get('day')==='1'&&f.get('month')==='8')profiles();else $('#gate-error').textContent='Casi… piensa en el comienzo de agosto ♡';};}
 function profiles(){gate(`<div class="eyebrow">Qué bonito encontrarte aquí</div><h2>¿Quién viene a soñar?</h2><p>Elige tu lugar en este universo.</p><div class="profile-options">${Object.entries(names).map(([key,name])=>`<button class="profile-option" data-profile="${key}"><span class="avatar ${key}">${name[0]}</span><strong>${name}</strong><small>Entrar a mi perfil</small></button>`).join('')}</div>${!configured?'<p class="hint">Este universo todavía necesita conectarse. Mientras tanto, puedes conocerlo en una vista de prueba.</p><button class="btn secondary btn-wide" id="demo">Explorar vista de prueba</button>':''}<button class="text-button" id="back-date">Volver al comienzo</button>`);document.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>login(b.dataset.profile));$('#back-date').onclick=dateGate;if($('#demo'))$('#demo').onclick=()=>{state.demo=true;window.UniverseI18n.profile('julisa');state.profile={id:'demo-julisa',handle:'julisa',display_name:'Julissa'};navigate('home');};}
-function login(handle){window.UniverseI18n.profile(handle);state.selected=handle;gate(`<span class="avatar ${handle}">${names[handle][0]}</span><h2>Hola, ${names[handle]}.</h2><p>Tu contraseña abre la puerta.</p><form id="login-form" class="stack"><label>Contraseña<input name="password" type="password" autocomplete="current-password" required minlength="6"></label><p id="login-error" class="error"></p><button class="btn">Entrar a mi universo</button></form><button class="text-button" id="back-profiles">Cambiar de perfil</button>`);$('#back-profiles').onclick=profiles;$('#login-form').onsubmit=async e=>{e.preventDefault();const btn=$('button',e.target);btn.disabled=true;try{if(!db)throw Error('Falta conectar Supabase. Sigue la guía de configuración incluida.');const {data,error}=await db.auth.signInWithPassword({email:cfg.loginEmails[handle],password:new FormData(e.target).get('password')});if(error)throw Error('No se pudo entrar. Revisa la contraseña y tu conexión.');const res=await db.from('profiles').select('*').eq('id',data.user.id).single();if(res.error||res.data.handle!==handle){await db.auth.signOut();throw Error('El perfil no está asignado. Revisa el paso de usuarios en la guía.');}state.demo=false;state.profile=res.data;await christmasArrival();navigate('home');}catch(err){$('#login-error').textContent=err.message;}finally{btn.disabled=false;}};}
-async function logout(){if(db&&!state.demo){const {error}=await db.auth.signOut();if(error){toast('No se pudo cerrar la sesión. Inténtalo de nuevo.');return;}}clearTimers();state.version++;state.profile=null;state.demo=false;$('#modal').close();dateGate();}
+// A local browser may hold a session even when its profile request failed.
+// Keep authentication separate from loading the application and never revoke other devices here.
+let loginAttempt=0,loginPending=false;
+function loginText(es,en){return window.UniverseI18n?.language==='en'?en:es;}
+function loginError(error,stage){
+ const code=String(error?.code||''),status=Number(error?.status||0);
+ if(stage==='auth'&&(code==='invalid_credentials'||status===400&&/invalid login credentials/i.test(error?.message||'')))return loginText('La contraseña no coincide. Revisa que elegiste el perfil correcto.','The password does not match. Check that you selected the right profile.');
+ if(status===429||/rate.limit/i.test(code))return loginText('Demasiados intentos. Espera un momento antes de intentar de nuevo.','Too many attempts. Wait a moment before trying again.');
+ if(stage==='profile')return loginText('Tu sesión se inició, pero no pudimos cargar tu perfil. Pulsa Continuar sesión para reintentar.','You signed in, but your profile could not load. Press Resume session to retry.');
+ if(stage==='navigation')return loginText('Tu cuenta está autenticada, pero el inicio no cargó. Recarga la página y continúa la sesión.','Your account is authenticated, but Home did not load. Reload and resume your session.');
+ return loginText('No pudimos conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.','We could not reach the server. Check your connection and try again.');
+}
+async function loginProfile(user,handle){
+ if(!user?.id)throw Error('Missing authenticated user');
+ const query=db.from('profiles').select('*').eq('id',user.id).single();
+ const result=await query;
+ if(result.error||!result.data)throw result.error||Error('Profile unavailable');
+ if(result.data.handle!==handle)throw Object.assign(Error('Profile mismatch'),{code:'profile_mismatch'});
+ return result.data;
+}
+function login(handle){
+ window.UniverseI18n.profile(handle);state.selected=handle;
+ const token=++loginAttempt;
+ gate(`<span class="avatar ${handle}">${names[handle][0]}</span><h2>Hola, ${names[handle]}.</h2><p>Tu contraseña abre la puerta.</p><form id="login-form" class="stack"><label>Contraseña<input name="password" type="password" autocomplete="current-password" required minlength="6"></label><p id="login-error" class="error" role="status" aria-live="polite"></p><button class="btn" type="submit">Entrar a mi universo</button><button type="button" class="btn secondary" id="resume-login" translate="no">${loginText('Continuar sesión','Resume session')}</button><p class="hint" translate="no">${loginText('Si ya entraste antes en este dispositivo, puedes recuperar tu sesión sin volver a escribir la contraseña.','If you signed in on this device before, resume your session without typing the password again.')}</p></form><button class="text-button" id="back-profiles">Cambiar de perfil</button>`);
+ const form=$('#login-form'),status=$('#login-error'),btn=$('button[type="submit"]',form),resume=$('#resume-login'),back=$('#back-profiles');
+ const current=()=>loginAttempt===token&&form.isConnected;
+ function busy(value){btn.disabled=resume.disabled=back.disabled=value;form.setAttribute('aria-busy',String(value));}
+ back.onclick=()=>{if(loginPending)return;loginAttempt++;profiles();};
+ async function run(mode){
+ if(loginPending||!current())return;
+ loginPending=true;busy(true);let stage='auth';let accepted=false;
+ status.textContent=loginText('Comprobando tu sesión…','Checking your session…');
+ const slow=setTimeout(()=>{if(current())status.textContent=loginText('La conexión está tardando. No necesitas volver a pulsar. Si no responde, recarga la página.','The connection is taking longer. Do not press again. If it does not respond, reload the page.');},12000);
+ try{
+  if(!db)throw Error('Supabase unavailable');
+  let user;
+  if(mode==='password'){
+   const {data,error}=await db.auth.signInWithPassword({email:cfg.loginEmails[handle],password:new FormData(form).get('password')});
+   if(error)throw error;user=data?.user;
+  }else{
+   const {data,error}=await db.auth.getUser();
+   if(error||!data?.user){if(current())status.textContent=loginText('No hay una sesión recuperable. Escribe tu contraseña para entrar.','No session to resume. Enter your password to sign in.');return;}user=data.user;
+  }
+  if(!current())return;
+  stage='profile';status.textContent=loginText('Sesión válida. Cargando tu perfil…','Session valid. Loading your profile…');
+  let profile;
+  try{profile=await loginProfile(user,handle);}catch(e){
+   if(e?.code==='profile_mismatch'){status.textContent=loginText('La sesión guardada pertenece al otro perfil. Usa tu propia contraseña.','The saved session belongs to the other profile. Use your own password.');return;}throw e;
+  }
+  if(!current())return;
+  state.demo=false;state.profile=profile;accepted=true;stage='navigation';
+  // A festive overlay must never be a prerequisite for entering Home.
+  await navigate('home');
+  if(state.profile?.id===profile.id&&state.page==='home'&&typeof christmasArrival==='function')Promise.resolve(christmasArrival()).catch(e=>console.warn('Optional arrival',e));
+ }catch(e){
+  console.warn('Login stage:',stage,e?.code||e?.status||'unknown');
+  if(current())status.textContent=loginError(e,stage);else if(accepted)toast(loginError(e,stage));
+ }finally{clearTimeout(slow);loginPending=false;if(current())busy(false);}
+ }
+ form.onsubmit=e=>{e.preventDefault();void run('password');};resume.onclick=()=>void run('resume');
+}
+async function logout(){if(db&&!state.demo){const {error}=await db.auth.signOut({scope:'local'});if(error){toast(loginText('No se pudo cerrar la sesión. Inténtalo de nuevo.','Could not sign out. Try again.'));return;}}loginAttempt++;clearTimers();state.version++;state.profile=null;state.demo=false;if($('#modal')?.open)$('#modal').close();dateGate();}
 function clearTimers(){state.timers.forEach(clearTimeout);state.timers=[];}
 function later(fn,ms){const id=setTimeout(fn,ms);state.timers.push(id);return id;}
 function shell(){const p=state.profile;app.innerHTML=`${state.demo?'<div class="demo-banner">Vista de prueba · las publicaciones y los récords no se guardan. <button id="switch-demo" class="text-button">Cambiar perfil</button></div>':''}<div class="layout"><aside class="sidebar"><div class="brand"><span>✦</span> Nuestro universo</div><div class="sub-brand">JULISSA & JESÚS</div><button class="mobile-menu" id="mobile-menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="jj-arcade-menu"><span aria-hidden="true">☰</span> <span>Menú</span></button><div class="nav-label">NUESTRO PEQUEÑO MUNDO</div><nav class="nav" id="primary-nav" aria-label="Menú principal">${menus.map(([id,icon,label])=>`<button data-nav="${id}" class="${state.page===id?'active':''} ${id==='novios'&&p.handle==='julisa'?'locked':''}" ${state.page===id?'aria-current="page"':''}><span class="icon">${icon}</span>${label}${id==='novios'&&p.handle==='julisa'?' 🔒':''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="row"><span class="avatar ${p.handle}">${p.display_name[0]}</span><div><strong>${p.display_name}</strong><p>Tu lugar favorito ♡</p></div></div><button class="logout" data-logout>Cerrar sesión</button></div></aside><div class="workspace"><header class="topbar"><span class="breadcrumb">Nuestro universo / <span style="color:var(--text)">${esc(menus.find(x=>x[0]===state.page)?.[2] || (state.page==='december-3-preview'?'December 3rd · '+(window.UniverseI18n?.language==='en'?'Private preview':'Vista privada'):state.page==='december-3-2026'?'December 3rd':'Nuestro universo'))}</span></span><span class="anniversary">✧ &nbsp; Desde aquel 1 de agosto</span><button class="text-button mobile-exit" data-logout>Salir</button></header><main id="main" tabindex="-1"></main></div></div>`;document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>navigate(b.dataset.nav));$('#mobile-menu').onclick=()=>{if(!window.JJMobileMenu?.open())toast(window.UniverseI18n.language==='en'?'Refresh to open the menu.':'Recarga la página para abrir el menú.');};document.querySelectorAll('[data-logout]').forEach(b=>b.onclick=logout);if($('#switch-demo'))$('#switch-demo').onclick=()=>{const h=p.handle==='julisa'?'jesus':'julisa';window.UniverseI18n.profile(h);state.profile={id:`demo-${h}`,handle:h,display_name:names[h]};navigate('home');};}
