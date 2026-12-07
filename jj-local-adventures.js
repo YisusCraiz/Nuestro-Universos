@@ -28,9 +28,10 @@ function mount(panel,game){
  panel.append(host);
  const cast=host.querySelector('.jx-cast'),heading=host.querySelector('h3'),message=host.querySelector('p'),actions=host.querySelector('.jx-actions');
  const names=['Yisus','Julie'];
+ let dispose=()=>{};host.addEventListener('toggle',()=>{if(!host.open)dispose();});
  for(const [i,id] of ['jesus','julisa'].entries()){
   const c=document.createElement('canvas');c.width=130;c.height=124;c.setAttribute('aria-label',names[i]);cast.append(c);
-  const role={cooking:'chef',kart:'racer',dungeon:i?'mage':'knight',elemental:i?'water':'fire'}[game];
+  
   drawPortrait(c,i,game);
  }
  function screen(label,detail,choices){heading.textContent=label;message.textContent=detail;actions.replaceChildren();for(const [name,fn] of choices){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;actions.append(b);}}
@@ -51,8 +52,26 @@ function kart(){
  function drive(){target=bends[lap];screen(names[p]+' · '+tracks[track]+' · '+(lap+1)+'/4',last+' '+t('Curva','Bend')+' '+(target<0?'←':'→').repeat(Math.abs(target))+' · '+t('Dirección','Steering')+' '+angle,[['←',()=>{angle=Math.max(-2,angle-1);drive();}],['→',()=>{angle=Math.min(2,angle+1);drive();}],[t('Tomar curva','Take corner'),()=>finish(false)],[t('Derrapar','Drift'),()=>finish(true)]]);}
  function finish(drift){let cost=3+Math.abs(target-angle)*0.6+(drift?(Math.abs(target)===2&&angle===target?-.7:.5):0);points[p].push(cost);last=cost.toFixed(1)+' s ·';angle=0;if(++lap<4)return drive();if(!p){p=1;lap=0;last='';return screen(names[p],tracks[track],[[t('Salir','Race'),drive]]);}const totals=points.map(arr=>arr.reduce((a,b)=>a+b,0)),delta=Math.abs(totals[1]-totals[0]);screen(delta<.01?t('Foto final · empate','Photo finish · tie'):names[Number(totals[1]<totals[0])]+' 🏁',names.map((n,i)=>n+' '+totals[i].toFixed(1)+' s').join(' · ')+' | Δ '+delta.toFixed(1)+' s',[again()]);}
  drive();}
- screen(title,t('Alinea el volante con las flechas. Derrapar ahorra tiempo en las curvas dobles.','Match the steering to the arrows. Drifting saves time on double bends.'),tracks.map((n,i)=>[n,()=>race(i)]));
+ screen(title,t('Alinea el volante con las flechas. Derrapar ahorra tiempo en las curvas dobles.','Match the steering to the arrows. Drifting saves time on double bends.'),[...tracks.map((n,i)=>[n,()=>race(i)]),[t('Pilotar · práctica con fantasma','Drive · ghost practice'),()=>practice(0)]]);
 }
+function practice(track){
+ const bends=track?[1.5,-1.8,1.5]:[1,-.8,1],key='jx-kart-ghost-'+track;let record=null;
+ try{record=JSON.parse(localStorage.getItem(key));}catch{}
+ screen(t('Vuelta de práctica','Practice lap'),t('Mantén las flechas para girar. Derrapa en las curvas.','Hold arrows to steer. Drift through bends.'),[]);
+ const canvas=document.createElement('canvas');canvas.width=400;canvas.height=230;canvas.style.cssText='width:min(100%,440px);display:block;margin:auto;border-radius:12px';actions.before(canvas);const ctx=canvas.getContext('2d');
+ let left=false,right=false,drift=false,x=0,dist=0,time=0,prev=0,id=0,trace=[];
+ function control(label,set){const b=document.createElement('button');b.textContent=label;b.style.touchAction='none';const release=()=>set(false);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true);};b.onpointerup=b.onlostpointercapture=b.onpointercancel=release;b.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();set(true);}};b.onkeyup=b.onblur=release;actions.append(b);}
+ control('←',v=>left=v);control(t('Derrape','Drift'),v=>drift=v);control('→',v=>right=v);
+ dispose=()=>{cancelAnimationFrame(id);canvas.remove();actions.replaceChildren();dispose=()=>{};};
+ function center(d){return Math.sin(d/33)*bends[Math.floor(Math.max(0,d)/120)%3]*.48;}
+ function frame(now){if(!canvas.isConnected||!host.open){dispose();return;}const dt=prev?Math.min(.06,(now-prev)/1000):0;prev=now;time+=dt;
+ x=Math.max(-1.15,Math.min(1.15,x+dt*(Number(right)-Number(left))*(drift?1.8:1.15)));const offset=Math.abs(x-center(dist));dist+=dt*(offset>.48?11:drift&&Math.abs(center(dist))>.28?30:25);
+ ctx.fillStyle='#d49e83';ctx.fillRect(0,0,400,230);ctx.fillStyle='#76566d';ctx.fillRect(0,50,400,180);
+ for(let y=50;y<231;y+=3){const depth=(y-50)/180,road=200+center(dist+(1-depth)*110)*145,w=18+depth*98;ctx.fillStyle='#eed5aa';ctx.fillRect(road-w-3,y,w*2+6,3);ctx.fillStyle='#464151';ctx.fillRect(road-w,y,w*2,3);if(Math.floor((dist+(1-depth)*110)/8)%2===0){ctx.fillStyle='#d5bbaa';ctx.fillRect(road-1,y,2,3);}}
+ const index=Math.floor(dist/2);while(trace.length<=index)trace.push(x);if(record?.trace?.[index]!=null){ctx.fillStyle='#afddff99';ctx.fillRect(200+record.trace[index]*145-10,190,20,20);}
+ ctx.fillStyle='#782f49';ctx.fillRect(200+x*145-11,194,22,22);ctx.fillStyle='#ffe4ac';ctx.fillRect(200+x*145-7,192,14,6);ctx.fillStyle='#27263b';ctx.font='bold 14px sans-serif';ctx.fillText(time.toFixed(1)+' s   '+Math.min(100,Math.floor(dist/3.6))+'%',10,25);
+ if(dist<360){id=requestAnimationFrame(frame);return;}dispose();if(!record||time<record.time){try{localStorage.setItem(key,JSON.stringify({time,trace}));}catch{}}screen(t('Vuelta completa','Lap complete'),time.toFixed(2)+' s · '+t('Récord','Best')+' '+Math.min(time,record?.time||time).toFixed(2)+' s',[[t('Repetir','Retry'),()=>practice(track)],[t('Cambiar pista','Switch track'),()=>practice(1-track)],again()]);}
+ id=requestAnimationFrame(frame);}
 function dungeon(){let p=0,room=0,points=0,hits=0,route=[],logs=[],pattern=Array.from({length:3},()=>Math.floor(Math.random()*3));const tiles=['◆','●','▲'];
  function explore(){screen(names[p]+' · '+t('Sala','Room')+' '+(room+1),t('El farol revela una baldosa agrietada','The lantern reveals a cracked tile')+' '+tiles[pattern[room]],[[t('Pasillo corto (+1)','Short passage (+1)'),()=>advance(1,'→')],[t('Abrir la cámara del tesoro','Open the treasure chamber'),()=>choose(false)]]);}
  function choose(boss){const danger=pattern[boss?2:room];screen(boss?t('El guardián levanta el brazo','The guardian raises its arm'):t('Cruza hacia el cofre','Cross to the chest'),t('Se agrieta','Cracking')+' '+tiles[danger],tiles.map((tile,i)=>[tile,()=>{if(i===danger)hits++;if(boss)return end(i!==danger);advance(i===danger?0:3,tile);} ]));}
