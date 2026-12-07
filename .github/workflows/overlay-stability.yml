@@ -1,0 +1,26 @@
+name: Overlay stability regression
+on:
+  push:
+    paths:
+      - '.github/workflows/overlay-stability.yml'
+      - 'tests/overlay-stability.cjs'
+      - 'jj-christmas-interface.js'
+      - 'jj-notifications.js'
+      - 'jj-sections.js'
+      - 'i18n.js'
+      - 'index.html'
+permissions:
+  contents: read
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright-core
+      - run: node tests/overlay-stability.cjs
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
