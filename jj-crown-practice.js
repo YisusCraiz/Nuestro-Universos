@@ -25,7 +25,7 @@
  const L=[['Normal','Normal'],['Difícil','Hard'],['Experto','Expert']];
  const key=(id,level,owner)=>`jxj-crown-practice-v1:${owner}:${id}:${level}`;
  function localBest(id,level,owner,score){try{const k=key(id,level,owner),old=localStorage.getItem(k),best=old!==null&&Number.isFinite(Number(old))?Number(old):null;if(score!==undefined&&(best===null||score>best)){localStorage.setItem(k,String(score));return score;}return best;}catch{return null;}}
- function avatar(canvas,handle,skin='arcade-neon'){if(!canvas||typeof bbCharacter!=='function')return;const c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,canvas.width,canvas.height);bbCharacter(c,canvas.width/2,canvas.height*.72,canvas.height*.72,handle,skin);}
+ function avatar(canvas,handle,skin='arcade-neon'){if(!canvas||typeof bbCharacter!=='function')return;const c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,canvas.width,canvas.height);if(skin==='arcade-neon'&&window.JJCharacterScenes)window.JJCharacterScenes.canvas(canvas,handle,'train');else bbCharacter(c,canvas.width/2,canvas.height*.72,canvas.height*.72,handle,skin);}
  const vsIds=['tictactoe','wands','secretpuzzle'];
  const puzzleIds=['wordsearch','maze'];
  function allowed(id){if(vsIds.includes(id))return sectionAllowed('vs')&&sectionAllowed(id==='secretpuzzle'?'secretpuzzle':'puzzles');if(puzzleIds.includes(id))return sectionAllowed('puzzles')&&sectionAllowed('games');return universeAllowed('games')&&sectionAllowed('games');}
