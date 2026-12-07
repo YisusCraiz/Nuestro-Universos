@@ -82,7 +82,7 @@
     #jj-arcade-menu [aria-current="page"]{border-color:var(--menu-accent);box-shadow:inset 0 0 0 1px var(--menu-accent)}
     #jj-arcade-menu [hidden]{display:none!important}
     #jj-arcade-menu.arcade-fallback{z-index:2147483647}
-    .arcade-backdrop{position:fixed;inset:0;z-index:2147483646;background:#090611bb;backdrop-filter:blur(6px);touch-action:none}
+    .arcade-backdrop{position:fixed;inset:0;z-index:2147483646;background:#090611bb;touch-action:none}
     html[data-season="christmas"] #jj-arcade-menu .arcade-hero{align-items:flex-start;padding:16px 14px 13px;border-bottom-color:#a7653d}
     html[data-season="christmas"] #jj-arcade-menu h2{font-size:clamp(1.45rem,5vw,1.9rem);margin:4px 0}
     .arcade-eyebrow,.arcade-card-text small{color:#ffd196;font-size:.72rem;letter-spacing:.1em}
@@ -105,7 +105,7 @@
     #jj-arcade-menu .arcade-quick [aria-current="page"]{border-color:var(--menu-accent)}
   </style>
   <link rel="stylesheet" href="jj-christmas-notices.css?v=1">
-  <script src="jj-christmas-interface.js?v=menu-yuki-1" defer></script>
+  <script src="jj-christmas-interface.js?v=stability-20261207b" defer></script>
   <script src="app.js?v=royal-celebrations-20261206" defer></script>
   <script src="music-delete.js" defer></script>
   <script src="seasons.js" defer></script>
@@ -117,7 +117,7 @@
   <script src="jj-truth.js" defer></script>
   <script src="jj-tictactoe.js?v=royal-celebrations-20261206" defer></script>
   <script src="jj-edge-panels.js?v=stability-20261207a" defer></script>
-  <script src="jj-notifications.js?v=stability-20261207a" defer></script>
+  <script src="jj-notifications.js?v=stability-20261207b" defer></script>
   <script src="jj-life.js" defer></script>
   <script src="jj-music-download.js?v=artist-jxj-1" defer></script>
   <script src="jj-content.js?v=download-music-2" defer></script>
@@ -195,6 +195,13 @@
   <link rel="stylesheet" href="jj-updates.css">
   <script src="jj-updates.js" defer></script>
   <link rel="stylesheet" href="jj-live.css?v=mobile-chat-1">
+<style id="jj-overlay-stability">
+html[data-jj-menu-open] body::after,html[data-jj-notices-open] body::after{animation-play-state:paused!important}
+html[data-jj-menu-open] #app *,html[data-jj-notices-open] #app *{animation-play-state:paused!important}
+html[data-jj-menu-open] #jj-arcade-menu,html[data-jj-notices-open] #jj-notice-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;contain:layout paint}
+html[data-jj-menu-open] .arcade-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#jj-arcade-menu .arcade-body,#jj-inbox{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+</style>
 </head>
 <body>
   <div class="app-tools" aria-label="Idioma">
