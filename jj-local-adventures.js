@@ -1,5 +1,24 @@
 (()=>{
 'use strict';
+function drawPortrait(canvas,i,game){
+ const g=canvas.getContext('2d');if(!g)return;
+ const navy='#283a59',wine='#753445',cream='#f2dfbd',gold='#e9b86e',hair=i?'#694238':'#362823',base=i?navy:wine;
+ function shape(path,color,line='#362932'){const p=new Path2D(path);g.fillStyle=color;g.fill(p);if(line){g.strokeStyle=line;g.lineWidth=1.5;g.stroke(p);}}
+ function oval(x,y,rx,ry,color){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=color;g.fill();}
+ oval(65,116,48,5,'#221e2d88');
+ if(i)shape('M39 57 Q27 19 60 15 Q91 7 94 49 L104 102 Q83 116 65 97 Q48 111 30 101 Z',hair);
+ shape('M52 73 Q35 75 29 101 L39 106 L45 95 L42 117 L89 117 L85 94 L93 106 L103 99 Q95 76 76 73 Z',game==='cooking'?cream:base);
+ if(game==='cooking'){shape('M52 76 L56 84 L73 84 L78 76 L83 115 L48 115 Z',base);shape('M58 99 L74 99 L72 106 L59 106 Z',i?cream:gold);}
+ if(game==='kart'){shape('M43 84 L49 79 L81 104 L78 112 Z',cream);shape('M72 82 L80 82 L79 90 L73 91 Z',gold);}
+ if(game==='dungeon'){shape(i?'M47 74 Q65 88 80 73 L99 112 L78 105 L65 86 L44 102 Z':'M42 81 L48 76 L85 106 L82 112 Z',i?'#bac5df':'#af885d');oval(i?65:86,i?85:103,5,6,gold);}
+ if(game==='elemental'){shape('M43 79 L52 73 L63 86 L77 73 L86 80 L65 95 Z',i?'#b8d6eb':gold);shape('M56 112 L66 96 L74 112 Z',i?'#b9e3ff':'#ffae6b');}
+ oval(65,48,25,29,'#f5c9ab');shape('M40 46 Q35 17 59 15 Q93 8 91 47 Q82 40 78 26 Q71 39 47 38 L42 54 Z',hair);
+ if(!i){for(let j=0;j<13;j++){const a=Math.PI+j*Math.PI/12;oval(65+24*Math.cos(a),34+17*Math.sin(a),7,7,hair);}}
+ for(const x of [54,76]){oval(x,49,3,4,'#392d2c');g.beginPath();g.roundRect(x-9,41,18,14,i?6:3);g.lineWidth=2.6;g.strokeStyle=i?'#f1e6da':'#242329';g.stroke();}
+ g.beginPath();g.moveTo(63,46);g.lineTo(67,46);g.stroke();g.beginPath();g.moveTo(59,62);g.quadraticCurveTo(65,68,72,61);g.strokeStyle='#985753';g.lineWidth=1.5;g.stroke();
+ if(game==='cooking'){shape('M42 23 Q38 18 43 13 Q49 7 55 11 Q61 1 68 9 Q80 3 83 14 Q92 17 84 23 L83 28 L44 28 Z',i?'#ece0c6':'#fff2d9');}
+ if(game==='kart')shape('M41 27 Q50 11 68 14 Q81 14 87 26 L95 30 L64 28 L43 32 Z',base);
+}
 function mount(panel,game){
  const t=(es,en)=>bi(es,en);
  const host=document.createElement('details');
@@ -12,7 +31,7 @@ function mount(panel,game){
  for(const [i,id] of ['jesus','julisa'].entries()){
   const c=document.createElement('canvas');c.width=130;c.height=124;c.setAttribute('aria-label',names[i]);cast.append(c);
   const role={cooking:'chef',kart:'racer',dungeon:i?'mage':'knight',elemental:i?'water':'fire'}[game];
-  window.JJCharacterScenes?.canvas(c,id,role);
+  drawPortrait(c,i,game);
  }
  function screen(label,detail,choices){heading.textContent=label;message.textContent=detail;actions.replaceChildren();for(const [name,fn] of choices){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;actions.append(b);}}
  const again=()=>[t('Revancha','Rematch'),start];
