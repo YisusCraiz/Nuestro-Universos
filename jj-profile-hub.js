@@ -218,6 +218,7 @@
     wardrobe.className='profile-dressing';
     wardrobe.innerHTML='<summary>'+bi('Personalizar apariencia','Customize appearance')+'</summary>';
     panels.mine.append(wardrobe);
+    if (!state.demo) window.JxJQuizPreview?.attach(panels.mine);
     if (photoForm) wardrobe.append(photoForm);
     const mineStyle = styles.value?.find(style => style.user_id === user) || {};
     const partnerStyle = styles.value?.find(style => style.user_id === partner?.id) || {};
