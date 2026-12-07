@@ -74,6 +74,7 @@ async function activityTick(readThrough=null){
   const fresh=data.notices.filter(n=>!JJActivity.seen.has(n.id)&&!n.read_at);data.notices.forEach(n=>JJActivity.seen.add(n.id));
   const announce=JJActivity.initial?fresh.filter(n=>n.kind==='crown'||n.kind==='heist'||n.kind==='rivalry'||n.kind==='challenge'):fresh;
   if(announce.length)toast(announce.length===1?noticePlain(announce[0]):say(`Tienes ${announce.length} avisos nuevos. Abre la campana.`,`You have ${announce.length} new notices. Open the bell.`));
+  try{window.JJYukiCommentary?.notices(announce.filter(n=>n.kind!=='rivalry'||noticeRoute(n)));}catch(e){console.warn('Yuki notice',e);}
   JJActivity.initial=false;JJActivity.error=false;JJActivity.data=data;paintBell();if(!noticePanel.hidden)renderInbox();
  }catch(error){if(generation===JJActivity.generation){JJActivity.error=true;paintBell();if(!noticePanel.hidden)renderInbox();}}
  finally{if(generation===JJActivity.generation)JJActivity.busy=false;}
