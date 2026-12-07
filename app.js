@@ -28,7 +28,7 @@ function loginError(error,stage){
  const code=String(error?.code||''),status=Number(error?.status||0);
  if(stage==='auth'&&(code==='invalid_credentials'||status===400&&/invalid login credentials/i.test(error?.message||'')))return loginText('La contraseña no coincide. Revisa que elegiste el perfil correcto.','The password does not match. Check that you selected the right profile.');
  if(status===429||/rate.limit/i.test(code))return loginText('Demasiados intentos. Espera un momento antes de intentar de nuevo.','Too many attempts. Wait a moment before trying again.');
- if(stage==='profile')return loginText('Tu sesión se inició, pero no pudimos cargar tu perfil. Pulsa Continuar sesión para reintentar.','You signed in, but your profile could not load. Press Resume session to retry.');
+ if(stage==='profile')return loginText('Tu sesión se inició, pero no pudimos cargar tu perfil. Puedes reintentar sin escribir tu contraseña.','You signed in, but your profile could not load. Retry without entering your password.');
  if(stage==='navigation')return loginText('Tu cuenta está autenticada, pero el inicio no cargó. Recarga la página y continúa la sesión.','Your account is authenticated, but Home did not load. Reload and resume your session.');
  return loginText('No pudimos conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.','We could not reach the server. Check your connection and try again.');
 }
@@ -61,6 +61,7 @@ function login(handle){
    if(error)throw error;user=data?.user;
   }else{
    const {data,error}=await db.auth.getUser();
+   if(error && error.name!=='AuthSessionMissingError' && error.code!=='session_not_found')throw error;
    if(error||!data?.user){if(current())status.textContent=loginText('No hay una sesión recuperable. Escribe tu contraseña para entrar.','No session to resume. Enter your password to sign in.');return;}user=data.user;
   }
   if(!current())return;
@@ -76,8 +77,14 @@ function login(handle){
   if(state.profile?.id===profile.id&&state.page==='home'&&typeof christmasArrival==='function')Promise.resolve(christmasArrival()).catch(e=>console.warn('Optional arrival',e));
  }catch(e){
   console.warn('Login stage:',stage,e?.code||e?.status||'unknown');
-  if(current())status.textContent=loginError(e,stage);else if(accepted)toast(loginError(e,stage));
- }finally{clearTimeout(slow);loginPending=false;if(current())busy(false);}
+  if(current()){
+   status.textContent=loginError(e,stage);
+   if(stage==='profile'){
+    resume.textContent=loginText('Reintentar cargar mi perfil','Retry loading my profile');
+    form.prepend(resume);
+   }
+  }else if(accepted)toast(loginError(e,stage));
+ }finally{clearTimeout(slow);loginPending=false;if(current()){busy(false);if(form.firstElementChild===resume)resume.focus();}}
  }
  form.onsubmit=e=>{e.preventDefault();void run('password');};resume.onclick=()=>void run('resume');
 }

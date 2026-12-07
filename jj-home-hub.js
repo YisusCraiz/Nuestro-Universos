@@ -33,7 +33,36 @@ function mount(){
  for(const c of hub.querySelectorAll('[data-jhu-person]')){if(c.dataset.jhuKind==='duo'){const ctx=c.getContext('2d');if(ctx){window.JJCharacterScenes?.draw(ctx,47,122,132,'jesus','racer');window.JJCharacterScenes?.draw(ctx,133,122,132,'julisa','racer');}}else window.JJCharacterScenes?.canvas(c,handle,c.dataset.jhuPerson,c.dataset.jhuPerson==='academy'?'victory':'idle');}
  for(const c of hub.querySelectorAll('[data-jhu-art]')){const ctx=c.getContext('2d'),[a,b]=c.dataset.jhuArt.split(':');if(ctx){window.JJCharacterScenes?.draw(ctx,80,129,145,'jesus',a);window.JJCharacterScenes?.draw(ctx,220,129,145,'julisa',b);}}
  let busy=false;
- async function go(route,view,id){if(!valid()||busy||!sectionAllowed(route))return;busy=true;try{await navigate(route);if(state.profile?.id!==owner||state.page!==route)return;const root=document.getElementById('main');root.querySelector('[data-jal-select="'+view+'"]')?.click();if(id){const target=root.querySelector('#'+id);window.JJArenaLayout?.reveal(target);const d=target?.querySelector('details');if(d){d.open=true;target.scrollIntoView({block:'start',behavior:'auto'});d.querySelector('summary')?.focus({preventScroll:true});}}}catch(e){console.warn('Home game shortcut',e);toast(say('No se pudo abrir el juego. Reintenta.','Could not open the game. Try again.'));}finally{busy=false;}}
+ async function go(route,view,id){
+  if(!valid()||busy)return;
+  if(!sectionAllowed(route)){
+   toast(say('Este apartado está oculto para tu perfil.','This section is hidden for your profile.'));
+   return;
+  }
+  busy=true;
+  try{
+   await navigate(route);
+   if(state.profile?.id!==owner||state.page!==route)return;
+   const root=document.getElementById('main');
+   const tab=root?.querySelector('[data-jal-select="'+view+'"]');
+   if(!tab)throw Error('Missing activity view');
+   tab.click();
+   if(id){
+    const target=root.querySelector('#'+id);
+    if(!target)throw Error('Missing game panel');
+    window.JJArenaLayout?.reveal(target);
+    const details=target.querySelector('details');
+    if(details)details.open=true;
+    target.scrollIntoView({block:'start',behavior:'auto'});
+    details?.querySelector('summary')?.focus({preventScroll:true});
+   }
+  }catch(e){
+   if(state.profile?.id===owner){
+    console.warn('Home game shortcut',e);
+    toast(say('No se pudo abrir la actividad. Vuelve a Inicio para reintentar.','Could not open the activity. Return to Home to try again.'));
+   }
+  }finally{busy=false;}
+ }
  hub.querySelectorAll('[data-jhu-view]').forEach(b=>b.onclick=()=>go(b.dataset.jhuView==='duo'?'vs':'games',b.dataset.jhuView));
  hub.querySelectorAll('[data-jhu-game]').forEach(b=>b.onclick=()=>go('vs','duo',b.dataset.jhuGame));
  }
