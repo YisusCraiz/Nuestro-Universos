@@ -36,7 +36,7 @@
    const btn=(txt,fn,parent=root)=>{const n=el('button',txt,parent);n.type='button';n.className='btn';n.onclick=fn;return n;};
    const valid=()=>root.isConnected && state.profile?.id===owner;
    function frame(screen,title) {
-     activeScreen=screen;root.replaceChildren();root.dataset.chapter='0';
+     activeScreen=screen;root.replaceChildren();root.dataset.chapter='0';delete root.dataset.playing;
      const bar=el('div',null);bar.className='quiz-bar';
      if(screen!==home)btn(t('Menú','Menu'),()=>run(home),bar);
      el('small','J × J',bar);
@@ -49,9 +49,9 @@
      try {await fn();} catch {if(valid()&&id===generation){root.replaceChildren();el('p',t('No se pudo completar. Tu avance confirmado está guardado.','Could not complete this action. Your confirmed progress is saved.'));btn(t('Volver al menú','Back to menu'),()=>run(home));}}
      finally{busy=false;root.removeAttribute('aria-busy');}
    }
-   function pair(pose) {
+   function pair(pose,parent=root) {
      if(!art?.poses)return;
-     const row=el('div');row.className='quiz-pair';row.setAttribute('aria-hidden','true');
+     const row=el('div',null,parent);row.className='quiz-pair';row.setAttribute('aria-hidden','true');
      for(let i=0;i<2;i++){const s=el('span',null,row);s.style.backgroundImage='url('+art.poses+')';s.style.backgroundPosition=(pose*25)+'% '+(i*100)+'%';}
    }
    function letterArt(){const img=el('img');img.className='quiz-card-art';img.src=art.letter;img.alt=t('Julie y Jesús abrazados en la cafetería','Julie and Jesús hugging at the café');}
@@ -85,16 +85,38 @@
        }return;
      }
      const chapter=Math.max(0,[15,30,42,50].findIndex(end=>view.position<end));frame(play,blitz?'Blitz':t(...chapters[chapter]));root.dataset.chapter=String(chapter+1);
-     const count=blitz?10:50;el('small',t('Pregunta ','Question ')+(view.position+1)+' / '+count);
-     const progress=el('progress');progress.max=count;progress.value=view.position+1;
+     root.dataset.playing='true';
+     const count=blitz?10:50;
+     const hero=el('header');hero.className='quiz-scene';
+     const heading=root.querySelector('h2');
+     const caption=el('div',null,hero);
+     el('small',blitz?t('Ronda rápida','Quick round'):t('Capítulo ','Chapter ')+(chapter+1)+' / 4',caption);
+     caption.append(heading);
+     pair(view.prompt?(removed.length?2:0):(view.correct?1:3),hero);
+     const counter=t('Pregunta ','Question ')+(view.position+1)+' / '+count;
+     el('small',counter);
+     const progress=el('progress');progress.max=count;progress.value=view.position+1;progress.setAttribute('aria-label',counter);
      if(view.prompt){
-       pair(removed.length?2:0);el('h3',view.prompt[lang]);
-       const group=el('div');group.className='quiz-options';
-       for(const o of view.options){const b=btn(o[lang],()=>{selected=o.id;play();},group);b.disabled=removed.includes(o.id);b.setAttribute('aria-pressed',String(selected===o.id));}
-       const confirmBtn=btn(t('Confirmar respuesta','Confirm answer'),()=>run(async()=>{view=await execute(blitz?'blitz_answer':'answer',view.position,selected);selected=null;removed=[];play();}));confirmBtn.disabled=!selected;
-       if(!blitz && !removed.length)btn(t('Pista 50/50','50/50 hint'),()=>run(async()=>{removed=await execute('hint',view.position);if(removed.includes(selected))selected=null;play();}));
+       const prompt=el('h3',view.prompt[lang]);prompt.id='quiz-question';
+       const group=el('div');group.className='quiz-options';group.setAttribute('role','group');group.setAttribute('aria-labelledby',prompt.id);
+       const buttons=[];
+       for(const [i,o] of view.options.entries()){
+         const b=btn('',()=>{selected=o.id;buttons.forEach((button,j)=>button.setAttribute('aria-pressed',String(view.options[j].id===selected)));confirmBtn.disabled=false;},group);
+         buttons.push(b);
+         b.disabled=removed.includes(o.id);b.setAttribute('aria-pressed',String(selected===o.id));
+         const key=el('span',String.fromCharCode(65+i),b);key.className='quiz-key';
+         el('span',o[lang],b);
+       }
+       const actions=el('div');actions.className='quiz-answer-actions';
+       if(!blitz){
+         const hint=btn(removed.length?t('Pista aplicada','Hint used'):t('Pista 50/50','50/50 hint'),()=>run(async()=>{removed=await execute('hint',view.position);if(removed.includes(selected))selected=null;play();}),actions);
+         hint.disabled=removed.length>0;
+       }
+       const confirmBtn=btn(t('Confirmar respuesta','Confirm answer'),()=>run(async()=>{view=await execute(blitz?'blitz_answer':'answer',view.position,selected);selected=null;removed=[];play();}),actions);
+       confirmBtn.classList.add('quiz-confirm');confirmBtn.disabled=!selected;
      }else{
-       pair(view.correct?1:3);el('h3',view.correct?t('¡Acertaste!','You got it!'):t('Un detalle nuevo por descubrir','A new detail to discover'));el('p',view.explanation[lang]);
+       const note=el('section');note.className='quiz-feedback';
+       el('h3',view.correct?t('¡Acertaste!','You got it!'):t('Un detalle nuevo por descubrir','A new detail to discover'),note);el('p',view.explanation[lang],note);
        if(view.memory){const card=el('article');card.className='quiz-postcard';card.dataset.memory=view.memory.id;el('small',t('Recuerdo desbloqueado','Memory unlocked'),card);el('h3',view.memory.title[lang],card);el('p',view.memory.body[lang],card);}
        btn(t('Continuar','Continue'),()=>run(async()=>{const old=view.position;view=await execute('next',old);if([14,29,41].includes(old)){const transition=()=>{frame(transition,t(...chapters[[14,29,41].indexOf(old)+1]));pair(4);btn(t('Entrar al capítulo','Enter chapter'),play);};transition();}else play();}));
      }
