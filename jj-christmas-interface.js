@@ -13,11 +13,11 @@
   ['musicas','♫','Música','Music','66.667%','66.667%','100%']
  ];
  const groups=[
-  ['⚔','Arena','Arena',['vs','cards','casino']],
-  ['▷','Sala multimedia','Media room',['musicalbums','comics','live']],
-  ['♡','Nuestro rincón','Our corner',['messages','flowers','affection','candy','gifts','regalos-jxj','cartas-3d-jj','pets','collection','shop','secret_adventures']],
-  ['✦','Novedades y cuenta','News and account',['news','profile','season','missions','calendar','goals','approvals']],
-  ['☾','Más apartados','More sections',[]]
+  ['⚔','Juegos y competencia','Games & competition',['vs','cards','casino','playingcards','season','missions'],'Duelos, salas, coronas y misiones.','Duels, rooms, crowns and missions.'],
+  ['♡','Recuerdos y regalos','Memories & gifts',['messages','flowers','affection','candy','gifts','regalos-jxj','cartas-3d-jj','secret_adventures','comics'],'Cartas, sorpresas, cómics y detalles.','Letters, surprises, comics and little gifts.'],
+  ['▷','Entretenimiento','Entertainment',['musicalbums','live','pets','collection','shop'],'Música, directos, mascotas y colecciones.','Music, streams, pets and collections.'],
+  ['✦','Perfil y organización','Profile & planning',['news','profile','calendar','goals','approvals'],'Configuración, calendario y novedades.','Settings, calendar and news.'],
+  ['☾','Otros apartados','Other sections',[],'Todo lo demás disponible en tu perfil.','Everything else available to your profile.']
  ];
  let arcade=null;
 
@@ -37,7 +37,7 @@
    <header class="arcade-hero">
     <div>${christmas?'<span class="arcade-eyebrow">✦ JULISSA &amp; JESÚS</span>':''}
     <h2 id="jj-arcade-title">${christmas?bi('Juntos en otra aventura','Together on another adventure'):bi('Nuestro universo','Our universe')}</h2>
-    ${christmas?`<p>${bi('Aventura arcade · Edición de Navidad','Arcade adventure · Christmas edition')}</p>`:''}</div>
+    <p>${bi('¿Qué te gustaría hacer hoy?','What would you like to do today?')}</p></div>
     <button type="button" class="arcade-close" autofocus aria-label="${closeButtonLabel}">×</button>
    </header>
    <div class="arcade-body">
@@ -45,7 +45,7 @@
     <div class="arcade-quick"></div>
     <div class="arcade-links arcade-highlight"></div>
     ${christmas?`<h3>${bi('Explora el universo','Explore the universe')}</h3>`:''}
-    <nav class="arcade-groups" aria-labelledby="jj-arcade-title"></nav>
+    <label class="arcade-search">${bi('Buscar un apartado','Find a section')}<input type="search" id="jj-menu-search" placeholder="${say('Ej. cómic, regalo, perfil…','E.g. comic, gift, profile…')}" autocomplete="off"></label><p class="arcade-search-empty" hidden>${bi('No se encontraron apartados.','No matching sections.')}</p><nav class="arcade-groups" aria-labelledby="jj-arcade-title"></nav>
    </div>`;
 
   const shortcuts=new Map();
@@ -57,7 +57,7 @@
     ? `<span class="arcade-sprites" aria-hidden="true"><span style="background-position:${left} ${row}"></span><span style="background-position:${right} ${row}"></span></span>`
     : '';
    button.innerHTML=christmas&&route==='games'
-    ? art+`<span class="arcade-card-text"><small>${bi('MISIÓN PRINCIPAL','MAIN QUEST')}</small><strong>${bi('Juega con Julie','Play together')}</strong><span>${bi('Juegos · En pareja o en solitario','Games · Together or solo')}</span></span>`
+    ? art+`<span class="arcade-card-text"><small>${bi('EMPIEZA AQUÍ','START HERE')}</small><strong>${bi('Jugar','Play')}</strong><span>${bi('Solo, en pareja y coronas','Solo, together & crowns')}</span></span>`
     : art+`<span class="arcade-card-text"><span aria-hidden="true">${icon}</span> ${bi(es,en)}</span>`;
    container.append(button);
    shortcuts.set(route,button);
@@ -71,9 +71,9 @@
 
   const list=dialog.querySelector('.arcade-groups');
   const destinations=new Map([['yuki',highlight]]);
-  const panels=groups.map(([icon,es,en,routes])=>{
+  const panels=groups.map(([icon,es,en,routes,desc,de])=>{
    const panel=document.createElement('details');
-   panel.innerHTML=`<summary><span aria-hidden="true">${icon}</span><span>${bi(es,en)}</span><span class="arcade-chevron" aria-hidden="true">⌄</span></summary><div class="arcade-links"></div>`;
+   panel.innerHTML=`<summary><span aria-hidden="true">${icon}</span><span>${bi(es,en)}<small class="arcade-description">${bi(desc,de)}</small></span><span class="arcade-chevron" aria-hidden="true">⌄</span></summary><div class="arcade-links"></div>`;
    const links=panel.querySelector('.arcade-links');
    routes.forEach(route=>destinations.set(route,links));
    list.append(panel);
@@ -134,6 +134,9 @@
    }
   }
 
+  const search=dialog.querySelector('#jj-menu-search');
+  const normalize=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  search.oninput=()=>{const term=normalize(search.value.trim());let count=0;for(const [route,entry] of [...shortcuts].map(([id,button])=>[id,{button}]).concat([...linksByRoute])){const button=entry.button,source=nav?.querySelector('button[data-nav="'+route+'"]'),match=available(source)&&(!term||normalize(button.textContent+' '+route).includes(term));button.hidden=!match;if(match)count++;}for(const panel of [play,favorites,highlight,...panels]){panel.hidden=!panel.querySelector('button:not([hidden])');if(panel.tagName==='DETAILS'&&term&&!panel.hidden)panel.open=true;}dialog.querySelector('.arcade-search-empty').hidden=count>0;};
   const observer=new MutationObserver(()=>{if(appRoot.querySelector('#primary-nav')!==nav||state.profile?.id!==profileId)closeMenu();});
   const closeButton=dialog.querySelector('.arcade-close');
   closeButton.onclick=closeMenu;
@@ -152,7 +155,7 @@
   }
   function dismissFallback(event){
    if(event.key==='Escape'){event.preventDefault();closeMenu();return;}
-   if(event.key==='Tab'){const nodes=[...dialog.querySelectorAll('button:not([hidden]):not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=nodes[0],last=nodes.at(-1);if(!first)return;if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}}
+   if(event.key==='Tab'){const nodes=[...dialog.querySelectorAll('button:not([hidden]):not(:disabled),summary,input:not(:disabled)')].filter(el=>el.getClientRects().length);const first=nodes[0],last=nodes.at(-1);if(!first)return;if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}}
   }
   function closeOnDesktop(){
    if(!mobile.matches)closeMenu();
