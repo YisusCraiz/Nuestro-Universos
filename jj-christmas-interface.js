@@ -24,9 +24,10 @@
  function openArcade(){
   const appRoot=document.getElementById('app');
   if(!appRoot?.querySelector('#primary-nav'))return false;
-  if(arcade?.hasAttribute('open'))return true;
+  if(arcade?.isConnected)return true;
   const profileId=state.profile?.id;
-  const dialog=document.createElement('dialog');
+  const dialog=document.createElement('section');
+  dialog.setAttribute('role','dialog');dialog.setAttribute('translate','no');
   const christmas=isChristmas();
   const closeButtonLabel=say('Cerrar menú','Close menu');
   dialog.id='jj-arcade-menu';
@@ -82,6 +83,7 @@
   const linksByRoute=new Map();
   let nav;
   let backdrop;
+  let finished=false;
 
   function available(source){
    return source&&!source.hidden&&!source.disabled&&sectionAllowed(source.dataset.nav);
@@ -99,10 +101,7 @@
     nav=currentNav;
     observer.disconnect();
     observer.observe(appRoot,{childList:true});
-    observer.observe(nav,{
-     subtree:true,childList:true,characterData:true,attributes:true,
-     attributeFilter:['hidden','disabled','aria-current','data-nav']
-    });
+    // Keep a snapshot while open; verify live permissions immediately before navigation.
     const currentTrigger=appRoot.querySelector('#mobile-menu');
     currentTrigger?.setAttribute('aria-expanded','true');
    }
@@ -135,7 +134,7 @@
    }
   }
 
-  const observer=new MutationObserver(update);
+  const observer=new MutationObserver(()=>{if(appRoot.querySelector('#primary-nav')!==nav||state.profile?.id!==profileId)closeMenu();});
   const closeButton=dialog.querySelector('.arcade-close');
   closeButton.onclick=closeMenu;
   dialog.addEventListener('click',event=>{
@@ -149,53 +148,47 @@
    source.click();
   });
   function closeMenu(){
-   if(!dialog.hasAttribute('open'))return;
-   if(backdrop)finish();
-   else dialog.close();
+   finish();
   }
   function dismissFallback(event){
-   if(event.key==='Escape'){
-    event.preventDefault();
-    closeMenu();
-   }
+   if(event.key==='Escape'){event.preventDefault();closeMenu();return;}
+   if(event.key==='Tab'){const nodes=[...dialog.querySelectorAll('button:not([hidden]):not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=nodes[0],last=nodes.at(-1);if(!first)return;if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}}
   }
   function closeOnDesktop(){
    if(!mobile.matches)closeMenu();
   }
   function finish(){
+   if(finished)return;finished=true;
    observer.disconnect();
    window.removeEventListener('resize',closeOnDesktop);
+   window.removeEventListener('universe-language',closeMenu);
    document.removeEventListener('keydown',dismissFallback);
    if(backdrop){
     backdrop.remove();
-    appRoot.inert=false;
+    document.documentElement.removeAttribute('data-jj-menu-open');
    }
    dialog.remove();
    if(arcade!==dialog)return;
    arcade=null;
    const currentTrigger=appRoot.querySelector('#mobile-menu');
    currentTrigger?.setAttribute('aria-expanded','false');
-   if(document.activeElement===document.body)currentTrigger?.focus();
+   if(currentTrigger?.isConnected)currentTrigger.focus({preventScroll:true});
   }
 
   arcade=dialog;
-  dialog.addEventListener('close',finish,{once:true});
   window.addEventListener('resize',closeOnDesktop);
-  document.body.append(dialog);
-  update();
-  if(typeof dialog.showModal==='function')dialog.showModal();
-  else{
-   backdrop=document.createElement('div');
-   backdrop.className='arcade-backdrop';
-   backdrop.onclick=closeMenu;
-   dialog.before(backdrop);
-   dialog.classList.add('arcade-fallback');
-   dialog.setAttribute('open','');
-   appRoot.inert=true;
+  window.addEventListener('universe-language',closeMenu);
+  try{
+   if(typeof toggleInbox==='function')toggleInbox(false);
+   backdrop=document.createElement('div');backdrop.className='arcade-backdrop';backdrop.onclick=closeMenu;
+   dialog.classList.add('arcade-fallback');dialog.setAttribute('open','');
+   document.documentElement.setAttribute('data-jj-menu-open','true');
+   document.body.append(backdrop,dialog);update();
+   if(finished)return false;
    document.addEventListener('keydown',dismissFallback);
-   closeButton.focus();
-  }
-  return true;
+   closeButton.focus({preventScroll:true});
+   return true;
+  }catch(e){finish();console.warn('Mobile menu',e);return false;}
  }
  window.JJMobileMenu={open:openArcade};
 
