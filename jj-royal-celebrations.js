@@ -51,6 +51,7 @@ function show(anchor,key,kind,{preview=false,compact=true}={}){
  const old=anchor.nextElementSibling;if(old?.classList.contains('rc-result')&&old.dataset.rcKey===String(key))return;
  remove(anchor);const owner=state.profile.id,version=state.version,h=state.profile.handle;
  const p=create(kind,h,{compact,preview});if(!p)return;p.classList.add('rc-result');p.dataset.rcKey=String(key);anchor.after(p);p.rcPlay();
+ try{window.JJYukiCommentary?.event(kind,'round:'+key,p);}catch(e){console.warn('Yuki result comment',e);}
  const dispose=running.get(p);JJ.cleanups.push(()=>{dispose?.();p.remove();});
  // Use equipped skin if the existing wardrobe call succeeds; never equip or claim anything.
  if(!preview&&!state.demo&&typeof JJWardrobe!=='undefined')JJWardrobe.read().then(d=>{if(p.isConnected&&state.profile?.id===owner&&state.version===version&&d?.owned?.includes(d.equipped))p.rcSkin(d.equipped);}).catch(()=>{});
