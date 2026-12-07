@@ -6,7 +6,7 @@ const JJSections={user:null,values:null,request:0,loading:null};
 function sectionAllowed(page){if([giftsMenuPage,cards3DPage].includes(page))return !state.demo&&['jesus','julisa'].includes(state.profile?.handle);return state.profile?.handle==='jesus'||['home','profile'].includes(page)||(page!=='novios'&&JJSections.user===state.profile?.id&&JJSections.values?.[page]===true);}
 async function loadSections(){const id=state.profile?.id;if(!id)return;if(JJSections.loading?.id===id)return JJSections.loading.promise;const request=++JJSections.request;const promise=(async()=>{const values=state.demo?Object.fromEntries(menus.map(([key])=>[key,!['gifts','novios'].includes(key)])):await rpc('jj_sections');if(state.profile?.id===id&&request===JJSections.request){JJSections.user=id;JJSections.values=values;}})();JJSections.loading={id,promise};try{await promise;}finally{if(JJSections.loading?.promise===promise)JJSections.loading=null;}}
 function syncMenuYuki(){window.YukiHub?.sync();}
-function paintSectionVisibility(){syncMenuYuki();if(!state.profile)return;document.querySelectorAll('[data-nav],[data-go]').forEach(el=>{const page=el.dataset.nav||el.dataset.go;el.hidden=!sectionAllowed(page);});for(const [id,page] of [['our-memories','memories'],['haunted-play','games']]){const el=document.getElementById(id);if(el)el.hidden=!sectionAllowed(page);}}
+function paintSectionVisibility(){syncMenuYuki();if(!state.profile)return;document.querySelectorAll('[data-nav],[data-go]').forEach(el=>{const page=el.dataset.nav||el.dataset.go,hidden=!sectionAllowed(page);if(el.hidden!==hidden)el.hidden=hidden;});for(const [id,page] of [['our-memories','memories'],['haunted-play','games']]){const el=document.getElementById(id),hidden=!sectionAllowed(page);if(el&&el.hidden!==hidden)el.hidden=hidden;}}
 const sectionsShell=shell;
 shell=function(){
   sectionsShell();
@@ -24,7 +24,10 @@ const sectionsProfile=profilePage;profilePage=async function(v){await sectionsPr
 const sectionsNavigate=navigate;let sectionNavigation=0;
 navigate=async function(page){if(!state.profile)return;const request=++sectionNavigation,user=state.profile.id;try{await loadSections();}catch{if(state.profile?.handle!=='jesus'&&!['home','profile'].includes(page)){toast(say('No se pudo abrir. Comprueba la conexión.','Could not open. Check your connection.'));page='home';}}if(request!==sectionNavigation||state.profile?.id!==user)return;if(!sectionAllowed(page))page='home';await sectionsNavigate(page);if(request===sectionNavigation)paintSectionVisibility();};
 // New controls inserted by the existing page modules also inherit the visibility rule.
-new MutationObserver(()=>paintSectionVisibility()).observe(document.body,{childList:true,subtree:true});
+const sectionControlSelector='[data-nav],[data-go],#our-memories,#haunted-play,#primary-nav';
+let sectionPaintFrame=0;
+function scheduleSectionPaint(){if(sectionPaintFrame)return;sectionPaintFrame=requestAnimationFrame(()=>{sectionPaintFrame=0;paintSectionVisibility();});}
+new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches(sectionControlSelector)||n.querySelector(sectionControlSelector)))))scheduleSectionPaint();}).observe(document.body,{childList:true,subtree:true});
 setInterval(async()=>{if(!state.profile||state.demo||document.hidden||state.profile.handle==='jesus')return;const user=state.profile.id;try{await loadSections();if(state.profile?.id!==user)return;paintSectionVisibility();if(!sectionAllowed(state.page)){if($('#modal').open&&!modalBusy)$('#modal').close();if(typeof stopJJPlayer==='function')stopJJPlayer();await navigate('home');}}catch{/* Keep the last confirmed menu during brief disconnections. */}},4000);
 const sectionsLogout=logout;logout=async function(){JJSections.request++;JJSections.user=null;JJSections.values=null;return sectionsLogout();};
 
