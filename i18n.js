@@ -217,7 +217,7 @@
     attributeOriginals.set(element,cache);
     if(element.hasAttribute('data-date')){
       const date = new Date(element.dataset.date);
-      if(!Number.isNaN(date.valueOf()))element.textContent=element.dataset.dateStyle==='full'?date.toLocaleString(locale()):date.toLocaleDateString(locale(),{day:'numeric',month:'short'});
+      if(!Number.isNaN(date.valueOf())){const label=element.dataset.dateStyle==='full'?date.toLocaleString(locale()):date.toLocaleDateString(locale(),{day:'numeric',month:'short'});if(element.textContent!==label)element.textContent=label;}
     }
   }
   function walk(root) {
