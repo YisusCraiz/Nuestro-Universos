@@ -109,7 +109,7 @@
    if(!hero.isConnected)return;
    for(const c of hero.querySelectorAll('canvas[data-ca-sprite]')){
     const ctx=c.getContext('2d');if(!ctx)continue;ctx.clearRect(0,0,c.width,c.height);
-    if(typeof bbCharacter==='function')bbCharacter(ctx,125,181,181,c.dataset.caSprite,'arcade-neon');
+    if(window.JJCharacterScenes)window.JJCharacterScenes.canvas(c,c.dataset.caSprite,'academy');else if(typeof bbCharacter==='function')bbCharacter(ctx,125,181,181,c.dataset.caSprite,'arcade-neon');
    }
   }
   draw();window.addEventListener('bb-art-ready',draw);JJ.cleanups.push(()=>window.removeEventListener('bb-art-ready',draw));
