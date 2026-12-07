@@ -56,7 +56,7 @@ function create(root,outcome){
  let ctx=null,master=null,nodes=new Set(),enabled=false,playing=false,volume=.35,elapsed=0,index=0,phase=0,disposed=false,generation=0,err=false;
  const controls=document.createElement('div');controls.innerHTML=`<div class="jca-audio"><button type="button" class="jce-btn" data-jca-sound aria-pressed="false"></button><label><span>${L('Volumen','Volume')}</span><input data-jca-volume type="range" min="0" max="100" value="35" aria-label="${esc(say('Volumen ceremonial','Ceremony volume'))}"></label></div><p class="jca-status" data-jca-status role="status"></p><div class="jca-yuki" data-jca-yuki hidden><span class="jca-avatar" aria-hidden="true"></span><div><strong>Yuki · ${L('Maestra de ceremonias','Master of ceremonies')}</strong><p data-jca-dialogue></p></div></div>`;
  const copy=root.querySelector('.jci-copy');copy.append(controls);const q=s=>controls.querySelector(s);
- function current(){return !disposed&&root.isConnected&&state.profile?.id===owner&&!state.demo&&state.page==='home'&&!document.hidden&&root.closest('details')?.open!==false;}
+ function current(){return !disposed&&root.isConnected&&state.profile?.id===owner&&!state.demo&&state.page==='home'&&!document.hidden&&!root.closest('details:not([open])');}
  let languageKey='';
  function language(){
   const allowed=commentaryAllowed(),key=JSON.stringify([enabled,err,phase,allowed,UniverseI18n.language]);if(key===languageKey)return;languageKey=key;
