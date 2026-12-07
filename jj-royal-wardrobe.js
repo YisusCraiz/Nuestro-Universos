@@ -12,7 +12,7 @@ const sets=[
 const map=new Map(sets.map(s=>[s[0],s]));
 for(const s of sets)if(!BBSkins.some(x=>x[0]===s[0]))BBSkins.push([s[0],s[1],s[2],0,s[4]]);
 const prior=bbCharacter;
-function render(ctx,x,y,size,handle,skin,time=0,pose='idle'){
+function render(ctx,x,y,size,handle,skin,time=0,pose='idle',options={}){
  const s=map.get(skin);if(!s)return prior(ctx,x,y,size,handle,skin,time);
  const girl=handle==='julisa',tier=sets.indexOf(s),metal=s[4],cloth=girl?s[6]:s[5],trim=s[7],hair=girl?'#694232':'#382a2b',ink='#252035',skinTone='#f4c6a7';
  ctx.save();ctx.translate(x,y+Math.sin(time/190)*size*.017);ctx.scale(size/100,size/100);ctx.lineCap='round';ctx.lineJoin='round';
@@ -65,6 +65,7 @@ function render(ctx,x,y,size,handle,skin,time=0,pose='idle'){
  if(pose==='victory'){line('M-15-23q5-5 10 0M5-23q5-5 10 0','#583932',1.4);}else if(pose==='defeat'){line('M-15-22q5 3 10 0M5-22q5 3 10 0','#583932',1.4);}else{oval(-10,-23,2.5,3.5,'#53372f');oval(10,-23,2.5,3.5,'#53372f');oval(-9,-24.5,.8,.9,'#fff');oval(11,-24.5,.8,.9,'#fff');}
  line(pose==='defeat'?'M-3-12q3-4 6 0':'M-3-14q3 4 6 0','#a65b59',1.15);
  // Six unique crowns: tiara, crescent, roses, imperial rays, twin stars and infinity.
+ if(options.crown!==false){
  const cy=tier===3?-59:-53;
  if(tier===1){path(`M-14 ${cy+9}Q-18 ${cy-3}-9 ${cy-9}Q-15 ${cy+3} 1 ${cy+3}Q10 ${cy+2} 14 ${cy-7}L16 ${cy+9}Z`,gold(-15,cy,15,cy+9),ink,.8);gem(0,cy+2,3,'#7f9df2');}
  else if(tier===2){path(`M-15 ${cy+8}L-18 ${cy-4} -7 ${cy+1} 0 ${cy-9} 7 ${cy+1} 18 ${cy-4} 15 ${cy+8}Z`,metal,ink,.8);for(const a of [-10,0,10])rose(a,cy+3,3);}
@@ -72,6 +73,7 @@ function render(ctx,x,y,size,handle,skin,time=0,pose='idle'){
  else if(tier===4){path(`M-15 ${cy+8}L-18 ${cy-2} -7 ${cy+2} 0 ${cy-7} 7 ${cy+2} 18 ${cy-2} 15 ${cy+8}Z`,metal,ink,.8);star(-7,cy,4);star(7,cy,4);}
  else if(tier===5){path(`M-18 ${cy+8}L-20 ${cy-3} -10 ${cy+2} 0 ${cy-10} 10 ${cy+2} 20 ${cy-3} 18 ${cy+8}Z`,metal,ink,.8);line(`M0 ${cy+3}c-12-12-15 10-5 5c8-4 11-12 16-5c4 8-8 10-11 0`,'#fff1fc',1.5);}
  else{path(`M-14 ${cy+8}L-17 ${cy-4} -6 ${cy+1} 0 ${cy-8} 6 ${cy+1} 17 ${cy-4} 14 ${cy+8}Z`,gold(-14,cy,14,cy+8),ink,.85);gem(0,cy+2,3.5,girl?'#a2c1ff':'#eab879');}
+ }
  ctx.restore();
 }
 bbCharacter=function(ctx,x,y,size,handle,skin='casual',time=0){return render(ctx,x,y,size,handle,skin,time,'idle');};
