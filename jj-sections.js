@@ -36,6 +36,7 @@ contentPage=async function(kind, version) {
   if(kind!==cards3DPage) return cards3DPreviousContent(kind, version);
   const root=document.getElementById('main');
   const user=state.profile.id;
+  const isAuthor=state.profile.handle==='jesus';
   const current=()=>state.version===version&&state.profile?.id===user;
   root.innerHTML='<div class="page-heading"><h1>Cartas3DJJ</h1><p>'+say('Tus cartas creadas por Yuki','Your cards from Yuki')+'</p></div><div id="cards-3d-gallery"></div>';
   const gallery=root.querySelector('#cards-3d-gallery');
@@ -43,7 +44,7 @@ contentPage=async function(kind, version) {
   if(state.profile.handle==='jesus') {
     const panel=document.createElement('details');
     panel.className='game-panel';
-    panel.innerHTML='<summary>'+say('Subir carta 3D','Upload 3D card')+'</summary><form class="stack" id="cards-3d-upload"><label>'+say('Destinatario','Recipient')+'<select name="recipient"><option value="jesus">'+say('Para mí','For me')+'</option><option value="julisa">'+say('Para Julie','For Julie')+'</option></select></label><p class="hint">'+say('Solo la cuenta seleccionada podrá ver la carta y su QR.','Only the selected account can see the card and its QR code.')+'</p><label>'+say('Título','Title')+'<input name="title" value="A Little Something" maxlength="120" required></label><label>'+say('Ilustración del frente','Front artwork')+'<input name="front" type="file" accept="image/png,image/jpeg,image/webp" required></label><label>'+say('QR original del reverso','Original QR for the back')+'<input name="qr" type="file" accept="image/png,image/jpeg,image/webp" required></label><button type="submit" class="btn">'+say('Guardar carta','Save card')+'</button><p role="status"></p></form>';
+    panel.innerHTML='<summary>'+say('Subir carta 3D','Upload 3D card')+'</summary><form class="stack" id="cards-3d-upload"><label>'+say('Destinatario','Recipient')+'<select name="recipient"><option value="jesus">'+say('Para mí','For me')+'</option><option value="julisa">'+say('Para Julie','For Julie')+'</option></select></label><p class="hint">'+say('Julie verá sus cartas y tú podrás revisar las que le prepares. El canje pertenece al destinatario.','Julie sees her cards and you can preview the ones you prepare for her. Only the recipient can redeem.')+'</p><label>'+say('Título','Title')+'<input name="title" value="A Little Something" maxlength="120" required></label><label>'+say('Ilustración del frente','Front artwork')+'<input name="front" type="file" accept="image/png,image/jpeg,image/webp" required></label><label>'+say('QR original del reverso','Original QR for the back')+'<input name="qr" type="file" accept="image/png,image/jpeg,image/webp" required></label><button type="submit" class="btn">'+say('Guardar carta','Save card')+'</button><p role="status"></p></form>';
     gallery.before(panel);
     const form=panel.querySelector('form');
     const submit=form.querySelector('button');
@@ -93,15 +94,15 @@ contentPage=async function(kind, version) {
         submit.disabled=false;
       }
       if(!current()) return;
-      if(forJulie) {
-        form.reset();
-        status.textContent=say('Carta guardada. Julie la verá al entrar con su cuenta.','Card saved. Julie will see it when she signs in.');
-      } else {
-        await navigate(cards3DPage);
-      }
+      await navigate(cards3DPage);
+      if(forJulie) toast(say('Carta guardada para Julie. También aparece en tu galería como vista de autor.','Card saved for Julie and visible in your author gallery.'));
     };
   }
-  const {data,error}=await db.from('jj_cards_3d').select('id,title,front_path,qr_path,front_inline,qr_inline,gift_url').eq('recipient_id',user).order('created_at',{ascending:false});
+  // The database RLS permits the author to preview cards prepared for Julie.
+  // Recipients still have access only to their own cards.
+  let cardQuery=db.from('jj_cards_3d').select('id,recipient_id,title,front_path,qr_path,front_inline,qr_inline,gift_url');
+  if(!isAuthor) cardQuery=cardQuery.eq('recipient_id',user);
+  const {data,error}=await cardQuery.order('created_at',{ascending:false});
   if(!current()) return;
   if(error) throw error;
   if(!data.length) {
@@ -121,6 +122,7 @@ contentPage=async function(kind, version) {
     });
   }
   await Promise.all(data.map(async card=>{
+    const authorPreview=isAuthor&&card.recipient_id!==user;
     const entry=document.createElement('article');
     entry.className='cards-3d-entry';
     const title=document.createElement('h2');
@@ -128,7 +130,9 @@ contentPage=async function(kind, version) {
     const hint=document.createElement('p');
     hint.textContent=say('Cargando carta…','Loading card…');
     hint.setAttribute('role','status');
-    entry.append(title,hint);
+    entry.append(title);
+    if(isAuthor){const label=document.createElement('p');label.className='hint';label.textContent=authorPreview?say('Para Julie · Vista de autor','For Julie · Author preview'):say('Para ti','For you');entry.append(label);}
+    entry.append(hint);
     gallery.append(entry);
     try {
       const [frontSrc,qrSrc]=await Promise.all([card.front_inline || imageData(card.front_path),card.qr_inline || imageData(card.qr_path)]);
@@ -143,10 +147,11 @@ contentPage=async function(kind, version) {
       front.querySelector('img').alt=card.title;
       back.querySelector('img').src=qrSrc;
       back.querySelector('img').alt=say('QR del regalo','Gift QR code');
+      if(authorPreview)back.querySelector('small').textContent=say('Vista de autor · Solo Julie puede reclamar','Author preview · Only Julie can redeem');
       // Direct access uses the original private gift URL from the recipient's card.
       // Never put gift codes into public static assets or redeem automatically.
       let openGift=null;
-      if(typeof card.gift_url==='string' && /^https:\/\/yisuscraiz\.github\.io\/Nuestro-Universos\/regalos-jxj\.html#gift=[A-F0-9]{32}&lang=en$/.test(card.gift_url)) {
+      if(!authorPreview && typeof card.gift_url==='string' && /^https:\/\/yisuscraiz\.github\.io\/Nuestro-Universos\/regalos-jxj\.html#gift=[A-F0-9]{32}&lang=en$/.test(card.gift_url)) {
         openGift=document.createElement('a');
         openGift.className='btn';
         openGift.textContent=say('Abrir regalo','Open gift');
@@ -162,7 +167,7 @@ contentPage=async function(kind, version) {
         front.setAttribute('aria-hidden',String(flipped));
         back.setAttribute('aria-hidden',String(!flipped));
         if(openGift){openGift.hidden=!flipped;openGift.style.display=flipped?'inline-flex':'none';}
-        hint.textContent=flipped?(openGift?say('Escanea el QR o abre el regalo en este dispositivo.','Scan the QR or open the gift on this device.'):say('Escanea el QR desde otro dispositivo.','Scan the QR from another device.')):say('Toca la carta para voltearla.','Tap the card to flip it.');
+        hint.textContent=flipped?(authorPreview?say('Vista de autor. El canje queda reservado para Julie.','Author preview. Redemption is reserved for Julie.'):openGift?say('Escanea el QR o abre el regalo en este dispositivo.','Scan the QR or open the gift on this device.'):say('Escanea el QR desde otro dispositivo.','Scan the QR from another device.')):say('Toca la carta para voltearla.','Tap the card to flip it.');
       };
       entry.insertBefore(flip,hint);
       hint.textContent=say('Toca la carta para voltearla.','Tap the card to flip it.');
