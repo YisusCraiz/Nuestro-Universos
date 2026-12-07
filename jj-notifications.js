@@ -9,7 +9,7 @@ noticeDock.innerHTML=`<button type="button" id="jj-notification-button" class="e
   <button type="button" class="edge-close" id="jj-push-toggle" aria-controls="jj-push-settings" aria-expanded="false">⚙</button>
   <button type="button" class="edge-close" id="jj-notice-close">✕</button>
  </div></header>
- <div id="jj-inbox" tabindex="0"></div>
+ <div id="jj-inbox" tabindex="0" translate="no"></div>
  <section id="jj-push-settings" tabindex="0" hidden></section>
 </section>`;
 document.body.append(noticeDock);
@@ -21,21 +21,24 @@ const fitInbox=fitEdgePanel(noticePanel);
 const pushToggle=noticeDock.querySelector('#jj-push-toggle');
 const pushSettings=noticeDock.querySelector('#jj-push-settings');
 function showNoticeSettings(show){
- noticeDock.querySelector('#jj-inbox').hidden=show;
- pushSettings.hidden=!show;
+ const inbox=noticeDock.querySelector('#jj-inbox');if(inbox.hidden!==show)inbox.hidden=show;
+ if(pushSettings.hidden!==!show)pushSettings.hidden=!show;
  pushToggle.setAttribute('aria-expanded',String(show));
  const label=show?say('Volver al historial','Back to notification history'):say('Avisos en este teléfono','Notifications on this device');
- pushToggle.textContent=show?'←':'⚙';
+ const icon=show?'←':'⚙';if(pushToggle.textContent!==icon)pushToggle.textContent=icon;
  pushToggle.title=label;
  pushToggle.setAttribute('aria-label',label);
 }
+let inboxLimit=12;
 function toggleInbox(open){
  if(noticePanel.hidden===!open)return;
  if(!open)showNoticeSettings(false);
  noticePanel.hidden=!open;
+ if(open)document.documentElement.setAttribute('data-jj-notices-open','true');else document.documentElement.removeAttribute('data-jj-notices-open');
+ if(!open)inboxLimit=12;
  fitInbox();
  noticeButton.setAttribute('aria-expanded',String(open));
- if(open){renderInbox();if(!JJActivity.data||Date.now()-JJActivity.lastPing>5000)activityTick();}
+ if(open){renderInbox();requestAnimationFrame(()=>{if(!noticePanel.hidden&&(!JJActivity.data||Date.now()-JJActivity.lastPing>5000))activityTick();});}
 }
 function rivalryDetails(n){
  const m=String(n.reference||'').match(/^([a-z]+):(\d{4}-\d{2}-\d{2}):(\d+):(\d+)$/);
@@ -102,7 +105,7 @@ function renderInbox(){
   : !d
    ? `<p>${JJActivity.error?bi('No se pudieron cargar los avisos.','Could not load notifications.'):bi('Cargando avisos…','Loading notifications…')}</p>${JJActivity.error?jjButton('retry-notices','Reintentar','Retry'):''}`
    : `<div class="presence-list">${d.people.map(p=>`<span><i class="presence-dot ${p.online?'online':''}" aria-hidden="true"></i>${esc(p.name)} · ${p.online?bi('En línea','Online'):bi('Sin conexión','Offline')}</span>`).join('')}</div>
-    <div class="notice-list">${d.notices.length?d.notices.map(n=>{
+    <div class="notice-list">${d.notices.length?d.notices.slice(0,inboxLimit).map(n=>{
      const route=noticeRoute(n),rival=n.kind==='rivalry'?rivalryDetails(n):null;
      return `<article class="notice ${n.read_at?'':'unread'}">
       <strong><span class="christmas-notice-icon" aria-hidden="true">${n.kind==='online'?'↪':n.kind==='offline'?'↩':n.kind==='crown'?'♛':n.kind==='rivalry'?'⚔':'♡'}</span>${noticeText(n)}</strong>
@@ -112,6 +115,7 @@ function renderInbox(){
       ${n.kind==='crown'?`<small>${bi('Período iniciado el','Period starting')} ${jjDate(n.reference)}</small>`:''}
      </article>`;
     }).join(''):`<p>${bi('Todavía no hay notificaciones.','No notifications yet.')}</p>`}</div>
+    ${d.notices.length>inboxLimit?jjButton('more-notices','Ver más avisos','Show more notices','btn secondary'):''}
     ${d.unread&&d.notices.length?jjButton('read-notices','Marcar como leídas','Mark as read','btn secondary'):''}`;
  if(markup===inboxMarkup)return;
  const scroll=box.scrollTop;
@@ -119,6 +123,7 @@ function renderInbox(){
  box.innerHTML=markup;
  box.scrollTop=scroll;
  box.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=async()=>{const route=b.dataset.noticeRoute,game=b.dataset.noticeGame,owner=state.profile?.id;if(b.disabled||!sectionAllowed(route))return;b.disabled=true;toggleInbox(false);try{if(b.dataset.noticeChallenge&&window.JJChallenges){await window.JJChallenges.focus();return;}await navigate(route);if(game&&state.profile?.id===owner&&state.page===route){const main=document.getElementById('main');main?.querySelector('[data-ca-filter="all"]')?.click();const card=main?.querySelector('[data-ca-game="'+game+'"], [data-universe-route="'+game+'"]');card?.scrollIntoView({block:'center'});}}catch(e){console.warn('Notification navigation',e);toast(say('No se pudo abrir el aviso. Inténtalo de nuevo.','Could not open the notice. Try again.'));}finally{b.disabled=false;}});
+ if($('#more-notices'))$('#more-notices').onclick=()=>{inboxLimit+=12;renderInbox();};
  if($('#retry-notices'))$('#retry-notices').onclick=()=>activityTick();
  if($('#read-notices'))$('#read-notices').onclick=()=>activityTick(Math.max(...d.notices.map(n=>Number(n.id)).filter(Number.isSafeInteger)));
 }
