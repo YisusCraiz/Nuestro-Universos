@@ -1,0 +1,61 @@
+(()=>{
+'use strict';
+function mount(panel,game){
+ const t=(es,en)=>bi(es,en);
+ const host=document.createElement('details');
+ host.className='jx-local';
+ const title={cooking:t('Café al atardecer','Sunset café'),kart:t('Gran Premio del Atardecer','Sunset Grand Prix'),dungeon:t('La cámara de las dos coronas','Chamber of the two crowns'),elemental:t('Eclipse de dos','Eclipse duel')}[game];
+ host.innerHTML='<summary>'+title+' · '+t('En este dispositivo','On this device')+'</summary><div class="jx-stage"><div class="jx-cast"></div><h3></h3><p aria-live="polite"></p><div class="jx-actions"></div></div>';
+ panel.append(host);
+ const cast=host.querySelector('.jx-cast'),heading=host.querySelector('h3'),message=host.querySelector('p'),actions=host.querySelector('.jx-actions');
+ const names=['Yisus','Julie'];
+ for(const [i,id] of ['jesus','julisa'].entries()){
+  const c=document.createElement('canvas');c.width=130;c.height=124;c.setAttribute('aria-label',names[i]);cast.append(c);
+  const role={cooking:'chef',kart:'racer',dungeon:i?'mage':'knight',elemental:i?'water':'fire'}[game];
+  window.JJCharacterScenes?.canvas(c,id,role);
+ }
+ function screen(label,detail,choices){heading.textContent=label;message.textContent=detail;actions.replaceChildren();for(const [name,fn] of choices){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;actions.append(b);}}
+ const again=()=>[t('Revancha','Rematch'),start];
+ function start(){modes[game]();}
+function cooking(){
+ const dishes=[[t('Pizza personalizada','Custom pizza'),'🍅','🧀','🔥'],[t('Helado de vainilla','Vanilla sundae'),'🍦','🍒','🍨'],[t('Chocoflan','Chocolate flan'),'🍫','🥚','🔥'],[t('Café con leche','Milk coffee'),'☕','🥛','♨']];
+ let order=0,step=0,player=0,errors=0,duo=false,score=[],note='';
+ function play(){const dish=dishes[order],chef=duo?(step+order)%2:player;
+ const options=[...new Set([dish[step+1],dishes[(order+1)%4][step+1],dishes[(order+2)%4][step+1]])].sort();
+ screen(names[chef]+' · '+dish[0],note+' '+t('Pedido','Order')+' '+(order+1)+'/4 · '+dish.slice(1).map((item,i)=>i<step?'✓':item).join(' → '),options.map(item=>[item,()=>{if(item!==dish[step+1]){errors++;note=t('Revisa el siguiente símbolo.','Check the next symbol.');return play();}note='';if(++step===3){step=0;order++;}if(order<4)return play();score.push(Math.max(0,120-errors*5));if(!duo&&!player){player=1;step=order=errors=0;return screen(names[1],t('Tu turno con los mismos pedidos.','Your turn with the same orders.'),[[t('Abrir cocina','Open kitchen'),play]]);}screen(duo?t('Servicio terminado','Service complete'):score[0]===score[1]?t('Empate','Tie'):names[Number(score[1]>score[0])]+ ' 🏆',duo?score[0]+'/120':names.map((n,i)=>n+' '+score[i]).join(' · '),[again()]);} ]));}
+ screen(title,t('Sigue los ingredientes de izquierda a derecha. Cada error cuesta cinco puntos.','Follow ingredients from left to right. Each mistake costs five points.'),[['VS',play],[t('Dúo','Duo'),()=>{duo=true;play();}]]);
+}
+function kart(){
+ const tracks=[t('Paseo del Café','Café promenade'),t('Azoteas del Reino','Kingdom rooftops')];
+ function race(track){let p=0,lap=0,angle=0,target=0,points=[[],[]],last='';
+ const bends=track?[2,-2,1,-2]:[1,-1,2,-1];
+ function drive(){target=bends[lap];screen(names[p]+' · '+tracks[track]+' · '+(lap+1)+'/4',last+' '+t('Curva','Bend')+' '+(target<0?'←':'→').repeat(Math.abs(target))+' · '+t('Dirección','Steering')+' '+angle,[['←',()=>{angle=Math.max(-2,angle-1);drive();}],['→',()=>{angle=Math.min(2,angle+1);drive();}],[t('Tomar curva','Take corner'),()=>finish(false)],[t('Derrapar','Drift'),()=>finish(true)]]);}
+ function finish(drift){let cost=3+Math.abs(target-angle)*0.6+(drift?(Math.abs(target)===2&&angle===target?-.7:.5):0);points[p].push(cost);last=cost.toFixed(1)+' s ·';angle=0;if(++lap<4)return drive();if(!p){p=1;lap=0;last='';return screen(names[p],tracks[track],[[t('Salir','Race'),drive]]);}const totals=points.map(arr=>arr.reduce((a,b)=>a+b,0)),delta=Math.abs(totals[1]-totals[0]);screen(delta<.01?t('Foto final · empate','Photo finish · tie'):names[Number(totals[1]<totals[0])]+' 🏁',names.map((n,i)=>n+' '+totals[i].toFixed(1)+' s').join(' · ')+' | Δ '+delta.toFixed(1)+' s',[again()]);}
+ drive();}
+ screen(title,t('Alinea el volante con las flechas. Derrapar ahorra tiempo en las curvas dobles.','Match the steering to the arrows. Drifting saves time on double bends.'),tracks.map((n,i)=>[n,()=>race(i)]));
+}
+function dungeon(){let p=0,room=0,points=0,hits=0,route=[],logs=[],pattern=Array.from({length:3},()=>Math.floor(Math.random()*3));const tiles=['◆','●','▲'];
+ function explore(){screen(names[p]+' · '+t('Sala','Room')+' '+(room+1),t('El farol revela una baldosa agrietada','The lantern reveals a cracked tile')+' '+tiles[pattern[room]],[[t('Pasillo corto (+1)','Short passage (+1)'),()=>advance(1,'→')],[t('Abrir la cámara del tesoro','Open the treasure chamber'),()=>choose(false)]]);}
+ function choose(boss){const danger=pattern[boss?2:room];screen(boss?t('El guardián levanta el brazo','The guardian raises its arm'):t('Cruza hacia el cofre','Cross to the chest'),t('Se agrieta','Cracking')+' '+tiles[danger],tiles.map((tile,i)=>[tile,()=>{if(i===danger)hits++;if(boss)return end(i!==danger);advance(i===danger?0:3,tile);} ]));}
+ function advance(value,tile){points+=value;route.push(tile);if(++room<3)explore();else choose(true);}
+ function end(dodge){logs.push({score:Math.max(0,points+(dodge?3:0)-hits),route:route.join(' '),hits});if(!p){p=1;room=hits=points=0;route=[];return screen(names[p],t('El mismo mapa te espera.','The same map awaits.'),[[t('Entrar','Enter'),explore]]);}screen(logs[0].score===logs[1].score?t('Empate','Tie'):names[Number(logs[1].score>logs[0].score)]+' ♛',logs.map((a,i)=>names[i]+' '+a.route+' · '+a.score+' pts · '+t('golpes','hits')+' '+a.hits).join(' | '),[again()]);}
+ explore();}
+
+function elemental(){let wins=[0,0],hp=[3,3],energy=[0,0],pending=[0,0],moves=[],report='',round=1;
+ const labels=[t('Ataque','Strike'),t('Escudo de agua','Water shield'),t('Cargar','Charge'),t('Marca de fuego','Fire mark'),t('Ráfaga de viento','Wind gust')];
+ function turn(){let i=moves.length;screen(names[i]+' · '+t('Ronda','Round')+' '+round,report+' '+names.map((n,j)=>n+' ♥'+hp[j]+' ⚡'+energy[j]+(pending[j]?' 🔥':'')).join(' | '),labels.flatMap((name,k)=>k>2&&!energy[i]?[]:[[name,()=>{moves.push(k);if(!i)return screen(names[1],t('Pásale el dispositivo para elegir en secreto.','Pass the device to choose in secret.'),[[t('Elegir','Choose'),turn]]);resolve();}]]));}
+ function resolve(){let damage=[0,0],next=[0,0];for(let i=0;i<2;i++){let j=1-i,k=moves[i];if(k===2)energy[i]=Math.min(3,energy[i]+1);if(k>2)energy[i]--;if(k===3)next[j]=2;if(k===0||k===4)damage[j]+=k===4?2:1;}for(let i=0;i<2;i++)hp[i]=Math.max(0,hp[i]-(moves[i]===1?0:damage[i]+pending[i]));pending=next;report=names.map((n,i)=>n+' · '+labels[moves[i]]).join(' / ');moves=[];if(hp.every(Boolean))return turn();if(hp[0]!==hp[1])wins[Number(hp[1]>hp[0])]++;if(wins.includes(2))return screen(names[wins.indexOf(2)]+' 🏆',report+' · '+wins.join(' – '),[again()]);round++;hp=[3,3];energy=[0,0];pending=[0,0];screen(t('Fin de ronda','Round over'),report+' · '+wins.join(' – '),[[t('Siguiente ronda','Next round'),turn]]);}
+ screen(title,t('Gana dos rondas. El escudo bloquea el daño de ese turno. Carga para lanzar viento inmediato o fuego que explota al turno siguiente.','Win two rounds. Shield blocks damage this turn. Charge for instant wind or fire that bursts next turn.'),[[t('Comenzar','Start'),turn]]);}
+const modes={cooking,kart,dungeon,elemental};host.addEventListener('toggle',()=>{if(host.open&&!actions.childElementCount)start();});}
+window.JXLocalAdventures={mount};
+const style=document.createElement('style');style.textContent=`
+.jx-local{margin:14px 0;border:1px solid #d2ae78;border-radius:16px;overflow:hidden;color:#fff2dd;background:#262239}
+.jx-local summary{cursor:pointer;padding:14px 18px;font-weight:750}
+.jx-stage{padding:16px;text-align:center;background:radial-gradient(ellipse at top,#715574,transparent 70%)}
+#jj-cooking .jx-stage{background:linear-gradient(145deg,#9a6041,#412d38 70%)}
+#jj-kart .jx-stage{background:linear-gradient(155deg,#754253,#263854 65%)}
+#jj-dungeon .jx-stage{background:radial-gradient(ellipse at top,#685341,#252539 70%)}
+.jx-cast{display:flex;justify-content:center;gap:12px}.jx-cast canvas{width:min(29vw,115px);height:auto}
+.jx-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.jx-actions button{min-height:46px;padding:8px 15px;background:#44364c;color:#fff4de;border:1px solid #cfaa81;border-radius:10px}.jx-actions button:focus-visible{outline:3px solid white}
+`;document.head.append(style);
+})();
