@@ -21,7 +21,7 @@ function sceneKey(d){const a=d.players.jesus.crowns,b=d.players.julisa.crowns;re
 function sceneTitle(d){return !d.players.jesus.crowns&&!d.players.julisa.crowns?['Nuestra historia comienza','Our story begins']:themes[sceneKey(d)].label;}
 function corner(){return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M3 97V3H97M8 65V8H65M8 22Q28 22 28 8M8 43Q22 24 43 8" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8 2 14 8 8 14 2 8Z" fill="currentColor"/><path d="M25 8 31 5 37 8 31 11Z M8 25 11 31 8 37 5 31Z" fill="currentColor"/></svg>';}
 function play(ctx){const f=ctx.f;if(!f.isConnected||!motion()||document.hidden||ctx.img.complete&&!ctx.img.naturalWidth)return;clearTimeout(ctx.timer);f.classList.remove('hsc-playing');void f.offsetWidth;f.classList.add('hsc-playing');ctx.timer=setTimeout(()=>f.classList.remove('hsc-playing'),4200);}
-function refreshMotion(ctx){const on=motion();ctx.f.classList.toggle('hsc-still',!on);ctx.f.classList.toggle('hsc-paused',document.hidden);ctx.replay.disabled=!on;ctx.toggle.disabled=pref();ctx.toggle.setAttribute('aria-pressed',String(on));ctx.toggle.innerHTML=L(on?'Efectos activados':'Efectos desactivados',on?'Effects on':'Effects off');if(!on){clearTimeout(ctx.timer);ctx.f.classList.remove('hsc-playing');}}
+function refreshMotion(ctx){const on=motion();ctx.f.classList.toggle('hsc-still',!on);ctx.f.classList.toggle('hsc-paused',document.hidden);ctx.replay.disabled=!on||(ctx.img.complete&&!ctx.img.naturalWidth);ctx.toggle.disabled=pref();ctx.toggle.setAttribute('aria-pressed',String(on));ctx.toggle.innerHTML=L(on?'Efectos activados':'Efectos desactivados',on?'Effects on':'Effects off');if(!on){clearTimeout(ctx.timer);ctx.f.classList.remove('hsc-playing');}}
 function decorate(f,{preview=false,data=null,animate=true}={}){
  if(!f||!H.includes(f.dataset.crownEnding))return;const existing=contexts.get(f);if(existing){updateMarks(existing,data);refreshMotion(existing);return;}
  const k=f.dataset.crownEnding,t=themes[k],img=f.querySelector('img'),cap=f.querySelector('figcaption');if(!img||!cap)return;
@@ -33,7 +33,7 @@ function decorate(f,{preview=false,data=null,animate=true}={}){
  cap.insertAdjacentHTML('beforeend','<p class="hsc-quote">'+L(...t.quote)+'</p><div class="hsc-marks" data-hsc-marks></div><p class="hsc-meta" data-hsc-meta></p><div class="hsc-actions"><button type="button" class="hsc-button" data-hsc-replay>'+L('Repetir efectos','Replay effects')+'</button><button type="button" class="hsc-button" data-hsc-toggle aria-pressed="true"></button></div>');
  const ctx={f,img,cap,k,preview,replay:cap.querySelector('[data-hsc-replay]'),toggle:cap.querySelector('[data-hsc-toggle]'),timer:0};contexts.set(f,ctx);
  ctx.replay.onclick=()=>play(ctx);ctx.toggle.onclick=()=>{if(pref())return;const on=!motion();setMotion(on);document.querySelectorAll('.hsc-scene').forEach(el=>{const c=contexts.get(el);if(c){refreshMotion(c);if(on)play(c);}});};
- const error=()=>{art.querySelector('.hsc-error').hidden=false;ctx.replay.disabled=true;};img.addEventListener('error',error,{once:true});
+ const error=()=>{art.querySelector('.hsc-error').hidden=false;ctx.replay.disabled=true;f.classList.remove('hsc-playing');};img.addEventListener('error',error,{once:true});
  if(img.complete&&!img.naturalWidth)error();
  updateMarks(ctx,data);refreshMotion(ctx);
  if(animate){if(img.complete&&img.naturalWidth)play(ctx);else img.addEventListener('load',()=>{art.querySelector('.hsc-error').hidden=true;refreshMotion(ctx);play(ctx);},{once:true});}
