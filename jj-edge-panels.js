@@ -5,25 +5,27 @@ function fitEdgePanel(panel){
  const viewport=window.visualViewport;
  let position=null,drag=null,frame=0;
 
+ const setStyle=(key,value)=>{if(panel.style.getPropertyValue(key)!==value)panel.style.setProperty(key,value);};
+ const px=(v)=>Number.parseFloat(v)||0;
  function layout(){
   if(panel.hidden){position=null;return;}
   const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0;
   const width=viewport?.width||window.innerWidth,height=viewport?.height||window.innerHeight;
-  panel.style.setProperty('--edge-view-width',width+'px');
-  panel.style.setProperty('--edge-view-height',height+'px');
-  panel.style.setProperty('--edge-view-right',Math.max(0,window.innerWidth-x-width)+'px');
-  panel.style.setProperty('--edge-view-bottom',Math.max(0,window.innerHeight-y-height)+'px');
+  setStyle('--edge-view-width',width+'px');
+  setStyle('--edge-view-height',height+'px');
+  setStyle('--edge-view-right',Math.max(0,window.innerWidth-x-width)+'px');
+  setStyle('--edge-view-bottom',Math.max(0,window.innerHeight-y-height)+'px');
   panel.classList.toggle('edge-compact',height<420);
   if(position){
    const bounds=getComputedStyle(panel);
-   const left=x+parseFloat(bounds.getPropertyValue('--edge-safe-left'));
-   const top=y+parseFloat(bounds.getPropertyValue('--edge-safe-top'));
-   const right=x+width-parseFloat(bounds.getPropertyValue('--edge-safe-right'));
-   const bottom=y+height-parseFloat(bounds.getPropertyValue('--edge-safe-bottom'));
-   panel.style.left=Math.max(left,Math.min(position.x,right-panel.offsetWidth))+'px';
-   panel.style.top=Math.max(top,Math.min(position.y,bottom-panel.offsetHeight))+'px';
-   panel.style.right='auto';
-   panel.style.bottom='auto';
+   const left=x+px(bounds.getPropertyValue('--edge-safe-left'));
+   const top=y+px(bounds.getPropertyValue('--edge-safe-top'));
+   const right=x+width-px(bounds.getPropertyValue('--edge-safe-right'));
+   const bottom=y+height-px(bounds.getPropertyValue('--edge-safe-bottom'));
+   setStyle('left',Math.max(left,Math.min(position.x,right-panel.offsetWidth))+'px');
+   setStyle('top',Math.max(top,Math.min(position.y,bottom-panel.offsetHeight))+'px');
+   setStyle('right','auto');
+   setStyle('bottom','auto');
   }
   const focused=document.activeElement;
   if(panel.classList.contains('edge-compact')&&focused?.matches('textarea')&&panel.contains(focused)){
