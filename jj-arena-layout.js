@@ -40,7 +40,7 @@ function mount(){
  }
  current={root,page,version,select};nav.querySelectorAll('[data-jal-select]').forEach(b=>b.onclick=()=>select(b.dataset.jalSelect));
  // Preserve routes and shortcuts that programmatically open the official game filter.
- const click=e=>{if(e.target.closest('[data-ca-filter]'))select('solo');};root.addEventListener('click',click,true);
+ const click=e=>{if(e.target.closest('[data-ca-filter],[data-ca-zone="arcade"]'))select('solo');};root.addEventListener('click',click,true);
  if(page==='games'&&hasDuo){const button=document.createElement('button');button.type='button';button.className='jal-other';button.dataset.jalGroup='duo';button.innerHTML=L('Ver todos los juegos en pareja (UNO, Billar, Piano y más)','See all two-player games (UNO, Pool, Piano and more)');button.onclick=()=>navigate('vs');nav.after(button);}
  if(page==='vs'){const heading=root.querySelector('.page-heading h1');if(heading)heading.innerHTML=L('Jugar juntos','Play together');const grid=root.querySelector('.universe-grid');if(grid){const p=document.createElement('p');p.className='jal-guide';p.dataset.jalGroup='duo';p.innerHTML=L('Juegos con sala: creen o únanse a una partida con su código. En las aventuras nuevas solo necesitan estar listos los dos.','Room games: create or join a game with its code. In new adventures, both players just need to be ready.');grid.before(p);}}
  select(initial);JJ.cleanups.push(()=>{root.removeEventListener('click',click,true);delete root.dataset.jal;if(current?.root===root)current=null;});
