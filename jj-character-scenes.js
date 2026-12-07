@@ -71,11 +71,13 @@ function drawFallback(ctx,x,y,size,handle,theme='academy',pose='idle'){
 // The vector character is only a fallback; never modify the purchased wardrobe.
 const sources={
  original:{path:'assets/bombitas/characters-v2.png',cols:4,rows:4},
- shared:{path:'assets/bombitas/shared-outfits-v1.webp',cols:4,rows:2}
+ shared:{path:'assets/bombitas/shared-outfits-v1.webp',cols:4,rows:2},
+ galaJesus:{path:'assets/piano-band/jesus.webp',cols:1,rows:1,single:true},
+ galaJulie:{path:'assets/piano-band/julisa.webp',cols:1,rows:1,single:true}
 };
 // Each number identifies a pair of matching illustrated outfits.
 const looks={
- academy:['original',7,'♛','#e4c68c'],
+ academy:['gala',0,'♛','#e4c68c'],
  train:['shared',0,'✦','#bca4ef'],
  knight:['original',6,'⚔','#e1c58a'],
  mage:['original',7,'✧','#cfb4f0'],
@@ -90,11 +92,11 @@ const pending=new Map();
 let repaintQueued=false;
 function loaded(src){return !!src?.img?.complete&&src.img.naturalWidth>0;}
 function paintArt(ctx,x,y,size,handle,theme,pose){
- const look=looks[theme]||looks.academy,src=sources[look[0]],girl=handle==='julisa',accent=look[3];
+ const look=looks[theme]||looks.academy,girl=handle==='julisa',src=sources[look[0]==='gala'?(girl?'galaJulie':'galaJesus'):look[0]],accent=look[3];
  if(!loaded(src)){drawFallback(ctx,x,y,size,handle,theme,pose);return false;}
- const cw=src.img.naturalWidth/src.cols,ch=src.img.naturalHeight/src.rows,cell=look[1]*2+(girl?1:0);
+ const cw=src.img.naturalWidth/src.cols,ch=src.img.naturalHeight/src.rows,cell=src.single?0:look[1]*2+(girl?1:0);
  // The art fills the original sprite cell. Keep its proportions, and leave room for shoes and hair.
- const height=size*1.08,width=height*cw/ch,top=y-size*.81;
+ const height=size*1.15,width=height*cw/ch,top=y-size*.88;
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const g=ctx.createRadialGradient(x,y+size*.17,size*.03,x,y+size*.17,size*.39);
  g.addColorStop(0,accent+'44');g.addColorStop(1,accent+'00');ctx.fillStyle=g;
@@ -102,7 +104,7 @@ function paintArt(ctx,x,y,size,handle,theme,pose){
  ctx.drawImage(src.img,cell%src.cols*cw,Math.floor(cell/src.cols)*ch,cw,ch,x-width/2,top,width,height);
  // A separate emblem identifies the role/element without altering the original character's face or outfit.
  if(['knight','mage','fire','water','nature','earth','racer','academy'].includes(theme)){
-  const bx=x+size*.29,by=y+size*.12,br=size*.095;
+  const bx=x+size*.34,by=y+size*.16,br=size*.085;
   ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fillStyle='#292237';ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=Math.max(1,size*.012);ctx.stroke();
   ctx.fillStyle=accent;ctx.font='700 '+Math.max(10,size*.13)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(look[2],bx,by);
  }
@@ -137,5 +139,5 @@ function draw(ctx,x,y,size,handle,theme='academy',pose='idle'){
 }
 
 function canvas(c,handle,theme,pose='idle'){const ctx=c?.getContext('2d');if(!ctx)return;ctx.clearRect(0,0,c.width,c.height);draw(ctx,c.width/2,c.height*.73,c.height*.82,handle,theme,pose);}
-window.JJCharacterScenes={draw,canvas,ready:()=>Object.values(sources).every(loaded)};
+window.JJCharacterScenes={draw,canvas,ready:()=>Object.values(sources).every(loaded),outfit:(theme,handle)=>{const look=looks[theme]||looks.academy;return sources[look[0]==='gala'?(handle==='julisa'?'galaJulie':'galaJesus'):look[0]].path;}};
 })();
