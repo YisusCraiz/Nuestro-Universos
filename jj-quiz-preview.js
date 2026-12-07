@@ -28,7 +28,9 @@
  }
  async function open() {
    modal('<section id="quiz-preview" aria-live="polite"></section>');
-   const root=document.querySelector('#quiz-preview');
+   return renderQuiz(document.querySelector('#quiz-preview'));
+ }
+ async function renderQuiz(root) {
    const owner=state.profile.id;
    let lang=UniverseI18n.language, menu, art, view, selected=null, removed=[], mode='main', busy=false, generation=0, activeScreen;
    const t=(es,en)=>lang==='en'?en:es;
@@ -175,5 +177,20 @@
    }
    await run(home);
  }
+ const previousContent=contentPage;
+ contentPage=async function(kind,version){
+   if(kind!==quizMenuPage)return previousContent(kind,version);
+   const user=state.profile?.id;
+   if(!user || state.demo)return;
+   const allowed=await execute('available');
+   if(state.version!==version || state.profile?.id!==user)return;
+   if(!allowed)return navigate('home');
+   const root=document.createElement('section');
+   root.id='quiz-preview';
+   root.setAttribute('aria-label','JxJ Quiz');
+   root.setAttribute('aria-live','polite');
+   document.querySelector('#main').replaceChildren(root);
+   return renderQuiz(root);
+ };
  window.JxJQuizPreview={attach,artwork};
 })();
