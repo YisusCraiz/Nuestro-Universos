@@ -15,7 +15,7 @@
  ];
  const groups=[
   ['⚔','Juegos y competencia','Games & competition',['vs','cards','casino','playingcards','season','missions'],'Duelos, salas, coronas y misiones.','Duels, rooms, crowns and missions.'],
-  ['♡','Recuerdos y regalos','Memories & gifts',['messages','flowers','affection','candy','gifts','regalos-jxj','cartas-3d-jj','secret_adventures','comics'],'Cartas, sorpresas, cómics y detalles.','Letters, surprises, comics and little gifts.'],
+  ['♡','Recuerdos y regalos','Memories & gifts',['messages','flowers','affection','candy','gifts','regalos-jxj','cartas-3d-jj','secret_adventures','comics','horimiya-jxj'],'Cartas, sorpresas, cómics y detalles.','Letters, surprises, comics and little gifts.'],
   ['▷','Entretenimiento','Entertainment',['musicalbums','live','pets','collection','shop'],'Música, directos, mascotas y colecciones.','Music, streams, pets and collections.'],
   ['✦','Perfil y organización','Profile & planning',['news','profile','kingdom','calendar','goals','approvals'],'Configuración, calendario y novedades.','Settings, calendar and news.'],
   ['☾','Otros apartados','Other sections',[],'Todo lo demás disponible en tu perfil.','Everything else available to your profile.']
