@@ -38,6 +38,19 @@ function logLine(e){if(e.event==='served')return '✓ '+L(...R[e.order-1].name)+
 function mount(){
  const main=document.getElementById('main');if(!main||main.querySelector('.jck-panel')||!H.includes(state.profile?.handle)||!sectionAllowed('games')||!sectionAllowed('vs'))return;
  const owner=state.profile.id,h=state.profile.handle,v=state.version,page=state.page,panel=document.createElement('section');panel.id='jj-cooking';panel.className='jck-panel';panel.innerHTML=`<div class="jck-kicker">J × J · ${L('Cafetería cooperativa','Cooperative café')}</div><h2>${L('Cocina de dos','Cooking for two')}</h2><p>${L('Preparen tres pedidos juntos. Cada estación tiene una tarea; su calidad y puntuación son compartidas.','Prepare three orders together. Each station has a task; quality and scores are shared.')}</p><details data-jck-open><summary>${L('Abrir nuestra cocina','Open our kitchen')}</summary><p class="jck-note" data-jck-status role="status">${L('Buscando cocina…','Looking for kitchen…')}</p><div data-jck-body></div></details>`;
+ const campaignNav=document.createElement('nav');
+ campaignNav.className='jck-row';
+ campaignNav.setAttribute('aria-label',say('Campaña de Sani','Sani’s campaign'));
+ const entries=[['solo','Jugar solo','Play solo'],['host','Crear partida','Create game'],['join','Unirse por código','Join by code']];
+ try{if(localStorage.getItem('jx-pizza-solo-save-v1-'+h)||Number(localStorage.getItem('jx-market-map-solo-'+(h==='jesus'?'Yisus':'Julie')))>1||localStorage.getItem('jx-sani-page1-solo-'+(h==='jesus'?'Yisus':'Julie')))entries.unshift(['resume','Continuar historia','Continue story'])}catch{}
+ const campaignTitle=document.createElement('h3');campaignTitle.innerHTML=L('La última mesa del reino','The last table of the kingdom');
+ for(const [entry,es,en] of entries){
+  const link=document.createElement('a');link.className='jck-btn';link.innerHTML=L(es,en);
+  const target=new URL('games/cocina-de-dos/primera-pizza.html',document.baseURI);
+  function setTarget(){target.search=new URLSearchParams({entry,profile:h,lang:UniverseI18n.language,v:'7'});link.href=target.href}
+  setTarget();link.addEventListener('click',setTarget);campaignNav.append(link);
+ }
+ const onlinePanel=panel.querySelector('details');onlinePanel.before(campaignTitle,campaignNav);
  const slot=main.querySelector('.je-panel')||main.querySelector('.jk-panel')||main.querySelector('.jd-panel')||main.querySelector('.ca-zone');if(slot)slot.after(panel);else main.prepend(panel);
  window.JXLocalAdventures?.mount(panel,'cooking');
  const q=s=>panel.querySelector(s),details=q('[data-jck-open]'),body=q('[data-jck-body]'),current=()=>panel.isConnected&&state.version===v&&state.profile?.id===owner&&state.page===page;let active=true,loading=false,busy=false,loaded=false,r=null,history=[],selected='jesus',epoch=0,sig='',logOpen=false;
