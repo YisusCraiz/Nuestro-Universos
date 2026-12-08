@@ -8,7 +8,7 @@
   ['games','♧','Minijuegos','Mini games']
  ];
  const quick=[
-  ['jxj-quiz','✦','JxJ Quiz','JxJ Quiz'],
+  ['jxj-quiz','✦','JxJ Quiz','JxJ Quiz','33.333%','0%','33.333%'],
   ['home','⌂','Inicio','Home','0%','0%','33.333%'],
   ['memories','▧','Recuerdos','Memories','100%','66.667%','100%'],
   ['musicas','♫','Música','Music','66.667%','66.667%','100%']
