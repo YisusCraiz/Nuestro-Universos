@@ -20,7 +20,7 @@ function drawPortrait(canvas,i,game){
  if(game==='kart')shape('M41 27 Q50 11 68 14 Q81 14 87 26 L95 30 L64 28 L43 32 Z',base);
 }
 function mount(panel,game){
- const t=(es,en)=>bi(es,en);
+ const t=(es,en)=>say(es,en);
  const host=document.createElement('details');
  host.className='jx-local';
  const title={cooking:t('Café al atardecer','Sunset café'),kart:t('Gran Premio del Atardecer','Sunset Grand Prix'),dungeon:t('La cámara de las dos coronas','Chamber of the two crowns'),elemental:t('Eclipse de dos','Eclipse duel')}[game];
@@ -72,7 +72,8 @@ function practice(track){
  let left=false,right=false,drift=false,x=0,dist=0,time=0,prev=0,id=0,trace=[];
  function control(label,set){const b=document.createElement('button');b.textContent=label;b.style.touchAction='none';const release=()=>set(false);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true);};b.onpointerup=b.onlostpointercapture=b.onpointercancel=release;b.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();set(true);}};b.onkeyup=b.onblur=release;actions.append(b);}
  control('←',v=>left=v);control(t('Derrape','Drift'),v=>drift=v);control('→',v=>right=v);
- dispose=()=>{cancelAnimationFrame(id);canvas.remove();actions.replaceChildren();dispose=()=>{};};
+ const releaseControls=()=>{left=right=drift=false;prev=0;};window.addEventListener('blur',releaseControls);document.addEventListener('visibilitychange',releaseControls);
+ dispose=()=>{window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',releaseControls);cancelAnimationFrame(id);canvas.remove();actions.replaceChildren();dispose=()=>{};};
  function center(d){return Math.sin(d/33)*bends[Math.floor(Math.max(0,d)/120)%3]*.48;}
  function frame(now){if(!canvas.isConnected||!host.open){dispose();return;}const dt=prev?Math.min(.06,(now-prev)/1000):0;prev=now;time+=dt;
  x=Math.max(-1.15,Math.min(1.15,x+dt*(Number(right)-Number(left))*(drift?1.8:1.15)));const offset=Math.abs(x-center(dist));dist+=dt*(offset>.48?11:drift&&Math.abs(center(dist))>.28?30:25);
@@ -95,8 +96,27 @@ function elemental(){let wins=[0,0],hp=[3,3],energy=[0,0],pending=[0,0],moves=[]
  function resolve(){let damage=[0,0],next=[0,0];for(let i=0;i<2;i++){let j=1-i,k=moves[i];if(k===2)energy[i]=Math.min(3,energy[i]+1);if(k>2)energy[i]--;if(k===3)next[j]=2;if(k===0||k===4)damage[j]+=k===4?2:1;}for(let i=0;i<2;i++)hp[i]=Math.max(0,hp[i]-(moves[i]===1?0:damage[i]+pending[i]));pending=next;report=names.map((n,i)=>n+' · '+labels[moves[i]]).join(' / ');moves=[];if(hp.every(Boolean))return turn();if(hp[0]!==hp[1])wins[Number(hp[1]>hp[0])]++;if(wins.includes(2))return screen(names[wins.indexOf(2)]+' 🏆',report+' · '+wins.join(' – '),[again()]);round++;hp=[3,3];energy=[0,0];pending=[0,0];screen(t('Fin de ronda','Round over'),report+' · '+wins.join(' – '),[[t('Siguiente ronda','Next round'),turn]]);}
  screen(title,t('Gana dos rondas. El escudo bloquea el daño de ese turno. Carga para lanzar viento inmediato o fuego que explota al turno siguiente.','Win two rounds. Shield blocks damage this turn. Charge for instant wind or fire that bursts next turn.'),[[t('Comenzar','Start'),turn]]);}
 const modes={cooking,kart,dungeon,elemental};host.addEventListener('toggle',()=>{if(host.open&&!actions.childElementCount)start();});}
-window.JXLocalAdventures={mount};
+function roomControls({details,game,owner,read,refresh,create}){
+ const prefix={cooking:'CF',kart:'KT',dungeon:'MZ',elemental:'EL'}[game];
+ const bar=document.createElement('div');bar.className='jx-room';details.before(bar);
+ bar.innerHTML='<button type="button" data-create></button><button type="button" data-join></button><form hidden><input maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="submit"></button></form><p role="status"></p><output></output>';
+ const el=s=>bar.querySelector(s),make=el('[data-create]'),join=el('[data-join]'),form=el('form'),input=el('input'),submit=el('[type=submit]'),note=el('p'),out=el('output');
+ const key='jx-room/'+owner+'/'+game;let saved='',pending=false;
+ try{saved=localStorage.getItem(key)||'';}catch{}
+ const live=r=>r&&['active','lobby'].includes(r.status);
+ const code=r=>prefix+'-'+r.id.replace(/-/g,'').slice(0,10).toUpperCase();
+ function remember(r){saved=r.id;try{localStorage.setItem(key,saved);}catch{}}
+ function update(){make.textContent=say('Crear partida','Create game');join.textContent=say('Unirse por código','Join by code');submit.textContent=say('Entrar','Join');input.setAttribute('aria-label',say('Código de partida','Game code'));input.placeholder=prefix+'-XXXXXXXXXX';const r=read();out.textContent=live(r)&&saved===r.id?say('Código','Code')+' · '+code(r):'';}
+ async function run(fn){if(pending)return;if(state.demo){note.textContent=say('Inicia sesión para jugar en línea.','Sign in to play online.');return;}pending=true;make.disabled=submit.disabled=true;try{if(!await refresh(true)){note.textContent=say('Sin conexión. Intenta de nuevo.','Could not sync. Try again.');return;}await fn(read());}finally{pending=false;make.disabled=submit.disabled=false;update();}}
+ make.onclick=()=>run(async r=>{details.open=true;if(live(r)){remember(r);note.textContent=say('Ya tienen una sala abierta. Continúen abajo.','You already have an open room. Continue below.');return;}await create();if(live(read())){remember(read());note.textContent=say('Comparte el código con tu pareja.','Share the code with your partner.');}else note.textContent=say('No se confirmó la creación. Intenta de nuevo.','Creation was not confirmed. Try again.');});
+ join.onclick=()=>{form.hidden=false;input.focus();};
+ form.onsubmit=e=>{e.preventDefault();const entered=input.value.toUpperCase().replace(/[\s-]/g,'');if(!new RegExp('^'+prefix+'[0-9A-F]{10}$').test(entered)){note.textContent=say('Revisa el código y el juego.','Check the code and game.');return;}
+ run(r=>{if(!live(r)||code(r).replace('-','')!==entered){note.textContent=say('Código incorrecto o sala cerrada.','Wrong code or room closed.');return;}remember(r);form.hidden=true;details.open=true;note.textContent=say('Sala encontrada. Confirma cuando estés listo.','Room found. Confirm when ready.');});};
+ update();return {update,remember};
+}
+window.JXLocalAdventures={mount,roomControls};
 const style=document.createElement('style');style.textContent=`
+.jx-room{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.jx-room button,.jx-room input{font:inherit;min-height:46px;border-radius:10px;padding:8px 12px;border:1px solid #baa4b7}.jx-room button{color:#fff1db;background:#49384e}.jx-room form:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;width:100%}.jx-room input{width:min(16em,100%);color:#302439;background:white}.jx-room p,.jx-room output{width:100%;margin:0}.jx-room output{font-weight:bold;letter-spacing:.06em}.jx-room p:empty,.jx-room output:empty{display:none}
 .jx-local{margin:14px 0;border:1px solid #d2ae78;border-radius:16px;overflow:hidden;color:#fff2dd;background:#262239}
 .jx-local summary{cursor:pointer;padding:14px 18px;font-weight:750}
 .jx-stage{padding:16px;text-align:center;background:radial-gradient(ellipse at top,#715574,transparent 70%)}
