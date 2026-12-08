@@ -84,10 +84,10 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  assert.equal(await p.locator('.royal-vs .universe-grid [data-jai-game]').count(),4);
  assert.equal(await p.locator('.royal-vs .universe-grid [data-universe-route]').count(),10);
  await p.locator('[data-jai-game="jj-dungeon"]').click();
- assert.equal(await p.locator('#jj-dungeon details').getAttribute('open'),'');
+ assert.equal(await p.locator('#jj-dungeon details[data-jd-open]').getAttribute('open'),'');
  await p.locator('[data-jal-select="solo"]').click();
  await p.locator('#main[data-jal=solo]').waitFor();
- assert.equal(await p.locator('#jj-dungeon details[open]').count(),0);
+ assert.equal(await p.locator('#jj-dungeon details[data-jd-open][open]').count(),0);
  console.log(handle+': search, four arena views, game shortcut and panel collapse passed');
  await context.close();
  }
