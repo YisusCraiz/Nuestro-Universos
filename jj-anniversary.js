@@ -235,68 +235,105 @@
     [['jesus','Julie… dejaste la llamada abierta. Ya salió el sol.','Julie… you left the call on. The sun’s up.'],['julisa','Tú también. Cinco minutos más…','So did you. Five more minutes…']],
     [['julisa','¿Sigues ahí?','Are you still there?'],['jesus','Aquí sigo. Y ya sé qué flores voy a hacerte.','I’m still here. And I know what flowers I’m making you.']]
   ];
-  const comicFX = [['♡','✧'],['✿','!'],['…','☾'],['z z','z z'],['☀','…'],['♡','♡']];
-  function nightView(page) {
-    const day=page>=4;
-    const buildings=Array.from({length:19},(_,i)=>{
-      const y=130+(i*37%61);
-      return `<rect x="${i*22}" y="${y}" width="23" height="100" fill="${i%2?'#292440':'#373052'}"/><path d="M${i*22+4} ${y+9}h4m5 0h3m-12 9h4" stroke="#ffce91" stroke-width="4" opacity="${day?.25:.8}"/>`;
-    }).join('');
-    const sky=day?'<path d="M52 45q7 -5 14 1q6 -7 14 -6 M320 70q6 -4 11 1q4 -6 11 -5" fill="none" stroke="#814d62" stroke-width="2"/>':
-      Array.from({length:35},(_,i)=>`<circle cx="${(i*93+page*11)%400}" cy="${(i*59)%125}" r="${i%4?.85:1.65}" fill="#fff0c9"/>`).join('');
-    return `<svg class="ann-horizon" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">${sky}
-      ${page===2?'<path d="M34 57L84 20L135 46L167 28L242 51L324 22" stroke="#ffecce" opacity=".6" fill="none"/>':''}
-      <path d="M0 165Q61 105 159 150T400 116V220H0Z" fill="#71567f" opacity=".65"/>${buildings}
-      <path d="M0 200Q120 188 202 202T400 196V220H0Z" fill="#19172e"/></svg>`;
+  // Each letter directs one second. Frames 0–7 use poses, 8–15 use blink.
+  const actions={
+    l:[0,0,0,0,0,9,8,0], n:[0,0,9,10,10,9,0,0],
+    t:[0,1,1,0,1,1,0,0], T:[1,2,2,2,2,2,1,0],
+    w:[0,11,11,11,11,11,11,0], h:[0,3,3,3,3,3,3,0],
+    b:[0,9,10,10,10,10,9,0], f:[0,4,4,4,4,4,4,4],
+    F:[4,4,5,5,5,5,5,5], r:[5,5,5,4,4,4,4,0],
+    y:[9,6,6,6,6,6,6,9], d:[9,8,8,7,7,7,12,12],
+    s:[12,12,12,12,13,13,13,13], z:[13,13,13,13,12,12,12,12],
+    a:[12,12,14,14,14,15,15,15], p:[15,15,14,14,14,15,15,15],
+    u:[15,15,14,14,9,9,0,0], e:[15,14,14,12,12,12,12,12]
+  };
+  // Jesús, Julie. Groups of four seconds keep the two tracks aligned.
+  const direction=[
+    ['wlnl nlbn llnt tTtt Ttbh nlhb','wtTt tTlt Ttnl nllb hlnb hbln'],
+    ['ntTt ttfF FFrr blnl hlnf FFrb','llnl nlhb lntt Tthf FFrh lnhb'],
+    ['lnbl bnlb nllt tTtt lbtt Ttbn','ntTt tTlt Tthl nlbn lnhb blnh'],
+    ['ytTt tltw nnly nbyd szsz szsz','lnyl nlnl tTtt twyn ydsz szsz'],
+    ['szap uytt Ttlt Ttnl nlnh blnl','szsz szap pesz aput tyyd szsz'],
+    ['lnbl lnnl nltt Tttf FFrb fFFr','szap uyTt tltn lblh nlhf FFrh']
+  ].map(pair=>pair.map(track=>track.replaceAll(' ','')));
+  function shotAt(page,actor,ms){
+    const tick=Math.max(0,Math.min(191,Math.floor(ms/125)));
+    const cue=direction[page][actor][Math.floor(tick/8)];
+    const pose=actions[cue][tick%8];
+    return {pose,cue,col:pose%4,row:actor+(pose%8>=4?2:0),sheet:pose>=8?'blink':'poses'};
   }
   function comicPage(page) {
     const [es,en,qEs,qEn]=comic[page];
     const times=['23:40','00:35','02:10','03:48','06:15','07:02'];
-    const cast=['jesus','julisa'].map((who,i)=>`<span class="ann-comic-actor ann-${who}"><span class="ann-actor-rig"><img class="ann-pose ann-pose-rest" alt="" src="assets/bombitas/matching-pajamas-v2-${who}.webp"></span><span class="ann-actor-emote">${comicFX[page][i]}</span></span>`).join('');
+    const cast=['jesus','julisa'].map(who=>`<div class="ann-bedroom ann-room-${who}"><div class="ann-performer"><i class="ann-cel"></i></div></div>`).join('');
     return `<figure class="ann-comic ann-motion-comic ann-night" data-comic-page="${page}">
       <div class="ann-strip"><time>${times[page]}</time><strong>${bi(es,en)}</strong><span>${page+1} / ${comic.length}</span></div>
       <div class="ann-nightline" aria-hidden="true">${comic.map((_,i)=>`<i class="${i<=page?'lit':''}"></i>`).join('')}</div>
       <div class="ann-scene ann-frame-${page}" data-first-speaker="${comicDialogues[page][0][0]}" aria-hidden="true">
-        <span class="ann-orb"></span>${nightView(page)}<div class="ann-call">${cast}</div><span class="ann-comic-progress"></span>
+        <div class="ann-rooms">${cast}</div><span class="ann-comic-progress"></span>
       </div>
       <figcaption aria-live="polite">${comicDialogues[page].map(([who,a,b])=>`<p class="ann-line-${who}"><b>${who==='jesus'?'Jesús':'Julie'}</b>${bi(a,b)}</p>`).join('')}</figcaption>
       <details class="ann-talk"><summary>${bi('Una pregunta para los dos','A question for both of you')}</summary><p>${bi(qEs,qEn)}</p><small>${bi('Cuéntenselo en voz alta si quieren.','Share your answers out loud if you like.')}</small></details>
       <div class="ann-comic-tools">${button('comic-pause','Pausar','Pause')}<input type="range" min="0" max="24000" step="100" value="0" aria-label="${say('Tiempo de escena','Scene time')}"><output>0:00 / 0:24</output>${button('comic-replay','Repetir','Replay')}</div></figure>`;
   }
-  function comicTime(figure, milliseconds) {
-    const scene=figure.querySelector('.ann-scene');
-    for(const animation of scene.getAnimations({subtree:true})) animation.currentTime=milliseconds;
-    const input=figure.querySelector('input[type=range]'), output=figure.querySelector('output');
-    if(input) input.value=String(milliseconds);
-    if(output) output.textContent='0:'+String(Math.floor(milliseconds/1000)).padStart(2,'0')+' / 0:24';
-  }
   function bindComic(figure) {
     if(!figure || figure.dataset.bound) return;
     figure.dataset.bound='yes';
+    const page=Number(figure.dataset.comicPage);
     const input=figure.querySelector('input[type=range]');
-    const scene=figure.querySelector('.ann-scene');
-    const progress=scene.querySelector('.ann-comic-progress');
-    const timeline=progress.getAnimations()[0];
-    if(!timeline){figure.querySelector('.ann-comic-tools').hidden=true;return;}
+    const progress=figure.querySelector('.ann-comic-progress');
     const pause=figure.querySelector('[data-anniversary-action="comic-pause"]');
     const output=figure.querySelector('output');
-    let raf;
-    function sync(){
-      if(!figure.isConnected)return;
-      const ms=Math.min(24000,timeline.currentTime||0);
+    const rooms=figure.querySelector('.ann-rooms');
+    const actors=[...rooms.querySelectorAll('.ann-performer')].map(node=>({
+      node,cel:node.firstElementChild,line:figure.querySelector(node.parentElement.classList.contains('ann-room-jesus')?'.ann-line-jesus':'.ann-line-julisa')
+    }));
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let ms=0, paused=reduced, raf=0, last=0;
+    function render(){
+      const seconds=ms/1000;
+      rooms.style.setProperty('--morning',page===4?Math.min(1,seconds/8):page===5?1:0);
+      rooms.style.opacity=reduced?1:Math.min(1,.45+seconds*1.6);
+      actors.forEach(({node,cel,line},i)=>{
+        const {pose,cue,col,row,sheet}=shotAt(page,i,ms);
+        const speaks='tT'.includes(cue);
+        if(cel.dataset.pose!==String(pose)){
+          cel.dataset.pose=pose;
+          cel.style.backgroundImage='url("assets/anniversary-jxj/'+sheet+'.webp")';
+          cel.style.backgroundPosition=(col*100/3)+'% '+(row*100/3)+'%';
+        }
+        line.classList.toggle('ann-speaking',speaks && !reduced);
+        if(reduced)return;
+        const breath=Math.sin(seconds*(i?3.4:3.1)+i);
+        const beat=Math.sin(seconds*Math.PI*2);
+        const tilt=(cue==='w'?4:cue==='h'?2:cue==='n'?2.5:.65)*beat;
+        const lift=cue==='h'?Math.abs(beat)*3:speaks?Math.abs(beat)*1.25:0;
+        node.style.transform=`translateY(${breath*.95-lift}%) rotate(${tilt}deg)`;
+        node.parentElement.style.setProperty('--focus',1+.045*(1-Math.cos(Math.PI*seconds/12+(i===Number(comicDialogues[page][0][0]==='julisa')?Math.PI/2:-Math.PI/2))));
+      });
+      progress.style.transform='scaleX('+ms/24000+')';
       input.value=String(ms);
       const stamp='0:'+String(Math.floor(ms/1000)).padStart(2,'0')+' / 0:24';
       if(output.textContent!==stamp)output.textContent=stamp;
       pause.disabled=ms>=24000;
-      if(!pause.disabled && !figure.classList.contains('ann-comic-paused'))raf=requestAnimationFrame(sync);
     }
-    function restart(){cancelAnimationFrame(raf);sync();}
-    input.addEventListener('input',()=>{comicTime(figure,Number(input.value));restart()});
+    function tick(now){
+      if(!figure.isConnected)return;
+      if(last && !document.hidden)ms=Math.min(24000,ms+Math.min(now-last,125));
+      last=now;render();
+      if(!paused && ms<24000)raf=requestAnimationFrame(tick);
+    }
+    function restart(){
+      cancelAnimationFrame(raf);last=0;render();
+      if(!paused && ms<24000)raf=requestAnimationFrame(tick);
+    }
+    input.addEventListener('input',()=>{ms=Number(input.value);restart()});
     pause.addEventListener('click',()=>{
-      const paused=figure.classList.toggle('ann-comic-paused');
+      paused=!paused;
       pause.innerHTML=paused?bi('Continuar','Resume'):bi('Pausar','Pause');
       restart();
     });
+    if(reduced)ms=[4000,19500,12200,21000,15400,20500][page];
     restart();
   }
   function tile(piece) {

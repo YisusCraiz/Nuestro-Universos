@@ -601,3 +601,19 @@
 .ann-night .ann-comic-tools{grid-template-columns:auto minmax(36px,1fr) auto}
 }
 @media(prefers-reduced-motion:reduce){.ann-night .ann-scene *{animation:none!important}.ann-night .ann-comic-tools{display:none}}
+
+/* Two rooms, one call. The same clock controls the cels and the dawn. */
+.ann-night.ann-motion-comic .ann-scene:has(.ann-rooms){aspect-ratio:2;min-height:0;max-height:none;background:#211b34}
+.ann-rooms{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;background:#16172d}
+.ann-bedroom{position:relative;overflow:hidden;isolation:isolate;--side:0%;background:#282441}
+.ann-bedroom::before,.ann-bedroom::after{content:"";position:absolute;inset:0;background-image:url(assets/anniversary-jxj/rooms.webp);background-size:200% 200%;background-position:var(--side) 0%;z-index:-2}
+.ann-bedroom::after{background-position:var(--side) 100%;opacity:var(--morning);z-index:-1}
+.ann-room-julisa{--side:100%;box-shadow:inset 1px 0 #ffe8ce66}
+.ann-performer{position:absolute;inset:19% 8% -3%;transform-origin:50% 94%;filter:drop-shadow(0 3px 5px #160e23aa)}
+.ann-cel{display:block;width:100%;height:100%;background-repeat:no-repeat;background-size:400% 400%;transform-origin:center bottom;transform:scale(var(--focus,1))}
+.ann-night .ann-comic-progress{animation:none}
+.ann-night figcaption p{transition:box-shadow .2s ease}
+.ann-night figcaption p.ann-speaking{box-shadow:0 0 0 2px #ffca82,0 0 14px #ffbe6e44}
+.ann-night .ann-rooms::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 90%,#21172f88)}
+.ann-night .ann-frame-3 .ann-rooms::after{background:linear-gradient(#16103c44,#16103c11 75%,#15112588)}
+.ann-night::before{content:"";position:absolute;width:0;height:0;background-image:url(assets/anniversary-jxj/blink.webp),url(assets/anniversary-jxj/poses.webp)}
