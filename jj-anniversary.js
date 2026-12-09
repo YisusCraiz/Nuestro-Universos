@@ -417,16 +417,16 @@
     function sequence() {
       const clue = data.clue;
       const round = data.sequence_round + 1, count = 5+round;
-      const reversed = round>=3;
+      const reversed = round>=3 && (preview || !!clue);
       return `<h2>${bi('¿De dónde vino el ruido?','Where did that noise come from?')} · ${round}/4</h2>`
          + `<div class="ann-level-meter" aria-label="${say('Rondas','Rounds')}">${Array.from({length:4},(_,i)=>`<span class="${i<round-1?'done':i===round-1?'current':''}">${i+1}</span>`).join('')}</div>`
         + (sequenceFails>=2 ? readout('Yuki: Sin prisas, separen los símbolos en grupos de tres.','Yuki: Take your time; split the symbols into groups of three.') : '')
-        + `<div class="ann-game-rule"><strong>${reversed?bi('Modo espejo','Mirror mode'):bi('Modo directo','Direct mode')}</strong><span>${reversed?bi('Lean la pista desde el último símbolo hasta el primero.','Read the clue from the last symbol to the first.'):bi('Lean de izquierda a derecha.','Read from left to right.')}</span></div>`
+        + `<div class="ann-game-rule"><strong>${reversed?bi('Modo espejo','Mirror mode'):(!clue && !preview ? bi('Tu turno · Marca lo que escuches','Your turn · Enter what you hear') : bi('Modo directo','Direct mode'))}</strong><span>${reversed?bi('Lean la pista desde el último símbolo hasta el primero.','Read the clue from the last symbol to the first.'):(!clue && !preview ? bi('Sigue el orden que te dicte tu pareja.','Follow the order your partner gives you.') : bi('Lean de izquierda a derecha.','Read from left to right.'))}</span></div>`
         + (clue ? readout(...(preview ? (reversed?['Introduce los símbolos de derecha a izquierda.','Enter the symbols from right to left.']:['Marca los símbolos en este orden.','Enter the symbols in this order.'])
           : (reversed?['Lee la pista de derecha a izquierda a tu pareja.','Read the clue from right to left to your partner.']:['Lee estos símbolos en orden a tu pareja.','Read these symbols to your partner in order.'])))
           + `<ol class="ann-clue ${reversed?'ann-clue-mirror':''}">${(reversed?[...clue].reverse():[...clue]).map(d => `<li>${symbol(d)}</li>`).join('')}</ol>` : '')
         + ((!clue || preview)
-          ? (preview ? '' : readout('Tu pareja tiene la pista. Marca los símbolos en orden; cada ronda será más larga.','Your partner has the clue. Enter the symbols in order; each round gets longer.')) +
+          ? 
           `<div class="ann-code-slots" aria-live="polite">${Array.from({length:count},(_,i)=>`<span class="${i===digits.length?'current':''} ${i<digits.length?'filled':''}">${i<digits.length?symbols[digits[i]][0]:'·'}</span>`).join('')}</div><p class="ann-selection">${digits.length}/${count}</p>
           <div class="ann-actions ann-symbol-actions">${symbols.map(([glyph,es,en],i) => button('symbol',glyph+' '+es,glyph+' '+en,i,busy || digits.length>=count)).join('')}
           ${button('erase','Borrar último','Undo last','',busy || !digits.length)}
@@ -449,11 +449,12 @@
         aria-label="${say('Casilla','Slot')} ${i+1}${id ? ', '+say('ocupada','occupied') : ''}" ${busy?'disabled':''}>${id?tile(id):i+1}${id?`<span class="ann-piece-owner ${id<=6?'jesus':'julisa'}" aria-hidden="true">${id<=6?'J':'Ju'}</span>`:''}</button>`).join('');
       return `<h2>${bi('La foto del amanecer','The sunrise picture')}</h2>
         ${readout('Toca una de tus piezas y luego una casilla. Toca una pieza tuya del tablero para retirarla.','Tap one of your pieces, then a slot. Tap one of your pieces on the board to remove it.')}
+        ${piece?`<p class="ann-piece-selected">${bi('Pieza seleccionada','Selected piece')}: ${piece} · ${bi('Elige una casilla','Choose a slot')}</p>`:''}
         <div class="ann-puzzle">${board}</div><div class="ann-owner-legend"><span>${bi('Jesús','Jesús')}: ${data.tiles.filter(id=>id>0&&id<=6).length}/6</span><span>Julie: ${data.tiles.filter(id=>id>6).length}/6</span></div><div class="ann-deck">${deck.map(id => `<button type="button" class="${puzzleHint?.piece===id?'ann-hint-piece':''}" data-anniversary-action="piece" data-value="${id}"
           aria-label="${say('Pieza','Piece')} ${id}" aria-pressed="${piece===id}" ${busy||data.tiles.includes(id)?'disabled':''}>${tile(id)}</button>`).join('')}</div>
         <p class="ann-puzzle-count" aria-live="polite">${bi('Piezas colocadas','Pieces placed')} · ${data.tiles.filter(Boolean).length}/12</p>
         <div class="ann-puzzle-tools">${button('puzzle-hint','Pista de Yuki','Yuki’s hint','',busy || puzzleHints>=3 || data.puzzle_ready.includes(me))}<small>${bi('Pistas disponibles','Hints left')}: ${3-puzzleHints}/3</small>${button('puzzle-reference',puzzleReference?'Ocultar referencia':'Ver referencia',puzzleReference?'Hide reference':'View reference','',busy)}</div>${puzzleReference?`<div class="ann-reference">${chapterArt(4)}<p>${bi('Referencia visual · sin números ni solución','Visual reference · no numbers or solution')}</p></div>`:''}
-        ${piece?`<p class="ann-piece-selected">${bi('Pieza seleccionada','Selected piece')}: ${piece} · ${bi('Elige una casilla','Choose a slot')}</p>`:''}
+
         ${puzzleHint?readout('Pieza dorada → casilla azul. Si está ocupada, retírenla primero.','Gold piece → blue slot. If occupied, remove that piece first.'):''}
         ${puzzleFails>=2?readout('Yuki: Revisen el cielo y los bordes de la imagen. ¡No se rindan!','Yuki: Check the sky and the edges of the picture. Don’t give up!'):''}
         ${button('confirm','Confirmar imagen','Confirm picture','',busy || data.tiles.some(id=>!id) || data.puzzle_ready.includes(me))}
@@ -464,7 +465,7 @@
       const date = data.unlocked_at ? new Intl.DateTimeFormat(say('es-MX','en-US'),{dateStyle:'long',timeZone:'America/Matamoros'}).format(new Date(data.unlocked_at)) : say('Vista previa','Preview');
       return `<div class="ann-finale">
         <div class="ann-celebration" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.18}s;--r:${i*57}deg"> ${['✦','♡','✧'][i%3]}</i>`).join('')}</div>
-        <div class="ann-finale-medal" aria-hidden="true">J <b>♡</b> J</div>
+        <img class="ann-portrait" src="assets/anniversary-jxj/portrait.webp" alt="Jesús & Julie"><div class="ann-finale-medal" aria-hidden="true">J <b>♡</b> J</div>
         <p class="ann-finale-kicker">${bi('Aventura completada','Adventure completed')}</p>
         <h2>${bi('Hasta que salga el sol','Until the sun comes up')}</h2>
         ${chapterArt(4)}
@@ -489,7 +490,7 @@
     function paint() {
       if (!current()) return;
       let body;
-      if (!data.joined.includes(me)) body = button('join','Entrar con mi perfil','Join with my profile','',busy);
+      if (!data.joined.includes(me)) body = readout('Cada quien entra desde su perfil. La historia empieza cuando estén los dos.','Join from your own profile. The story starts when you’re both here.') + button('join','Entrar con mi perfil','Join with my profile','',busy);
       else if (data.joined.length < 2) body = status('Esperando a que tu pareja entre desde Eventos.','Waiting for your partner to join from Events.');
       else if (data.stage === 0) body = story();
       else if (data.stage === 1) body = (data.sequence_round === 0 ? ending(data.route) : '') + sequence();
@@ -511,15 +512,23 @@
         ].map(([es,en],stage)=>button('preview-stage',es,en,stage)).join('')}</div></div>` : '';
       const visualStage = comicReview ? 3 : Math.max(0,Math.min(5,data.stage));
       const joined = data.joined.includes(me) && data.joined.length>=2;
+      const expanded = [...root.querySelectorAll('.ann-switch')].map(el=>el.open);
       const oldComic = root.querySelector('.ann-motion-comic');
       const oldPage = oldComic?.dataset.comicPage;
       root.innerHTML = `<section class="ann-panel ann-journey-panel ann-stage-${visualStage}">
-        <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>${bi('Nuestro aniversario','Our anniversary')}</p>${header}<p>${bi('Aventura cooperativa · 8–12 min aprox.','Co-op adventure · approx. 8–12 min')}</p></header>
-        ${previewControls}${joined?journeyBar(visualStage):''}${preview?'':`<p class="ann-connection ${offline?'offline':''}" role="status">${offline?bi('Reconectando… Tu avance se conserva.','Reconnecting… Your progress is safe.'):bi('Conexión cooperativa activa','Co-op connection active')}</p>`}
-        ${joined && !comicReview && visualStage!==3 && visualStage!==4 ? chapterArt(visualStage):''}
+        <header class="ann-cover ${joined?'compact':''}">
+          <div><small>JESÚS　♡　JULIE</small>${joined?`<h1>${bi(...journey[visualStage].slice(0,2))}</h1><span>${bi('Capítulo','Chapter')} ${visualStage+1} / 6</span>`:header+readout('Aventura para dos · 8–12 min','Adventure for two · 8–12 min')}</div>
+        </header>
+        ${preview?`<details class="ann-switch"><summary>${bi('Ensayo privado · Cambiar capítulo','Private preview · Switch chapter')}</summary>${previewControls}</details>`:''}
+        ${joined?journeyBar(visualStage):''}
+        ${!preview && offline?`<p class="ann-connection offline" role="status">${bi('Reconectando… Tu avance se conserva.','Reconnecting… Your progress is safe.')}</p>`:''}
+        ${!joined?`<div class="ann-roll"><img src="assets/anniversary-jxj/duo.png" alt="">${['jesus','julisa'].map((id,i)=>`<span>${i?'Julie':'Jesús'} · ${data.joined.includes(id)?bi('Dentro','Joined'):bi('Por entrar','Waiting')}</span>`).join('')}</div>`:''}
+        ${joined && visualStage===0 && !storyStep?chapterArt(0):''}
+        ${joined && (visualStage===1 || visualStage===2) && !data.dance_start?`<details class="ann-switch"><summary>${bi('Ver escena','View scene')}</summary>${chapterArt(visualStage)}</details>`:''}
         <div class="ann-game-body">${body}</div>
         <p class="ann-status" role="status" aria-live="polite">${esc(notice)}</p>
         ${preview ? button('profile','Volver a Perfiles','Back to Profiles') : button('events','Volver a Eventos','Back to Events')}</section>`;
+      root.querySelectorAll('.ann-switch').forEach((el,i)=>el.open=!!expanded[i] && focused!=='preview-stage');
       const newComic = root.querySelector('.ann-motion-comic');
       if (oldComic && newComic && oldPage===newComic.dataset.comicPage) newComic.replaceWith(oldComic);
       bindComic(root.querySelector('.ann-motion-comic'));
@@ -757,3 +766,4 @@
     JJ.cleanups.push(() => cancelAnimationFrame(frame));
   }
 })();
+

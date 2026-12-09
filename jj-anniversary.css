@@ -519,3 +519,33 @@
 .ann-connection.offline::before{color:#ffd17a}
 .ann-short-subtitle{margin:6px auto 3px;min-height:1.3em;color:#ffe4c6!important;text-align:center;font-size:.9rem;line-height:1.4}
 .ann-short-clock{text-align:center;font-size:.8rem;color:#decce0!important;font-variant-numeric:tabular-nums}
+
+
+/* JxJ · álbum de la noche */
+.ann-cover{display:flex;align-items:end;min-height:275px;text-align:left;border-radius:20px;padding:22px;margin-bottom:14px;background:linear-gradient(0deg,#180f25 2%,#221329a6 35%,transparent 75%),url(assets/anniversary-jxj/cafe.webp) center 34%/cover;color:#fff1df}
+.ann-cover.compact{align-items:center;min-height:96px;padding:14px 18px;background:linear-gradient(90deg,#20162c 0%,#27172ceb 40%,transparent 82%),url(assets/anniversary-jxj/cafe.webp) right 34%/55% auto no-repeat,#24162e}
+.ann-cover.compact>div{width:59%}
+.ann-cover small{color:#ffcea1;letter-spacing:.14em;font:600 11px system-ui}
+.ann-cover h1{font:700 clamp(23px,4vw,36px)/1.07 Georgia,serif;color:#fff3df;margin:6px 0;text-wrap:balance}
+.ann-cover span,.ann-cover p{font-size:14px;color:#ffe1ce;margin:0}
+.ann-switch{margin:6px 0 12px;color:#ffe0bb;border:1px solid #ffffff30;border-radius:14px;background:#20182b}
+.ann-switch summary{cursor:pointer;padding:12px;font-size:14px;line-height:20px}
+.ann-roll{display:grid;grid-template-columns:1fr 1fr;text-align:center;color:#ffe1c3;margin-bottom:18px}
+.ann-roll img{grid-column:1/-1;width:100%;max-width:340px;justify-self:center}
+.ann-portrait{display:block;width:min(100%,360px);margin:0 auto 14px;border-radius:16px}
+.ann-journey-panel>.ann-art-0{height:clamp(135px,23vw,205px)}
+.ann-journey-panel .btn:not([hidden]){min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.ann-journey-panel :focus-visible{outline:3px solid #ffdb9a;outline-offset:2px}
+.ann-journey-panel .ann-actions{flex-wrap:wrap}
+.ann-journey-panel .ann-game-body{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+.ann-journey-panel .ann-journey small{display:none}
+.ann-journey-panel .ann-journey{grid-template-columns:repeat(6,1fr)}
+.ann-cover.compact{padding:12px;background-size:auto,62% auto,auto}
+.ann-cover small{letter-spacing:.06em}
+.ann-journey-panel .ann-preview .btn{min-width:0}
+}
+@media(max-height:490px) and (orientation:landscape){
+.ann-journey-panel .ann-cover.compact,.ann-journey-panel>.ann-art-0{display:none}
+.ann-journey-panel .ann-journey small{display:none}
+}
