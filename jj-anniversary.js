@@ -337,7 +337,7 @@
     restart();
   }
   function tile(piece) {
-    return `<span class="ann-tile ann-tile-${correctTiles.indexOf(piece)}" aria-hidden="true">${chapterArt(4,true)}</span>`;
+    return `<span class="ann-tile ann-tile-${correctTiles.indexOf(piece)}" aria-hidden="true"><span class="ann-dawn"></span></span>`;
   }
 
   function rehearsal() {
@@ -433,12 +433,15 @@
     function speech(who,es,en) {
       return `<div class="ann-story-speech ann-speaker-${who}"><span class="ann-story-face ann-face-${who}" aria-hidden="true"></span><div><strong>${who==='julisa'?'Julie':who==='jesus'?'Jesús':'Sani'}</strong><p>${bi(es,en)}</p></div></div>`;
     }
+    function vignette(row,live=false) {
+      return `<div class="ann-vignette ann-v${row}${live?' ann-live':''}" aria-hidden="true"><i></i></div>`;
+    }
     function story() {
       const meter=`<div class="ann-story-meter"><span>${bi('Preparando la noche','Getting the night ready')}</span><strong>${storyStep+1}/3</strong></div><div class="ann-story-track"><i style="width:${(storyStep+1)*100/3}%"></i></div>`;
       if(storyStep===0) return meter+`<h2>${bi('El plan perfecto… según quién','The perfect plan… depending on who you ask')}</h2>
         ${speech('sani','¡Tres comidas! Ya no agreguen otras veinte ideas.','Three meals! Please don’t add another twenty ideas.')}
         ${speech('julisa','Bueno, ¿y qué vamos a comer mientras vemos la película?','Okay, what are we having during the movie?')}
-        <p class="ann-story-question">${bi('Elijan una botana para compartir.','Choose a snack to share.')}</p>
+        <p class="ann-story-question">${bi('Elige una botana para tu versión de la historia.','Pick a snack for your version of the story.')}</p>
         <div class="ann-snack-choices">${Object.entries(snacks).map(([key,item])=>button('story-snack',item.icon+' '+item.label[0],item.icon+' '+item.label[1],key)).join('')}</div>`;
       if(storyStep===1) return meter+`<h2>${bi('La noche apenas comienza','The night is just beginning')}</h2>
         <div class="ann-story-item">${snacks[snack].icon} ${bi(...snacks[snack].label)}</div>
@@ -465,10 +468,10 @@
       return `<h2>${bi('¿De dónde vino el ruido?','Where did that noise come from?')} · ${round}/4</h2>`
          + `<div class="ann-level-meter" aria-label="${say('Rondas','Rounds')}">${Array.from({length:4},(_,i)=>`<span class="${i<round-1?'done':i===round-1?'current':''}">${i+1}</span>`).join('')}</div>`
         + (sequenceFails>=2 ? readout('Yuki: Sin prisas, separen los símbolos en grupos de tres.','Yuki: Take your time; split the symbols into groups of three.') : '')
-        + `<div class="ann-game-rule"><strong>${reversed?bi('Modo espejo','Mirror mode'):(!clue && !preview ? bi('Tu turno · Marca lo que escuches','Your turn · Enter what you hear') : bi('Modo directo','Direct mode'))}</strong><span>${reversed?bi('Lean la pista desde el último símbolo hasta el primero.','Read the clue from the last symbol to the first.'):(!clue && !preview ? bi('Sigue el orden que te dicte tu pareja.','Follow the order your partner gives you.') : bi('Lean de izquierda a derecha.','Read from left to right.'))}</span></div>`
-        + (clue ? readout(...(preview ? (reversed?['Introduce los símbolos de derecha a izquierda.','Enter the symbols from right to left.']:['Marca los símbolos en este orden.','Enter the symbols in this order.'])
-          : (reversed?['Lee la pista de derecha a izquierda a tu pareja.','Read the clue from right to left to your partner.']:['Lee estos símbolos en orden a tu pareja.','Read these symbols to your partner in order.'])))
-          + `<ol class="ann-clue ${reversed?'ann-clue-mirror':''}">${(reversed?[...clue].reverse():[...clue]).map(d => `<li>${symbol(d)}</li>`).join('')}</ol>` : '')
+        + `<div class="ann-game-rule"><strong>${reversed?bi('Modo espejo','Mirror mode'):(!clue && !preview ? bi('Tu turno · Marca lo que escuches','Your turn · Enter what you hear') : bi('Modo directo','Direct mode'))}</strong><span>${reversed?bi('Empiecen por el 1 y sigan los números hasta el final.','Start at 1 and follow the numbers to the end.'):(!clue && !preview ? bi('Sigue el orden que te dicte tu pareja.','Follow the order your partner gives you.') : bi('Lean de izquierda a derecha.','Read from left to right.'))}</span></div>`
+        + (clue ? readout(...(preview ? (reversed?['Marca los símbolos en orden numérico.','Enter the symbols in numbered order.']:['Marca los símbolos en este orden.','Enter the symbols in this order.'])
+          : (reversed?['Díctale a tu pareja los símbolos en orden numérico.','Read the symbols to your partner in numbered order.']:['Lee estos símbolos en orden a tu pareja.','Read these symbols to your partner in order.'])))
+          + `<ol class="ann-clue ${reversed?'ann-clue-mirror':''}">${(reversed?[...clue].reverse():[...clue]).map((d,i) => `<li><b class="ann-order">${reversed?count-i:i+1}</b>${symbol(d)}</li>`).join('')}</ol>` : '')
         + ((!clue || preview)
           ? 
           `<div class="ann-code-slots" aria-live="polite">${Array.from({length:count},(_,i)=>`<span class="${i===digits.length?'current':''} ${i<digits.length?'filled':''}">${i<digits.length?symbols[digits[i]][0]:'·'}</span>`).join('')}</div><p class="ann-selection">${digits.length}/${count}</p>
@@ -484,7 +487,8 @@
           <button type="button" class="btn secondary" data-anniversary-action="dance_retry" hidden>${bi('Repetir ronda','Retry round')}</button>`
         : button('dance_ready','Estoy listo','I’m ready','',busy || data.dance_ready.includes(me)) +
           (data.dance_ready.includes(me) ? status('Esperando a tu pareja.','Waiting for your partner.') : '');
-      return `<h2>${bi('A la cuenta de tres','On the count of three')} · ${Math.min(danceLevels,(data.dance_wins||0)+1)}/${danceLevels}</h2>${readout('Superen tres coreografías de 16 pulsos. Acierten juntos al menos 12 de 16; cada ronda exige más precisión.','Clear three 16-beat routines. Match at least 12 of 16 beats together; each round demands more precision.')}<p class="ann-dance-score">${bi('Rondas superadas','Rounds cleared')}: ${data.dance_wins||0}/${danceLevels}</p><div class="ann-game-rule"><strong>${bi(...([['Paso básico','Basic step'],['Ritmo variable','Variable rhythm'],['Coreografía final','Final choreography']][Math.min(2,data.dance_wins||0)]))}</strong><span>${bi('Sigue la luz, no un ritmo fijo.','Follow the light, not a fixed rhythm.')}</span></div>${line}`;
+      if(data.dance_start)return vignette(2,true)+line;
+      return vignette(2)+`<h2>${bi('A la cuenta de tres','On the count of three')} · ${Math.min(danceLevels,(data.dance_wins||0)+1)}/${danceLevels}</h2>${readout('Superen tres coreografías de 16 pulsos. Acierten juntos al menos 12 de 16; cada ronda exige más precisión.','Clear three 16-beat routines. Match at least 12 of 16 beats together; each round demands more precision.')}<p class="ann-dance-score">${bi('Rondas superadas','Rounds cleared')}: ${data.dance_wins||0}/${danceLevels}</p><div class="ann-game-rule"><strong>${bi(...([['Paso básico','Basic step'],['Ritmo variable','Variable rhythm'],['Coreografía final','Final choreography']][Math.min(2,data.dance_wins||0)]))}</strong><span>${bi('Sigue la luz, no un ritmo fijo.','Follow the light, not a fixed rhythm.')}</span></div>${line}`;
     }
 
     function puzzle() {
@@ -493,11 +497,11 @@
         aria-label="${say('Casilla','Slot')} ${i+1}${id ? ', '+say('ocupada','occupied') : ''}" ${busy?'disabled':''}>${id?tile(id):i+1}${id?`<span class="ann-piece-owner ${id<=6?'jesus':'julisa'}" aria-hidden="true">${id<=6?'J':'Ju'}</span>`:''}</button>`).join('');
       return `<h2>${bi('La foto del amanecer','The sunrise picture')}</h2>
         ${readout('Toca una de tus piezas y luego una casilla. Toca una pieza tuya del tablero para retirarla.','Tap one of your pieces, then a slot. Tap one of your pieces on the board to remove it.')}
-        ${piece?`<p class="ann-piece-selected">${bi('Pieza seleccionada','Selected piece')}: ${piece} · ${bi('Elige una casilla','Choose a slot')}</p>`:''}
+        ${piece?`<p class="ann-piece-selected" role="status">${bi('Pieza seleccionada','Selected piece')}: ${piece} · ${bi('Elige una casilla','Choose a slot')}</p>`:''}
         <div class="ann-puzzle">${board}</div><div class="ann-owner-legend"><span>${bi('Jesús','Jesús')}: ${data.tiles.filter(id=>id>0&&id<=6).length}/6</span><span>Julie: ${data.tiles.filter(id=>id>6).length}/6</span></div><div class="ann-deck">${deck.map(id => `<button type="button" class="${puzzleHint?.piece===id?'ann-hint-piece':''}" data-anniversary-action="piece" data-value="${id}"
           aria-label="${say('Pieza','Piece')} ${id}" aria-pressed="${piece===id}" ${busy||data.tiles.includes(id)?'disabled':''}>${tile(id)}</button>`).join('')}</div>
         <p class="ann-puzzle-count" aria-live="polite">${bi('Piezas colocadas','Pieces placed')} · ${data.tiles.filter(Boolean).length}/12</p>
-        <div class="ann-puzzle-tools">${button('puzzle-hint','Pista de Yuki','Yuki’s hint','',busy || puzzleHints>=3 || data.puzzle_ready.includes(me))}<small>${bi('Pistas disponibles','Hints left')}: ${3-puzzleHints}/3</small>${button('puzzle-reference',puzzleReference?'Ocultar referencia':'Ver referencia',puzzleReference?'Hide reference':'View reference','',busy)}</div>${puzzleReference?`<div class="ann-reference">${chapterArt(4)}<p>${bi('Referencia visual · sin números ni solución','Visual reference · no numbers or solution')}</p></div>`:''}
+        <div class="ann-puzzle-tools">${button('puzzle-hint','Pista de Yuki','Yuki’s hint','',busy || puzzleHints>=3 || data.puzzle_ready.includes(me))}<small>${bi('Pistas disponibles','Hints left')}: ${3-puzzleHints}/3</small>${button('puzzle-reference',puzzleReference?'Ocultar referencia':'Ver referencia',puzzleReference?'Hide reference':'View reference','',busy)}</div>${puzzleReference?`<div class="ann-reference"><img class="ann-dawn-photo" src="assets/anniversary-jxj/dawn.webp" alt="Jesús &amp; Julie"><p>${bi('Referencia visual · sin números ni solución','Visual reference · no numbers or solution')}</p></div>`:''}
 
         ${puzzleHint?readout('Pieza dorada → casilla azul. Si está ocupada, retírenla primero.','Gold piece → blue slot. If occupied, remove that piece first.'):''}
         ${puzzleFails>=2?readout('Yuki: Revisen el cielo y los bordes de la imagen. ¡No se rindan!','Yuki: Check the sky and the edges of the picture. Don’t give up!'):''}
@@ -509,14 +513,15 @@
       const date = data.unlocked_at ? new Intl.DateTimeFormat(say('es-MX','en-US'),{dateStyle:'long',timeZone:'America/Matamoros'}).format(new Date(data.unlocked_at)) : say('Vista previa','Preview');
       return `<div class="ann-finale">
         <div class="ann-celebration" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.18}s;--r:${i*57}deg"> ${['✦','♡','✧'][i%3]}</i>`).join('')}</div>
-        <img class="ann-portrait" src="assets/anniversary-jxj/portrait.webp" alt="Jesús & Julie"><div class="ann-finale-medal" aria-hidden="true">J <b>♡</b> J</div>
+        ${vignette(3)}<div class="ann-finale-medal" aria-hidden="true">J <b>♡</b> J</div>
         <p class="ann-finale-kicker">${bi('Aventura completada','Adventure completed')}</p>
         <h2>${bi('Hasta que salga el sol','Until the sun comes up')}</h2>
-        ${chapterArt(4)}
+        <img class="ann-dawn-photo" src="assets/anniversary-jxj/dawn.webp" alt="Jesús &amp; Julie">
         <p>${bi('De una pregunta a otra, de un susto a una risa, llegamos juntos al amanecer. Gracias por ser mi coincidencia favorita.','From one question to the next, from a scare to a laugh, we reached the sunrise together. Thank you for being my favorite coincidence.')}</p>
+        <a class="btn ann-download" href="assets/anniversary-jxj/dawn.webp" download="JxJ-amanecer.webp">${bi('Guardar ilustración','Save artwork')}</a>
         <div class="ann-finale-stats"><div><strong>4/4</strong><span>${bi('Códigos','Codes')}</span></div><div><strong>3/3</strong><span>${bi('Bailes','Dances')}</span></div><div><strong>12/12</strong><span>${bi('Piezas','Pieces')}</span></div></div>
-        <div class="ann-keepsake"><span>✧ JxJ ✧</span><h3>${bi('Un amanecer para recordar','A sunrise to remember')}</h3><p>Jesús &amp; Julie · ${esc(date)}</p>${button('keepsake','Guardar recuerdo','Save keepsake')}</div>
-        <div class="ann-reveal"><span aria-hidden="true">✧</span><h2>${bi('Shorts JxJ desbloqueado','Shorts JxJ unlocked')}</h2><p>${bi(...shortTitle)}</p><div class="ann-scene ann-cover" aria-hidden="true"></div></div>
+        <details class="ann-talk"><summary>${bi('Guardar nuestro recuerdo','Save our memory')}</summary><div class="ann-keepsake"><span>✧ JxJ ✧</span><h3>${bi('Un amanecer para recordar','A sunrise to remember')}</h3><p>Jesús &amp; Julie · ${esc(date)}</p>${button('keepsake','Guardar recuerdo','Save keepsake')}</div>
+        </details><div class="ann-reveal"><span aria-hidden="true">✧</span><h2>${bi('Shorts JxJ desbloqueado','Shorts JxJ unlocked')}</h2><p>${bi(...shortTitle)}</p></div>
         <div class="ann-actions">${button('short','Ver el episodio','Watch the episode')} ${button('review-comic','Volver a leer el cómic','Read the comic again')}</div>
         <details ${endingReview?'open':''}><summary>${bi('Ver los otros finales','See the other endings')}</summary>
         <div class="ann-actions">${storyOptions(true)}</div>${endingReview?ending(endingReview):''}</details>
@@ -537,7 +542,7 @@
       if (!data.joined.includes(me)) body = readout('Cada quien entra desde su perfil. La historia empieza cuando estén los dos.','Join from your own profile. The story starts when you’re both here.') + button('join','Entrar con mi perfil','Join with my profile','',busy);
       else if (data.joined.length < 2) body = status('Esperando a que tu pareja entre desde Eventos.','Waiting for your partner to join from Events.');
       else if (data.stage === 0) body = story();
-      else if (data.stage === 1) body = (data.sequence_round === 0 ? ending(data.route) : '') + sequence();
+      else if (data.stage === 1) body = vignette(1)+(data.sequence_round===0?`<details class="ann-talk"><summary>${bi('Recordar el plan','Review our plan')}</summary>${ending(data.route)}</details>`:'')+sequence();
       else if (data.stage === 2) body = rhythm();
       else if (data.stage === 3 || comicReview) {
         const finished=data.comic_read.includes(me);
@@ -571,10 +576,9 @@
         </header>
         ${preview?`<details class="ann-switch"><summary>${bi('Ensayo privado · Cambiar capítulo','Private preview · Switch chapter')}</summary>${previewControls}</details>`:''}
         ${joined?journeyBar(visualStage):''}
-        ${!preview && offline?`<p class="ann-connection offline" role="status">${bi('Reconectando… Tu avance se conserva.','Reconnecting… Your progress is safe.')}</p>`:''}
-        ${!joined?`<div class="ann-roll"><img src="assets/anniversary-jxj/duo.png" alt="">${['jesus','julisa'].map((id,i)=>`<span>${i?'Julie':'Jesús'} · ${data.joined.includes(id)?bi('Dentro','Joined'):bi('Por entrar','Waiting')}</span>`).join('')}</div>`:''}
-        ${joined && visualStage===0 && !storyStep?chapterArt(0):''}
-        ${joined && (visualStage===1 || visualStage===2) && !data.dance_start?`<details class="ann-switch"><summary>${bi('Ver escena','View scene')}</summary>${chapterArt(visualStage)}</details>`:''}
+        ${!preview?`<p class="ann-connection offline" role="status" ${offline?'':'hidden'}>${bi('Reconectando… Tu avance se conserva.','Reconnecting… Your progress is safe.')}</p>`:''}
+        ${!joined?`<div class="ann-roll"><img src="assets/anniversary-jxj/duo.png" alt="">${['jesus','julisa'].map((id,i)=>`<span class="${data.joined.includes(id)?'ann-here':''}">${i?'Julie':'Jesús'}<small>${data.joined.includes(id)?bi('✓ Dentro','✓ Joined'):bi('Por entrar','Waiting')}</small></span>`).join('')}</div>`:''}
+        ${joined && visualStage===0?vignette(storyStep===2 && chosenRoute==='dance'?2:storyStep===2?1:0):''}
         <div class="ann-game-body">${body}</div>
         <p class="ann-status" role="status" aria-live="polite">${esc(notice)}</p>
         ${preview ? button('profile','Volver a Perfiles','Back to Profiles') : button('events','Volver a Eventos','Back to Events')}</section>`;
@@ -604,7 +608,7 @@
       try {
         const next = await request();
         if (current() && !busy) {const recovered=offline;offline=false;update(next);if(recovered)paint();}
-      } catch { if(current()&&!offline){offline=true;const label=root.querySelector('.ann-connection');if(label){label.classList.add('offline');label.innerHTML=bi('Reconectando… Tu avance se conserva.','Reconnecting… Your progress is safe.');}} }
+      } catch { if(current()&&!offline){offline=true;const label=root.querySelector('.ann-connection');if(label){label.hidden=false;label.classList.add('offline');label.innerHTML=bi('Reconectando… Tu avance se conserva.','Reconnecting… Your progress is safe.');}} }
       finally { polling = false; }
     }
     async function act(action,value = null,round = null) {
@@ -652,12 +656,15 @@
       const pulse = elapsed>=0 && Math.abs(elapsed-pattern[nearest])<=beatWindow(data.dance_wins) ? nearest : -1;
       if (pulse!==lastPulse) {
         lastPulse = pulse;
+        const dancers=root.querySelector('.ann-live i');
+        if(dancers && pulse>=0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+          dancers.style.backgroundPositionX=[0,100/3,200/3,100,200/3,100/3][pulse%6]+'%';
         root.querySelectorAll('.ann-beats i').forEach((light,i) => light.classList.toggle('lit',pulse===i));
         root.querySelector('#ann-rhythm-target')?.classList.toggle('lit',pulse>=0);
       }
       const label = root.querySelector('#ann-beat-label');
       const text = elapsed < 0 ? String(Math.ceil(-elapsed/1000))
-        : elapsed < 14000 ? say('¡Ahora!','Now!')
+        : elapsed < 14000 ? (pulse<0?say('Espera…','Wait…'):beatMask[pulse]?say('¡Bien!','Nice!'):say('¡Ahora!','Now!'))
         : say('Comprobando la ronda…','Checking the round…');
       if (label && label.textContent !== text) label.textContent = text;
       if (elapsed > 14000 && !data.submitted && !scoreSending && !busy && !document.hidden && Date.now()-lastScoreAttempt>=1500) {
@@ -736,7 +743,12 @@
         if(index<0){notice=say('Tus piezas están bien. Ayuda a tu pareja.','Your pieces are correct. Help your partner.');return paint();}
         puzzleHint={piece:correctTiles[index],slot:index+1}; puzzleHints++; notice=''; return paint();
       }
-      if (action === 'piece') { piece = piece===Number(value)?0:Number(value); notice=''; return paint(); }
+      if (action === 'piece') {
+        piece = piece===Number(value)?0:Number(value); notice=''; paint();
+        const board=root.querySelector('.ann-puzzle');
+        if(piece && board && board.getBoundingClientRect().top<0)board.scrollIntoView({block:'center'});
+        return;
+      }
       if (action === 'slot') {
         const occupant = data.tiles[Number(value)-1];
         if (piece && occupant) {notice=say('Esa casilla está ocupada. Deselecciona tu pieza para retirar una del tablero.','That slot is occupied. Deselect your piece to remove one from the board.');return paint();}

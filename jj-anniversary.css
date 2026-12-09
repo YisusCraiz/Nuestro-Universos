@@ -151,7 +151,7 @@
 .ann-preview {border-bottom: 1px solid var(--ann-line);margin-bottom: 1.25rem}
 .ann-preview .btn {background: #35314b;color: var(--ann-ink);border: 1px solid var(--ann-line)}
 .ann-film-frame,.ann-cover {background-image:url('assets/anniversary-jxj/episode.webp');background-size:200% 300%;background-position:0 0}
-.ann-cover > *, .ann-cover::before,.ann-short::before {display:none}
+.ann-scene.ann-cover > *, .ann-cover::before,.ann-short::before {display:none}
 .ann-short {background:#201b29;aspect-ratio:auto;padding-bottom:clamp(55px,10vw,72px)}
 .ann-film-frame {width:100%;aspect-ratio:3/2;transform-origin:center}
 .ann-short .ann-bubble {top:auto;bottom:3px;margin:0;max-width:90%;color:#241a27}
@@ -617,3 +617,33 @@
 .ann-night .ann-rooms::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 90%,#21172f88)}
 .ann-night .ann-frame-3 .ann-rooms::after{background:linear-gradient(#16103c44,#16103c11 75%,#15112588)}
 .ann-night::before{content:"";position:absolute;width:0;height:0;background-image:url(assets/anniversary-jxj/blink.webp),url(assets/anniversary-jxj/poses.webp)}
+
+/* JxJ · de la película a la terraza */
+.ann-roll{gap:10px}
+.ann-roll>span{padding:10px;border-radius:14px;background:#241d34;border:1px solid #544561;font-weight:700}
+.ann-roll small{display:block;margin-top:4px;color:#dac7df;font-weight:400}
+.ann-roll .ann-here{border-color:#8ccebb}
+.ann-here small{color:#aef4db}
+.ann-journey-panel .ann-connection[hidden]{display:none}
+.ann-vignette{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;height:clamp(128px,26vw,205px);border-radius:16px;margin:0 auto 12px;background:linear-gradient(90deg,#18152a80,transparent,#18152a80),url(assets/anniversary-jxj/rooms.webp) center top/100% auto;background-repeat:no-repeat;background-color:#261e39;--line:0%}
+.ann-vignette i{display:block;height:100%;aspect-ratio:1;background:url(assets/anniversary-jxj/story.webp) 0% var(--line)/400% 400% no-repeat;filter:drop-shadow(0 6px 5px #150f3099);animation:ann-couple 3.2s steps(1,end) infinite}
+.ann-vignette.ann-v1{--line:33.33333%;height:125px;background-position:center,0 0;background-size:cover,200% auto}
+.ann-vignette.ann-v2{--line:66.66667%;background:radial-gradient(ellipse at top,#e8a86566,transparent 62%),linear-gradient(165deg,#231538,#6d354c 80%,#382135 81%)}
+.ann-v2::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#ffd488 1px,transparent 2px) 0 0/29px 33px;opacity:.55}
+.ann-v2.ann-live{height:clamp(86px,19vw,135px);margin-bottom:0}
+.ann-live i{animation:none}
+.ann-v3{--line:100%;background-position:center,center bottom}
+.ann-v3 i{animation:ann-gift-story 4s steps(1,end) forwards}
+@keyframes ann-couple{0%,100%{background-position-x:0}19%,86%{background-position-x:33.33333%}35%,72%{background-position-x:66.66667%}51%{background-position-x:100%}}
+@keyframes ann-gift-story{0%{background-position-x:0}22%{background-position-x:33.33333%}46%{background-position-x:66.66667%}73%,100%{background-position-x:100%}}
+.ann-clue li{position:relative}
+.ann-clue li .ann-order{position:absolute;top:3px;left:4px;font:700 12px system-ui;color:#9ad7ff}
+.ann-stage-1 .ann-clue.ann-clue-mirror li:last-child{border-color:#ffda91;box-shadow:0 0 0 1px #ffda91}
+.ann-dawn{position:absolute;display:block;width:400%;height:300%;left:calc(-100% * var(--column));top:calc(-100% * var(--row));background:url(assets/anniversary-jxj/dawn.webp) center/100% 100% no-repeat}
+.ann-stage-4 .ann-puzzle{gap:2px}
+.ann-dawn-photo{display:block;width:min(100%,520px);height:auto;margin:12px auto;border-radius:15px}
+.ann-download{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.ann-stage-5 .ann-finale .ann-vignette{width:100%}
+@media(prefers-reduced-motion:reduce){.ann-vignette i{animation:none;background-position-x:66.66667%}.ann-v3 i{background-position-x:100%}}
+@media(max-height:490px) and (orientation:landscape){.ann-stage-2 .ann-game-body:has(.ann-live){display:grid;grid-template-columns:35% 1fr;align-items:center}.ann-stage-2 .ann-live{grid-column:1;grid-row:1/6;height:135px}.ann-stage-2 .ann-live~*{grid-column:2}.ann-stage-2 .ann-rhythm-target{margin:3px auto}}
+.ann-vignette{grid-template-rows:100%;grid-template-columns:100%}.ann-vignette i{width:auto;max-width:100%}.ann-journey-panel header.ann-cover>div{display:block}
