@@ -513,16 +513,30 @@
       const date = data.unlocked_at ? new Intl.DateTimeFormat(say('es-MX','en-US'),{dateStyle:'long',timeZone:'America/Matamoros'}).format(new Date(data.unlocked_at)) : say('Vista previa','Preview');
       return `<div class="ann-finale">
         <div class="ann-celebration" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.18}s;--r:${i*57}deg"> ${['✦','♡','✧'][i%3]}</i>`).join('')}</div>
-        ${vignette(3)}<div class="ann-finale-medal" aria-hidden="true">J <b>♡</b> J</div>
-        <p class="ann-finale-kicker">${bi('Aventura completada','Adventure completed')}</p>
-        <h2>${bi('Hasta que salga el sol','Until the sun comes up')}</h2>
-        <img class="ann-dawn-photo" src="assets/anniversary-jxj/dawn.webp" alt="Jesús &amp; Julie">
-        <p>${bi('De una pregunta a otra, de un susto a una risa, llegamos juntos al amanecer. Gracias por ser mi coincidencia favorita.','From one question to the next, from a scare to a laugh, we reached the sunrise together. Thank you for being my favorite coincidence.')}</p>
-        <a class="btn ann-download" href="assets/anniversary-jxj/dawn.webp" download="JxJ-amanecer.webp">${bi('Guardar ilustración','Save artwork')}</a>
+        <div class="ann-postcard">
+          <img src="assets/anniversary-jxj/dawn.webp" alt="${say('Jesús y Julie intercambian rosas de papel al amanecer','Jesús and Julie exchange paper roses at sunrise')}">
+          <div class="ann-postmark">J ♡ J</div>
+          <div class="ann-post-title"><small>${bi('✓ Aventura completada','✓ Adventure complete')}</small>
+          <h2>${bi('Hasta que salga el sol','Until the sun comes up')}</h2></div>
+        </div>
+        <div class="ann-signature">Jesús &amp; Julie　·　${esc(date)}</div>
+        <details class="ann-letter">
+          <summary><span aria-hidden="true">✉</span> ${bi('Una carta para Julie','A letter for Julie')}</summary>
+          <div>${vignette(3)}
+            <p>Julie,</p>
+            <p>${bi('Dijimos «cinco minutos más» y se nos hizo de día. Todavía me da risa pensar que los dos estábamos esperando que el otro colgara.','We said “five more minutes” and the sun came up. I still laugh when I think about how we were both waiting for the other to hang up.')}</p>
+            <p>${bi('Tú guardas las flores aunque se marchiten. Yo quiero guardar esa mañana. Por eso te hice estas rosas de papel y un amanecer al que podemos volver.','You keep the flowers even after they wilt. I want to keep that morning. So I made you these paper roses and a sunrise we can come back to.')}</p>
+            <p>${bi('¿Me regalas otros cinco minutos?','Can I have five more minutes?')}</p>
+            <em>${bi('Con amor, Jesús','Love, Jesús')}</em>
+          </div>
+        </details>
+        <div class="ann-ticket"><small>SHORTS JxJ　·　0:38</small><strong>${bi(...shortTitle)}</strong>${button('short','▶ Ver el episodio','▶ Watch the episode')}</div>
         <div class="ann-finale-stats"><div><strong>4/4</strong><span>${bi('Códigos','Codes')}</span></div><div><strong>3/3</strong><span>${bi('Bailes','Dances')}</span></div><div><strong>12/12</strong><span>${bi('Piezas','Pieces')}</span></div></div>
-        <details class="ann-talk"><summary>${bi('Guardar nuestro recuerdo','Save our memory')}</summary><div class="ann-keepsake"><span>✧ JxJ ✧</span><h3>${bi('Un amanecer para recordar','A sunrise to remember')}</h3><p>Jesús &amp; Julie · ${esc(date)}</p>${button('keepsake','Guardar recuerdo','Save keepsake')}</div>
-        </details><div class="ann-reveal"><span aria-hidden="true">✧</span><h2>${bi('Shorts JxJ desbloqueado','Shorts JxJ unlocked')}</h2><p>${bi(...shortTitle)}</p></div>
-        <div class="ann-actions">${button('short','Ver el episodio','Watch the episode')} ${button('review-comic','Volver a leer el cómic','Read the comic again')}</div>
+        <details class="ann-talk"><summary>${bi('Guardar nuestros recuerdos','Save our memories')}</summary>
+          <div class="ann-actions"><a class="btn ann-download" href="assets/anniversary-jxj/dawn.webp" download="JxJ-amanecer.webp">${bi('Guardar ilustración','Save artwork')}</a>
+          ${button('keepsake','Guardar recuerdo','Save keepsake')}</div>
+        </details>
+        <div class="ann-actions">${button('review-comic','Releer Cinco minutos más','Reread Five More Minutes')}</div>
         <details ${endingReview?'open':''}><summary>${bi('Ver los otros finales','See the other endings')}</summary>
         <div class="ann-actions">${storyOptions(true)}</div>${endingReview?ending(endingReview):''}</details>
         </div>`;
@@ -829,4 +843,5 @@
     JJ.cleanups.push(() => cancelAnimationFrame(frame));
   }
 })();
+
 
