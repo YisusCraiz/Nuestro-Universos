@@ -28,12 +28,12 @@
     }
   };
   const comic = [
-    ['¿Una pregunta antes de dormir?', 'One question before we sleep?'],
-    ['Una pregunta se convirtió en otra.', 'One question turned into another.'],
-    ['Y luego perdimos la noción de la hora.', 'And then we lost track of time.'],
-    ['Nos quedamos dormidos con la llamada abierta.', 'We fell asleep with the call still open.'],
-    ['La primera luz entró por la ventana.', 'The first light came through the window.'],
-    ['Y al despertar, seguimos hablando.', 'And when we woke up, we kept talking.']
+    ['La llamada','The call','Si pudiéramos salir ahorita, ¿adónde iríamos?','If we could go out right now, where would we go?'],
+    ['Una pregunta más','One more question','¿Qué detalle de nuestra primera cita todavía recuerdas?','What little detail do you remember from our first date?'],
+    ['Entre estrellas','Among the stars','¿Qué palabra me enseñarías en tu idioma esta noche?','What word would you teach me in your language tonight?'],
+    ['Buenas noches','Good night','¿Qué te gusta escuchar antes de dormir?','What do you like to hear before falling asleep?'],
+    ['La primera luz','First light','¿Qué prepararíamos para desayunar juntos?','What would we make for breakfast together?'],
+    ['Aquí sigo','Still here','¿Qué te gustaría repetir en nuestro próximo aniversario?','What would you like to do again on our next anniversary?']
   ];
   const symbols = [
     ['☾', 'Luna', 'Moon'], ['✦', 'Estrella', 'Star'], ['♡', 'Corazón', 'Heart'], ['◇', 'Rombo', 'Diamond']
@@ -228,40 +228,40 @@
 
   const readout = (es,en) => `<p>${bi(es,en)}</p>`;
   const comicDialogues = [
-    [['julisa','¿Una pregunta antes de dormir?','One question before we sleep?'],['jesus','Solo una… lo prometo.','Just one… I promise.']],
-    [['jesus','Entonces tengo otra pregunta.','Then I have another question.'],['julisa','No, no, no… bueno, una más.','No, no, no… okay, one more.']],
-    [['julisa','¿Ya viste la hora?','Have you seen the time?'],['jesus','Contigo se me olvida.','I lose track of time with you.']],
-    [['jesus','Buenas noches, Julie.','Good night, Julie.'],['julisa','Buenas noches, Silly.','Good night, Silly.']],
-    [['jesus','Ya salió el sol…','The sun is already up…'],['julisa','Cinco minutos más.','Five more minutes.']],
-    [['julisa','¿Sigues ahí?','Are you still there?'],['jesus','Aquí sigo.','I’m still here.']]
+    [['julisa','Una pregunta y nos dormimos, ¿sí?','One question and then we sleep, okay?'],['jesus','Sí. ¿Cuándo te vuelvo a ver?','Okay. When do I get to see you again?']],
+    [['jesus','¿Y si la próxima vez te llevo flores de papel?','What if I bring you paper flowers next time?'],['julisa','No, no, no… ¿y quién dijo que tiré las otras?','No, no, no… who said I threw the others away?']],
+    [['julisa','¿Sigues buscando cómo decirlo en inglés?','Still trying to figure out how to say it in English?'],['jesus','Sí… pero «te extraño» me sale más bonito en español.','Yeah… but “I miss you” sounds sweeter when I say it in Spanish.']],
+    [['jesus','Buenas noches, Julie. Ahora sí voy a colgar.','Good night, Julie. I’m really hanging up this time.'],['julisa','Buenas noches, Silly. Tú primero.','Good night, Silly. You first.']],
+    [['jesus','Julie… dejaste la llamada abierta. Ya salió el sol.','Julie… you left the call on. The sun’s up.'],['julisa','Tú también. Cinco minutos más…','So did you. Five more minutes…']],
+    [['julisa','¿Sigues ahí?','Are you still there?'],['jesus','Aquí sigo. Y ya sé qué flores voy a hacerte.','I’m still here. And I know what flowers I’m making you.']]
   ];
-  const comicFX = [
-    ['♡','✧'], ['!','♫'], ['✦','☾'], ['z z z','☾'], ['☀','✧'], ['♡','♡']
-  ];
-  function comicSprites(page) {
-    return ['jesus','julisa'].map((handle,i)=>`<span class="ann-comic-actor ann-${handle}" aria-hidden="true"><span class="ann-actor-rig">
-      <img class="ann-pose ann-pose-rest" alt="" src="assets/bombitas/matching-pajamas-v2-${handle}.webp">
-      <span class="ann-pose ann-pose-cafe ann-atlas ann-${handle}"></span>
-      <span class="ann-pose ann-pose-astral ann-atlas ann-${handle}"></span>
-      <span class="ann-pose ann-pose-casual ann-atlas ann-${handle}"></span></span>
-      <span class="ann-actor-emote">${comicFX[page][i]}</span></span>`).join('');
+  const comicFX = [['♡','✧'],['✿','!'],['…','☾'],['z z','z z'],['☀','…'],['♡','♡']];
+  function nightView(page) {
+    const day=page>=4;
+    const buildings=Array.from({length:19},(_,i)=>{
+      const y=130+(i*37%61);
+      return `<rect x="${i*22}" y="${y}" width="23" height="100" fill="${i%2?'#292440':'#373052'}"/><path d="M${i*22+4} ${y+9}h4m5 0h3m-12 9h4" stroke="#ffce91" stroke-width="4" opacity="${day?.25:.8}"/>`;
+    }).join('');
+    const sky=day?'<path d="M52 45q7 -5 14 1q6 -7 14 -6 M320 70q6 -4 11 1q4 -6 11 -5" fill="none" stroke="#814d62" stroke-width="2"/>':
+      Array.from({length:35},(_,i)=>`<circle cx="${(i*93+page*11)%400}" cy="${(i*59)%125}" r="${i%4?.85:1.65}" fill="#fff0c9"/>`).join('');
+    return `<svg class="ann-horizon" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">${sky}
+      ${page===2?'<path d="M34 57L84 20L135 46L167 28L242 51L324 22" stroke="#ffecce" opacity=".6" fill="none"/>':''}
+      <path d="M0 165Q61 105 159 150T400 116V220H0Z" fill="#71567f" opacity=".65"/>${buildings}
+      <path d="M0 200Q120 188 202 202T400 196V220H0Z" fill="#19172e"/></svg>`;
   }
   function comicPage(page) {
-    const dialogue = comicDialogues[page].map(([who,es,en],i)=>`<span class="ann-comic-dialog ann-dialog-${i}" data-speaker="${who}">${bi(es,en)}</span>`).join('');
-    const times = ['23:40','00:35','02:10','03:48','06:15','07:02'];
-    const shots=[['La llamada','The call'],['Una pregunta más','One more question'],['Entre estrellas','Among the stars'],['Buenas noches','Good night'],['La primera luz','First light'],['Aquí sigo','Still here']];
-    return `<figure class="ann-comic ann-motion-comic" data-comic-page="${page}"><div class="ann-scene ann-comic-frame ann-frame-${page}" data-first-speaker="${comicDialogues[page][0][0]}">
-      <div class="ann-comic-sky" aria-hidden="true"></div>
-      <div class="ann-call" aria-hidden="true">${comicSprites(page)}</div>
-      <span class="ann-comic-time" aria-hidden="true">◉ · ${times[page]}</span>
-      <span class="ann-comic-shot">${bi(...shots[page])}</span>
-      <span class="ann-comic-particles" aria-hidden="true">✦　·　✧　·　✦</span>
-      ${dialogue}<span class="ann-comic-progress" aria-hidden="true"></span></div>
-      <figcaption>${bi(...comic[page])}</figcaption>
-      <div class="ann-comic-tools"><small>${bi('Escena animada · 24 segundos','Animated scene · 24 seconds')}</small>
-      <div class="ann-comic-seek"><label>${bi('Tiempo de escena','Scene time')} <output>0:00 / 0:24</output></label><input type="range" min="0" max="24000" step="100" value="0" aria-label="${say('Tiempo de escena','Scene time')}"></div>
-      ${button('comic-replay','Repetir escena','Replay scene')} ${button('comic-pause','Pausar','Pause')}</div>
-      <details class="ann-comic-transcript"><summary>${bi('Leer diálogos','Read dialogue')}</summary>${comicDialogues[page].map(([who,es,en])=>`<p><strong>${who==='jesus'?'Jesús':'Julie'}:</strong> ${bi(es,en)}</p>`).join('')}</details></figure>`;
+    const [es,en,qEs,qEn]=comic[page];
+    const times=['23:40','00:35','02:10','03:48','06:15','07:02'];
+    const cast=['jesus','julisa'].map((who,i)=>`<span class="ann-comic-actor ann-${who}"><span class="ann-actor-rig"><img class="ann-pose ann-pose-rest" alt="" src="assets/bombitas/matching-pajamas-v2-${who}.webp"></span><span class="ann-actor-emote">${comicFX[page][i]}</span></span>`).join('');
+    return `<figure class="ann-comic ann-motion-comic ann-night" data-comic-page="${page}">
+      <div class="ann-strip"><time>${times[page]}</time><strong>${bi(es,en)}</strong><span>${page+1} / ${comic.length}</span></div>
+      <div class="ann-nightline" aria-hidden="true">${comic.map((_,i)=>`<i class="${i<=page?'lit':''}"></i>`).join('')}</div>
+      <div class="ann-scene ann-frame-${page}" data-first-speaker="${comicDialogues[page][0][0]}" aria-hidden="true">
+        <span class="ann-orb"></span>${nightView(page)}<div class="ann-call">${cast}</div><span class="ann-comic-progress"></span>
+      </div>
+      <figcaption aria-live="polite">${comicDialogues[page].map(([who,a,b])=>`<p class="ann-line-${who}"><b>${who==='jesus'?'Jesús':'Julie'}</b>${bi(a,b)}</p>`).join('')}</figcaption>
+      <details class="ann-talk"><summary>${bi('Una pregunta para los dos','A question for both of you')}</summary><p>${bi(qEs,qEn)}</p><small>${bi('Cuéntenselo en voz alta si quieren.','Share your answers out loud if you like.')}</small></details>
+      <div class="ann-comic-tools">${button('comic-pause','Pausar','Pause')}<input type="range" min="0" max="24000" step="100" value="0" aria-label="${say('Tiempo de escena','Scene time')}"><output>0:00 / 0:24</output>${button('comic-replay','Repetir','Replay')}</div></figure>`;
   }
   function comicTime(figure, milliseconds) {
     const scene=figure.querySelector('.ann-scene');
@@ -276,21 +276,28 @@
     const input=figure.querySelector('input[type=range]');
     const scene=figure.querySelector('.ann-scene');
     const progress=scene.querySelector('.ann-comic-progress');
+    const timeline=progress.getAnimations()[0];
+    if(!timeline){figure.querySelector('.ann-comic-tools').hidden=true;return;}
+    const pause=figure.querySelector('[data-anniversary-action="comic-pause"]');
+    const output=figure.querySelector('output');
     let raf;
-    const sync=()=>{
+    function sync(){
       if(!figure.isConnected)return;
-      const time=progress.getAnimations()[0]?.currentTime;
-      if(!figure.matches(':focus-within') || document.activeElement!==input) {
-        if(typeof time==='number'){
-          input.value=String(Math.min(24000,time));
-          figure.querySelector('output').textContent='0:'+String(Math.floor(Math.min(time,24000)/1000)).padStart(2,'0')+' / 0:24';
-        }
-      }
-      raf=requestAnimationFrame(sync);
-    };
-    input.addEventListener('input',()=>comicTime(figure,Number(input.value)));
-    raf=requestAnimationFrame(sync);
-    JJ.cleanups.push(()=>cancelAnimationFrame(raf));
+      const ms=Math.min(24000,timeline.currentTime||0);
+      input.value=String(ms);
+      const stamp='0:'+String(Math.floor(ms/1000)).padStart(2,'0')+' / 0:24';
+      if(output.textContent!==stamp)output.textContent=stamp;
+      pause.disabled=ms>=24000;
+      if(!pause.disabled && !figure.classList.contains('ann-comic-paused'))raf=requestAnimationFrame(sync);
+    }
+    function restart(){cancelAnimationFrame(raf);sync();}
+    input.addEventListener('input',()=>{comicTime(figure,Number(input.value));restart()});
+    pause.addEventListener('click',()=>{
+      const paused=figure.classList.toggle('ann-comic-paused');
+      pause.innerHTML=paused?bi('Continuar','Resume'):bi('Pausar','Pause');
+      restart();
+    });
+    restart();
   }
   function tile(piece) {
     return `<span class="ann-tile ann-tile-${correctTiles.indexOf(piece)}" aria-hidden="true">${chapterArt(4,true)}</span>`;
@@ -495,12 +502,18 @@
       else if (data.stage === 0) body = story();
       else if (data.stage === 1) body = (data.sequence_round === 0 ? ending(data.route) : '') + sequence();
       else if (data.stage === 2) body = rhythm();
-      else if (data.stage === 3 || comicReview) body = `<h2>${bi('Cinco minutos más','Five more minutes')}</h2>${comicPage(page)}
-        <div class="ann-actions">${button('prev','Anterior','Previous','',page===0)} <span>${page+1} / ${comic.length}</span>
-        ${page < comic.length-1 ? button('next','Siguiente','Next')
-          : comicReview ? button('close-comic','Cerrar cómic','Close comic')
-            : button('comic','Terminé de leer','I finished reading','',busy || data.comic_read.includes(me))}</div>
-        ${data.stage===3 && data.comic_read.includes(me) ? status('Esperando a que tu pareja termine.','Waiting for your partner to finish.') : ''}`;
+      else if (data.stage === 3 || comicReview) {
+        const finished=data.comic_read.includes(me);
+        const other=isJesus?'Julie':'Jesús';
+        const partnerDone=data.comic_read.includes(isJesus?'julisa':'jesus');
+        body=comicPage(page)+`<div class="ann-actions ann-read-nav">
+          ${button('prev','Anterior','Previous','',page===0)}
+          ${page<comic.length-1?button('next','Siguiente','Next'):comicReview||finished?'':button('comic','Terminé de leer','I finished reading','',busy)}
+          ${comicReview?button('close-comic','Volver al final','Back to finale'):''}</div>`;
+        if(!comicReview && !preview)body+=finished?status(`Ya terminaste. Esperando a ${other}. Puedes releer mientras tanto.`,`You’re done. Waiting for ${other}. You can reread while you wait.`):
+          partnerDone?status(`${other} terminó. Lee a tu ritmo.`,`${other} finished. Take your time.`):
+          page===0?status('Avancen a su ritmo. El rompecabezas se abre cuando ambos terminen.','Read at your own pace. The puzzle opens when you both finish.'):'';
+      }
       else if (data.stage === 4) body = puzzle();
       else body = finale();
       const focused = document.activeElement?.dataset.anniversaryAction;
@@ -657,23 +670,24 @@
       if (action === 'comic-replay') {
         const figure = root.querySelector('.ann-motion-comic');
         if (figure) {
+          const expanded=figure.querySelector('.ann-talk').open;
           const fresh = document.createElement('template');
           fresh.innerHTML = comicPage(page);
+          fresh.content.querySelector('.ann-talk').open=expanded;
           figure.replaceWith(fresh.content.firstElementChild);
           bindComic(root.querySelector('.ann-motion-comic'));
           root.querySelector('[data-anniversary-action="comic-replay"]')?.focus({preventScroll:true});
         }
         return;
       }
-      if (action === 'comic-pause') {
-        const figure = root.querySelector('.ann-motion-comic');
-        if (figure) {
-          const paused = figure.classList.toggle('ann-comic-paused');
-          target.innerHTML = paused ? bi('Continuar','Resume') : bi('Pausar','Pause');
-        }
+      if (action === 'comic-pause') return;
+      if (action === 'next' || action === 'prev') {
+        page=Math.max(0,Math.min(comic.length-1,page+(action==='next'?1:-1)));
+        paint();
+        const reader=root.querySelector('.ann-night');
+        if(reader && reader.getBoundingClientRect().top<0)reader.scrollIntoView({block:'start'});
         return;
       }
-      if (action === 'next' || action === 'prev') { page += action==='next'?1:-1; return paint(); }
       if (action === 'review-comic' || action === 'close-comic') { comicReview = action==='review-comic'; page = 0; return paint(); }
       if (action === 'ending-preview') { endingReview = value; return paint(); }
       if (action==='puzzle-reference') {puzzleReference=!puzzleReference;return paint();}

@@ -549,3 +549,55 @@
 .ann-journey-panel .ann-cover.compact,.ann-journey-panel>.ann-art-0{display:none}
 .ann-journey-panel .ann-journey small{display:none}
 }
+
+/* Cinco minutos más */
+.ann-stage-3 .ann-game-body{padding:clamp(5px,1vw,12px)}
+.ann-night{scroll-margin-top:76px;max-width:740px;margin:auto}
+.ann-night .ann-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;color:#ffddb5;line-height:1.25;font-size:14px}
+.ann-strip time,.ann-strip>span:last-child{font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.ann-nightline{display:flex;gap:4px;padding:0 12px 10px}
+.ann-nightline i{flex:1;height:3px;background:#514461;border-radius:4px}
+.ann-nightline .lit{background:#ffc892}
+.ann-night .ann-frame-0{--sky:#202656;--rim:#b5728f;--x:72%;--y:22%}
+.ann-night .ann-frame-1{--sky:#101b44;--rim:#836492;--x:61%;--y:13%}
+.ann-night .ann-frame-2{--sky:#161238;--rim:#6354a3;--x:47%;--y:9%}
+.ann-night .ann-frame-3{--sky:#10122e;--rim:#414b78;--x:34%;--y:17%}
+.ann-night .ann-frame-4{--sky:#655889;--rim:#ffb477;--x:48%;--y:49%}
+.ann-night .ann-frame-5{--sky:#efa08c;--rim:#ffe0ac;--x:52%;--y:23%}
+.ann-night.ann-motion-comic .ann-scene{aspect-ratio:2/1;min-height:150px;max-height:315px;background:linear-gradient(var(--sky),var(--rim));filter:none}
+.ann-night .ann-orb{position:absolute;left:var(--x);top:var(--y);width:10%;aspect-ratio:1;background:#fff3cd;border-radius:50%;box-shadow:0 0 30px 8px #ffdb9680;animation:ann-rise 24s ease-out both}
+.ann-night .ann-frame-4 .ann-orb,.ann-night .ann-frame-5 .ann-orb{width:15%;box-shadow:0 0 40px 24px #ffe699a6}
+@keyframes ann-rise{from{transform:translate(-50%,32%)}to{transform:translate(-50%,0)}}
+.ann-horizon{position:absolute;inset:0;width:100%;height:100%}
+.ann-night.ann-motion-comic .ann-call{inset:0 6%;background:none;border:0;box-shadow:none;animation:none}
+.ann-night.ann-motion-comic .ann-call .ann-pose-rest{opacity:1;animation:none;filter:drop-shadow(0 5px 6px #150d2855)}
+.ann-night .ann-call .ann-comic-actor{bottom:3%;max-height:82%}
+.ann-night .ann-call .ann-actor-emote{top:0}
+.ann-stage-3 .ann-night figcaption{display:grid;gap:8px;padding:12px;text-align:left;font:400 15px/1.38 system-ui}
+.ann-night figcaption p{margin:0;padding:9px 13px;max-width:88%;text-align:left;color:#f8f5ff;background:#35385a;border-radius:4px 16px 16px;justify-self:start}
+.ann-night figcaption b{display:block;font:700 12px/1.5 system-ui;color:#badfff}
+.ann-night figcaption .ann-line-julisa{justify-self:end;background:#ffe0ce;color:#382433;border-radius:16px 4px 16px 16px}
+.ann-night .ann-line-julisa b{color:#883f51}
+.ann-talk{margin:0 12px 6px;background:#33263f;color:#ffdfac;border-radius:13px;text-align:left}
+.ann-talk summary{cursor:pointer;line-height:20px;padding:12px;font-size:14px}
+.ann-talk p,.ann-talk small{display:block;margin:0;padding:0 12px 10px;color:#fff5ec}
+.ann-talk small{color:#dfcbe5}
+.ann-night .ann-comic-tools{display:grid;grid-template-columns:auto minmax(38px,1fr) auto auto;padding:0 10px 8px}
+.ann-night .ann-comic-tools[hidden]{display:none}
+.ann-night .ann-comic-tools input{padding:0;margin:0;width:100%;min-width:0;height:44px;accent-color:#ffcda6;cursor:pointer}
+.ann-night output{color:#efdcf5;white-space:nowrap;font:11px system-ui;font-variant-numeric:tabular-nums}
+.ann-night .ann-comic-tools .btn{padding:4px 7px;font-size:13px;background:transparent;color:#ffdfbf;border:0;box-shadow:none}
+.ann-read-nav{margin:10px auto;max-width:740px}
+.ann-read-nav .btn{flex:1 1 100px}
+.ann-read-nav [data-anniversary-action=next],.ann-read-nav [data-anniversary-action=comic]{background:#ffcf99;color:#332138}
+@media(max-width:480px){.ann-night .ann-comic-tools{grid-template-columns:auto minmax(38px,1fr) auto}.ann-night output{display:none}}
+@media(min-width:760px),(orientation:landscape) and (min-width:600px){
+.ann-stage-3 .ann-night{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.ann-night .ann-strip,.ann-night .ann-nightline{grid-column:1/-1}
+.ann-stage-3 .ann-night .ann-scene{aspect-ratio:1.35;grid-column:1;grid-row:3}
+.ann-night .ann-comic-tools{grid-row:4;grid-column:1}
+.ann-night .ann-talk{grid-row:4;grid-column:2}
+.ann-night output{display:none}
+.ann-night .ann-comic-tools{grid-template-columns:auto minmax(36px,1fr) auto}
+}
+@media(prefers-reduced-motion:reduce){.ann-night .ann-scene *{animation:none!important}.ann-night .ann-comic-tools{display:none}}
