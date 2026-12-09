@@ -18,9 +18,52 @@
    if(artOwner!==state.profile?.id){cachedArt=null;artOwner=state.profile?.id;}
    return cachedArt ||= await execute('art');
  }
+ async function setVisibility(visible) {
+   const owner = state.profile.id;
+   const result = await execute(visible ? 'reveal' : 'hide');
+   if (owner !== state.profile?.id || result?.revealed !== visible) throw Error('Visibility not confirmed');
+   const input = document.querySelector('#quiz-visibility');
+   if (input) input.checked = visible;
+ }
+ async function addVisibilityControl(owner) {
+   const list = document.querySelector('#section-controls .section-switches');
+   if (!list || list.querySelector('#quiz-visibility')) return;
+   const label = document.createElement('label');
+   label.className = 'row';
+   label.innerHTML = '<input type="checkbox" id="quiz-visibility" disabled><span aria-hidden="true">✦</span><span>JxJ Quiz</span>';
+   list.append(label);
+   const input = label.querySelector('input');
+   const status = document.querySelector('#section-save-status');
+   const current = () => input.isConnected && state.profile?.id === owner;
+   try {
+     const menu = await execute('menu');
+     if (!current() || !menu.host) return;
+     input.checked = menu.revealed;
+     input.disabled = false;
+   } catch {
+     if (current()) status.textContent = say('No se pudo consultar JxJ Quiz. Abre de nuevo tu perfil.', 'Could not load JxJ Quiz. Reopen your profile.');
+     return;
+   }
+   input.onchange = async () => {
+     const visible = input.checked;
+     input.disabled = true;
+     try {
+       await setVisibility(visible);
+       if (current()) status.textContent = visible
+         ? say('JxJ Quiz visible para Julie.', 'JxJ Quiz is visible to Julie.')
+         : say('JxJ Quiz oculto para Julie.', 'JxJ Quiz is hidden from Julie.');
+     } catch {
+       input.checked = !visible;
+       if (current()) status.textContent = say('No se pudo confirmar el cambio de JxJ Quiz. Vuelve a abrir tu perfil.', 'Could not confirm the JxJ Quiz change. Reopen your profile.');
+     } finally {
+       input.disabled = false;
+     }
+   };
+ }
  async function attach(panel) {
    const owner=state.profile?.id;
    if(!owner || state.demo) return;
+   if (state.profile.handle === 'jesus') addVisibilityControl(owner);
    try {if(!await execute('available') || state.profile?.id!==owner || !panel.isConnected) return;} catch {return;}
    const button=document.createElement('button');
    button.className='btn'; button.textContent=state.profile.handle==='jesus'?say('Probar JxJ Quiz','Preview JxJ Quiz'):'JxJ Quiz';
@@ -71,7 +114,7 @@
        el('p',menu.revealed?t('Disponible en su perfil.','Available in her profile.'):t('Solo tú puedes entrar.','Only you can enter.'),admin);
        btn(menu.revealed?t('Ocultar a Julie','Hide from Julie'):t('Revelar en su perfil','Reveal in her profile'),()=>run(async()=>{
          if(!confirm(menu.revealed?t('¿Ocultar el quiz a Julie?','Hide the quiz from Julie?'):t('¿Mostrar el quiz a Julie ahora?','Show Julie the quiz now?')))return;
-         await execute(menu.revealed?'hide':'reveal');await home();
+         await setVisibility(!menu.revealed);await home();
        }),admin);
      }
    }
