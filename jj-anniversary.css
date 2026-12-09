@@ -665,11 +665,9 @@
 .ann-letter>div{padding:0 16px 18px;border-top:1px dashed #bd8d77}
 .ann-letter[open]>div{animation:ann-unfold .4s ease-out}
 @keyframes ann-unfold{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.ann-letter-art{display:block;width:100%;height:auto;margin:12px 0;border-radius:12px}
 .ann-finale .ann-letter p,.ann-letter em{color:#50253a;text-align:left;font:17px/1.5 Georgia,serif;margin:12px 0}
 .ann-letter em{display:block;text-align:right;font-style:italic}
-.ann-letter .ann-v3{margin-top:12px;background-image:radial-gradient(ellipse at bottom,#ffce8c,#a1566b 60%,#35253b)}
-.ann-letter[open] .ann-v3 i{animation-name:ann-gift-story}
-.ann-letter:not([open]) .ann-v3 i{animation:none}
 .ann-ticket{display:grid;gap:7px;padding:15px;margin:14px 0;border:1px solid #b97c9480;background:linear-gradient(125deg,#583049,#262342);border-radius:16px}
 .ann-ticket strong{font:700 20px Georgia,serif;color:#fff1d5}
 .ann-ticket .btn{margin-top:4px;color:#321e34;background:linear-gradient(110deg,#ffdd9e,#ffb5a9);border:0;font-weight:750}
@@ -677,4 +675,4 @@
 .ann-finale .ann-finale-stats>div{padding:8px 2px}
 .ann-finale .ann-talk{margin:10px 0}
 .ann-finale summary{cursor:pointer;min-height:44px}
-@media(prefers-reduced-motion:reduce){.ann-letter[open]>div,.ann-letter[open] .ann-v3 i{animation:none}}
+@media(prefers-reduced-motion:reduce){.ann-letter[open]>div{animation:none}}

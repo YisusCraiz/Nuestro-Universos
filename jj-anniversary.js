@@ -522,7 +522,8 @@
         <div class="ann-signature">Jesús &amp; Julie　·　${esc(date)}</div>
         <details class="ann-letter">
           <summary><span aria-hidden="true">✉</span> ${bi('Una carta para Julie','A letter for Julie')}</summary>
-          <div>${vignette(3)}
+          <div>
+            <img class="ann-letter-art" src="assets/anniversary-jxj/dawn.webp" alt="" width="1448" height="1086" decoding="async">
             <p>Julie,</p>
             <p>${bi('Dijimos «cinco minutos más» y se nos hizo de día. Todavía me da risa pensar que los dos estábamos esperando que el otro colgara.','We said “five more minutes” and the sun came up. I still laugh when I think about how we were both waiting for the other to hang up.')}</p>
             <p>${bi('Tú guardas las flores aunque se marchiten. Yo quiero guardar esa mañana. Por eso te hice estas rosas de papel y un amanecer al que podemos volver.','You keep the flowers even after they wilt. I want to keep that morning. So I made you these paper roses and a sunrise we can come back to.')}</p>
