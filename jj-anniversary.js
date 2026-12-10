@@ -83,7 +83,8 @@
     const user = state.profile.id, request = ++homeRequest;
     try {
       const res = await db.from('jj_december3_settings').select('anniversary_home').eq('id',1).single();
-      if (res.error || request !== homeRequest || user !== state.profile?.id) return;
+      if (res.error) throw res.error;
+      if (request !== homeRequest || user !== state.profile?.id) return;
       homeOverrideUser = user; homeOverride = res.data.anniversary_home;
       if (state.page === 'home') paintAnniversaryHome();
       paintSectionVisibility();
@@ -153,13 +154,32 @@
     const visible=isCouple()&&!state.demo&&(override===true||(override===null&&(!isOwner()||localStorage.getItem('jj-show-anniversary-home')==='yes')));
     if(!visible){$('#anniversary-home')?.remove();return;}
     const existing=$('#anniversary-home');if(existing){existing.hidden=!sectionAllowed(eventPage);return;}
-    const welcome=$('.welcome');if(!welcome)return;
-    welcome.insertAdjacentHTML('afterend', `<section id="anniversary-home" ${sectionAllowed(eventPage) ? '' : 'hidden'} class="ann-panel ann-entry">
+    const main=$('#main');
+    if(!main || state.page!=='home')return;
+    const welcome=main.querySelector('.welcome');
+    (welcome||main).insertAdjacentHTML(welcome?'afterend':'afterbegin', `<section id="anniversary-home" ${sectionAllowed(eventPage) ? '' : 'hidden'} class="ann-panel ann-entry">
       <div><h2>${bi('Nuestro aniversario','Our anniversary')}</h2>
       <p>${bi('Una aventura para jugar juntos.','An adventure to play together.')}</p></div>
       ${button('enter','Abrir aniversario','Open anniversary')}</section>`);
-    $('#anniversary-home button').onclick = () => navigate(eventPage);
   }
+  // Handle the current button even if Home replaces the card after rendering.
+  async function openFromHome(event) {
+    const entry=event.target.closest?.('#anniversary-home [data-anniversary-action="enter"]');
+    if(!entry || state.page!=='home' || !isCouple() || entry.disabled)return;
+    event.preventDefault();
+    event.stopPropagation();
+    entry.disabled=true;
+    entry.setAttribute('aria-busy','true');
+    try { await navigate(eventPage); }
+    finally {
+      if(entry.isConnected){
+        entry.disabled=false;
+        entry.removeAttribute('aria-busy');
+      }
+    }
+
+  }
+  document.addEventListener('click',openFromHome,true);
   const previousHome = home;
   home = function() {
     previousHome();
@@ -179,13 +199,13 @@
     (heading || main).insertAdjacentHTML(heading?'afterend':'afterbegin', `<section class="ann-panel" id="anniversary-profile">
       <h2>${bi('Nuestro aniversario','Our anniversary')}</h2>
       <div class="ann-actions">${button('preview','Ver vista previa','Open preview')} ${button('enter','Abrir aniversario','Open anniversary')}</div>
-      <div class="ann-actions"><button class="btn secondary" id="ann-show-home">${bi('Mostrar en Inicio','Show on Home')}</button><button class="btn secondary" id="ann-auto-home">${bi('Visibilidad original','Original visibility')}</button></div>
+      <div class="ann-actions"><button class="btn secondary" type="button" id="ann-show-home">${bi('Mostrar en Inicio','Show on Home')}</button><button class="btn secondary" type="button" id="ann-auto-home">${bi('Visibilidad original','Original visibility')}</button></div>
       <p id="ann-home-status" role="status"></p>
       <p>${bi('Controla la tarjeta de Inicio de ambos perfiles sin reiniciar la aventura.','Control the Home card for both profiles without resetting the adventure.')}</p></section>`);
     const panel=$('#anniversary-profile'), toggle=$('#ann-show-home'), auto=$('#ann-auto-home'), status=$('#ann-home-status');
-    const paint=()=>{if(!panel.isConnected)return;const value=manualHome();toggle.innerHTML=value===true?bi('Quitar del Inicio','Remove from Home'):bi('Mostrar en Inicio','Show on Home');status.innerHTML=value===true?bi('Mostrado para ambos','Shown for both'):value===false?bi('Oculto del Inicio','Hidden from Home'):bi('Visibilidad original','Original visibility');toggle.disabled=state.demo||homeOverrideUser!==uid;auto.disabled=toggle.disabled||value===null;};
+    const paint=()=>{if(!panel.isConnected)return;const value=manualHome();toggle.innerHTML=value===true?bi('Quitar del Inicio','Remove from Home'):bi('Mostrar en Inicio','Show on Home');status.innerHTML=value===true?bi('Mostrado para ambos','Shown for both'):value===false?bi('Oculto del Inicio','Hidden from Home'):bi('Visibilidad original','Original visibility');toggle.disabled=state.demo;auto.disabled=toggle.disabled||value===null;if(!state.demo && homeOverrideUser!==uid){toggle.innerHTML=bi('Reintentar conexión','Retry connection');status.innerHTML=bi('No pudimos leer el ajuste.','Could not read this setting.');}};
     const save=async value=>{if(state.demo||!isOwner()||state.profile.id!==uid)return;toggle.disabled=auto.disabled=true;++homeRequest;try{const res=await db.from('jj_december3_settings').update({anniversary_home:value}).eq('id',1).select('anniversary_home').single();if(res.error)throw res.error;if(state.profile?.id!==uid)return;homeOverrideUser=uid;homeOverride=res.data.anniversary_home;paint();}catch(e){paint();if(panel.isConnected)status.innerHTML=bi('No se pudo guardar.','Could not save.');}};
-    paint();toggle.onclick=()=>save(manualHome()!==true);auto.onclick=()=>save(null);
+    paint();toggle.onclick=async()=>{if(homeOverrideUser===uid)return save(manualHome()!==true);toggle.disabled=true;await refreshAnniversaryHome();paint();};auto.onclick=()=>save(null);
     $('#anniversary-profile [data-anniversary-action="preview"]').onclick = () => navigate(previewPage);
     $('#anniversary-profile [data-anniversary-action="enter"]').onclick = () => navigate(eventPage);
   };
@@ -194,7 +214,7 @@
   navigate = async function(page) {
     if (![eventPage,shortsPage,previewPage].includes(page)) return previousNavigate(page);
     if (!isCouple() || (page === previewPage && !isOwner())) return previousNavigate('home');
-    if (!isOwner()) { const uid=state.profile.id, version=state.version; await refreshAnniversaryHome(); if(state.profile?.id!==uid||state.version!==version)return; if(manualHome()!==true&&!previousAllowed('flowers'))return previousNavigate('home'); }
+    if (!isOwner() && manualHome()!==true) { const uid=state.profile.id, version=state.version; await refreshAnniversaryHome(); if(state.profile?.id!==uid||state.version!==version)return; if(manualHome()!==true&&!previousAllowed('flowers'))return previousNavigate('home'); }
     jjCleanup();
     clearTimers();
     state.page = page;
@@ -596,7 +616,7 @@
         ${joined && visualStage===0?vignette(storyStep===2 && chosenRoute==='dance'?2:storyStep===2?1:0):''}
         <div class="ann-game-body">${body}</div>
         <p class="ann-status" role="status" aria-live="polite">${esc(notice)}</p>
-        ${preview ? button('profile','Volver a Perfiles','Back to Profiles') : button('events','Volver a Eventos','Back to Events')}</section>`;
+        ${preview ? button('profile','Volver a Perfiles','Back to Profiles') : button('events','Volver al Inicio','Back to Home')}</section>`;
       root.querySelectorAll('.ann-switch').forEach((el,i)=>el.open=!!expanded[i] && focused!=='preview-stage');
       const newComic = root.querySelector('.ann-motion-comic');
       if (oldComic && newComic && oldPage===newComic.dataset.comicPage) newComic.replaceWith(oldComic);
@@ -697,12 +717,16 @@
 
     root.onclick = async event => {
       const target = event.target.closest('[data-anniversary-action]');
-      if (!target || !current()) return;
+      if (!target || target.disabled || !current()) return;
       const {anniversaryAction:action,value} = target.dataset;
-      if (action === 'events') return navigate('flowers');
+      if (action === 'events') return navigate('home');
       if (action === 'profile') return navigate('profile');
       if (action === 'short' || (action === 'preview-stage' && value === '5')) {
-        if (!preview) return navigate(shortsPage);
+        if (!preview) {
+          if(!data.unlocked_at)return;
+          clearInterval(poll);clearInterval(clock);root.onclick=null;
+          return playShort(root,current,eventPage);
+        }
         clearInterval(clock);
         root.onclick = null;
         return playShort(root,current,previewPage);
@@ -800,7 +824,7 @@
     root.innerHTML = `<section class="ann-panel ann-journey-panel ann-stage-5 ann-cinema">
       <header class="ann-journey-header"><span aria-hidden="true">✦　♡　✦</span><p>Shorts JxJ</p><h1>${bi(...shortTitle)}</h1></header><div class="ann-scene ann-short" aria-label="${say('Corto animado','Animated short')}">
         <div class="ann-film-frame" aria-hidden="true"></div><p class="ann-bubble" lang="en" translate="no" aria-live="polite" hidden></p></div>
-      <p class="ann-short-subtitle" lang="es" hidden></p><p class="ann-short-clock" aria-live="off">0:00 / 0:38</p><div class="ann-actions">${button('pause','Pausar','Pause')} ${button('replay','Repetir','Replay')} ${returnPage===previewPage ? button('list','Volver a la vista previa','Back to preview') : button('list','Volver a Shorts JxJ','Back to Shorts JxJ')}</div></section>`;
+      <p class="ann-short-subtitle" lang="es" hidden></p><p class="ann-short-clock" aria-live="off">0:00 / 0:38</p><div class="ann-actions">${button('pause','Pausar','Pause')} ${button('replay','Repetir','Replay')} ${returnPage===eventPage ? button('list','Volver al aniversario','Back to anniversary') : returnPage===previewPage ? button('list','Volver a la vista previa','Back to preview') : button('list','Volver a Shorts JxJ','Back to Shorts JxJ')}</div></section>`;
     const scene = root.querySelector('.ann-short'), bubble = scene.querySelector('.ann-bubble');
     const pause = root.querySelector('[data-anniversary-action="pause"]');
     const subtitle=root.querySelector('.ann-short-subtitle'), clockLabel=root.querySelector('.ann-short-clock');
@@ -844,5 +868,6 @@
     JJ.cleanups.push(() => cancelAnimationFrame(frame));
   }
 })();
+
 
 
