@@ -225,3 +225,23 @@
 .heist-win-door span:last-child { transform: translate(13px,8px); }
 @keyframes heist-vault-open { from { transform: rotateY(0deg); } to { transform: rotateY(112deg); } }
 @media (prefers-reduced-motion: reduce) { .heist-win-door::after { animation: none; transform: rotateY(112deg); } }
+
+.heist-levels { min-width: 0; margin: 12px 0 16px; padding: 12px; border: 1px solid #b6874e; border-radius: 12px; }
+.heist-levels legend { color: var(--heist-gold); font-weight: 700; }
+.heist-levels p { margin: 0 0 10px; }
+.heist-level-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.heist-level-grid button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  color: var(--heist-text);
+  background: #242541;
+  border: 1px solid #b6874e;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.heist-level-grid button strong { color: var(--heist-gold); font-size: 1.2rem; }
+.heist-level-grid button[aria-pressed="true"] { border: 2px solid var(--heist-gold); background: #4b373c; padding: 7px 3px; }
+.heist-stake { color: var(--heist-gold); margin: 0 0 10px; }
