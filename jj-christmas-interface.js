@@ -102,6 +102,7 @@
     nav=currentNav;
     observer.disconnect();
     observer.observe(appRoot,{childList:true});
+    observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['hidden','disabled']});
     // Keep a snapshot while open; verify live permissions immediately before navigation.
     const currentTrigger=appRoot.querySelector('#mobile-menu');
     currentTrigger?.setAttribute('aria-expanded','true');
@@ -138,7 +139,16 @@
   const search=dialog.querySelector('#jj-menu-search');
   const normalize=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   search.oninput=()=>{const term=normalize(search.value.trim());let count=0;for(const [route,entry] of [...shortcuts].map(([id,button])=>[id,{button}]).concat([...linksByRoute])){const button=entry.button,source=nav?.querySelector('button[data-nav="'+route+'"]'),match=available(source)&&(!term||normalize(button.textContent+' '+route).includes(term));button.hidden=!match;if(match)count++;}for(const panel of [play,favorites,highlight,...panels]){panel.hidden=!panel.querySelector('button:not([hidden])');if(panel.tagName==='DETAILS'&&term&&!panel.hidden)panel.open=true;}dialog.querySelector('.arcade-search-empty').hidden=count>0;};
-  const observer=new MutationObserver(()=>{if(appRoot.querySelector('#primary-nav')!==nav||state.profile?.id!==profileId)closeMenu();});
+  const observer=new MutationObserver(records=>{
+   if(appRoot.querySelector('#primary-nav')!==nav||state.profile?.id!==profileId){
+    closeMenu();
+    return;
+   }
+   if(records.some(record=>record.target.matches('button[data-nav]'))){
+    update();
+    if(search.value.trim())search.oninput();
+   }
+  });
   const closeButton=dialog.querySelector('.arcade-close');
   closeButton.onclick=closeMenu;
   dialog.addEventListener('click',event=>{
