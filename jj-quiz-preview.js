@@ -100,15 +100,148 @@
      for(let i=0;i<2;i++){const s=el('span',null,row);s.style.backgroundImage='url('+art.poses+')';s.style.backgroundPosition=(pose*25)+'% '+(i*100)+'%';}
    }
    function letterArt(){const img=el('img');img.className='quiz-card-art';img.src=art.letter;img.alt=t('Julie y Jesús abrazados en la cafetería','Julie and Jesús hugging at the café');}
+   const center=async(op,p={})=>{
+     const {data,error}=await db.rpc('jxj_pair_center',{op,p});
+     if(error||!valid())throw error||Error();return data;
+   };
+   function task(button,fn){
+     button.onclick=async()=>{
+       if(button.disabled)return;
+       button.disabled=true;
+       try{await fn()}catch(e){if(valid())alert(e.message==='Changed'||e.message==='Draft changed'?t('La edición cambió. Vuelve a abrirla o guarda una copia.','This edition changed. Reopen it or save a copy.'):t('No se confirmó el cambio. Revisa tu conexión y vuelve a intentar.','Change unconfirmed. Check your connection and retry.'))}
+       finally{button.disabled=false}
+     };
+   }
+   function card(){
+     const box=el('article');box.className='pair-sheet';return box;
+   }
+   async function library(){
+     const sets=await center('list');
+     frame(library,t('Nuestros quizzes','Our quizzes'));pair(2);
+     btn(t('+ Crear set','+ Create set'),()=>compose());
+     el('p',t('El autor ve cada respuesta confirmada en vivo.','The author can follow each confirmed answer live.'));
+     for(const r of sets){
+       const box=card();
+       el('small',new Date(r.created).toLocaleDateString(lang)+' · '+r.done+' / '+r.total,box);
+       el('h3',r.title,box);el('p',names[r.author]+' → '+names[r.recipient],box);
+       const progress=el('progress',null,box);progress.max=r.total;progress.value=r.done;
+       if(r.recipient===state.profile.handle)btn(r.done===r.total?t('Resultado','Result'):r.done?t('Continuar','Resume'):t('Jugar','Play'),()=>run(()=>answer(r.id)),box);
+       if(r.author===state.profile.handle){
+         btn(r.done===r.total?t('Ver respuestas','View answers'):t('Ver en vivo','Watch live'),()=>run(()=>watch(r.id)),box);
+         btn(r.done?t('Crear otra edición','Make new edition'):t('Editar','Edit'),()=>run(async()=>compose(await center('watch',{id:r.id}))),box);
+       }
+     }
+     const box=card();el('h3',t('Los secretos de nosotros','The secrets of us'),box);
+     el('p','Jesús → Julissa · 50',box);
+     btn(t('Abrir original','Open original'),()=>run(home),box);
+     if(menu.host)btn(t('Ver respuestas en vivo','Watch answers live'),()=>run(()=>watch(null)),box);
+   }
+   function compose(r={}){
+     const fresh=()=>({prompt:{es:'',en:''},options:['A','B','C','D'].map(id=>({id,es:'',en:''})),correct_option_id:'A'});
+     const qs=r.questions||[fresh()];let i=0,title=r.title||'',recipient=r.recipient||(menu.host?'julisa':'jesus');
+     const edit=r.id&&!r.answers.length;
+     function draw(){
+       frame(draw,t('Taller de preguntas','Question studio'));
+       const box=card(),q=qs[i];
+       function field(label,value,change,parent=box){
+         const l=el('label',label,parent),f=el('input',null,l);f.value=value;f.oninput=()=>change(f.value);return f;
+       }
+       field(t('Nombre del set','Set name'),title,v=>title=v).maxLength=80;
+       function pick(label,opts,value,change,parent=box){
+         const s=el('select',null,el('label',label,parent));
+         for(const [id,name] of opts)el('option',name,s).value=id;
+         s.value=value;s.onchange=()=>change(s.value);
+       }
+       pick(t('Para','For'),Object.entries(names),recipient,v=>recipient=v);
+       pick(t('Pregunta','Question'),qs.map((x,j)=>[j,(j+1)+' · '+(x.prompt[lang]||'…').slice(0,42)]),i,v=>{i=+v;draw()});
+       const other=lang==='es'?'en':'es';
+       for(const l of [lang,other]){
+         const area=l===lang?box:el('details',null,box);
+         if(area!==box)el('summary',t('English · opcional','Español · optional'),area);
+         field(l==='es'?'Pregunta':'Question',q.prompt[l],v=>q.prompt[l]=v,area);
+         q.options.forEach((o,j)=>field('ABCD'[j],o[l],v=>o[l]=v,area));
+       }
+       pick(t('Correcta','Correct answer'),q.options.map((o,j)=>[o.id,'ABCD'[j]]),q.correct_option_id,v=>q.correct_option_id=v);
+       btn(t('+ Pregunta','+ Question'),()=>{i=qs.push(fresh())-1;draw()},box).disabled=qs.length>=100;
+       if(qs.length>1)btn(t('Quitar pregunta','Remove question'),()=>{qs.splice(i,1);i=Math.min(i,qs.length-1);draw()},box);
+       const save=btn(edit?t('Guardar cambios','Save changes'):t('Publicar set','Publish set'),null);
+       task(save,async()=>{
+         if(!title.trim())return alert(t('Ponle un nombre al set.','Name your set.'));
+         const questions=structuredClone(qs);
+         for(const [j,x] of questions.entries()){
+           for(const f of [x.prompt,...x.options])for(const l of ['es','en'])f[l]=String(f[l]||'').trim()||String(f[l==='es'?'en':'es']||'').trim();
+           if(!x.prompt.es||['es','en'].some(l=>new Set(x.options.map(o=>o[l].toLowerCase()).filter(Boolean)).size!==4)){
+             i=j;draw();return alert(t('Completa la pregunta y cuatro opciones distintas.','Enter a question and four distinct choices.'));
+           }
+         }
+         await center('publish',{title,recipient,questions,...(edit?{id:r.id,rev:r.rev}:{})});
+         await library();
+       });
+       if(edit)btn(t('Guardar como copia','Save a copy'),()=>compose({title,recipient,questions:qs}));
+     }draw();
+   }
+   function results(r,box){
+     box.replaceChildren();
+     const correct=r.answers.filter((id,i)=>r.questions[i].correct_option_id===id).length;
+     el('h3',r.answers.length+' / '+r.questions.length+' · '+correct+t(' aciertos',' correct'),box);
+     r.answers.map((id,i)=>[id,i]).reverse().forEach(([id,i])=>{
+       const q=r.questions[i],value=k=>q.options.find(o=>o.id===k)?.[lang]||'—';
+       el('strong',(i+1)+'. '+q.prompt[lang],box);
+       el('p',(q.correct_option_id===id?'✓ ':'✗ ')+value(id)+(q.correct_option_id===id?'':' · ✓ '+value(q.correct_option_id)),box);
+     });
+   }
+   async function watch(id){
+     const reload=()=>watch(id);frame(reload,t('Respuestas en vivo','Live answers'));
+     btn(t('Mis sets','My sets'),()=>run(library));
+     const note=el('p'),box=card();let last=-1;
+     async function poll(){
+       if(!valid()||!box.isConnected)return;
+       try{
+         const r=await center(id?'watch':'original',{id});
+         if(!box.isConnected)return;
+         const done=r.answers.length===r.questions.length;
+         note.textContent=(r.title||'JxJ Quiz')+' · '+(done?t('Terminado','Finished'):t('En vivo · cada 3 s','Live · every 3s'));
+         if(last!==r.answers.length){results(r,box);last=r.answers.length}
+         if(done)return;
+       }catch{note.textContent=t('Reconectando…','Reconnecting…')}
+       setTimeout(poll,3000);
+     }await poll();
+   }
+   async function answer(id,r){
+     r=r||await center('play',{id});
+     frame(()=>answer(id),r.title);
+     btn(t('Mis sets','My sets'),()=>run(library));
+     if(r.answers)return results(r,card());
+     el('small',(r.position+1)+' / '+r.total+' · '+names[r.author]+t(' ve tus respuestas en vivo',' can watch your answers live'));
+     pair(r.position%5);
+     const box=card();el('h3',r.prompt[lang],box);let choice;
+     const buttons=r.options.map((o,j)=>btn('ABCD'[j]+' · '+o[lang],()=>{
+       choice=o.id;buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)));ok.disabled=false;
+     },box));
+     const ok=btn(t('Confirmar respuesta','Confirm answer'),null);ok.disabled=true;
+     task(ok,async()=>{const next=await center('answer',{id,position:r.position,rev:r.rev,choice});if(ok.isConnected)await answer(id,next)});
+   }
    async function home() {
      menu=await execute('menu');art=await artwork();if(!valid())return;
      frame(home,t('Los secretos de nosotros','The secrets of us'));pair(0);
+     const recent=await center('list').catch(()=>null);
+     if(!valid()||activeScreen!==home)return;
+     if(recent?.length){
+       const r=recent[0],box=card();
+       el('small',t('Último set','Latest set')+' · '+r.done+' / '+r.total,box);
+       el('h3',r.title,box);
+       el('p',names[r.author]+' → '+names[r.recipient],box);
+       if(r.recipient===state.profile.handle)btn(r.done===r.total?t('Resultado','Result'):t('Responder','Answer'),()=>run(()=>answer(r.id)),box);
+       if(r.author===state.profile.handle)btn(t('Seguir respuestas','Follow answers'),()=>run(()=>watch(r.id)),box);
+     }
      el('p',t('Cincuenta preguntas. Siete recuerdos. Una historia que aún se escribe.','Fifty questions. Seven memories. One story still being written.'));
+     btn(t('Mis sets · Crear y ver en vivo','My sets · Create and watch live'),()=>run(library));
+     if(!menu.host)el('small',t('Jesús puede seguir tus respuestas confirmadas en vivo.','Jesús can follow your confirmed answers live.'));
      if(menu.host)el('small',t('Tu prueba privada · Sin premios','Your private preview · No rewards'));
      btn(menu.position===50?t('Ver resultado','View result'):menu.position?t('Continuar','Continue'):t('Empezar','Start'),()=>run(async()=>{mode='main';selected=null;removed=[];view=await execute('open');play();}));
      btn(t('Mis recuerdos','My memories'),()=>run(memories));
      btn(t('Otros modos','Other modes'),()=>run(modes));
-     if(menu.host)btn('Studio',()=>run(studio));
+     if(menu.host)btn(t('Studio · Editar las 50 preguntas','Studio · Edit the 50 questions'),()=>run(studio));
      if(menu.host) {
        const admin=el('details');el('summary',t('Visibilidad para Julie','Visibility for Julie'),admin);
        el('p',menu.revealed?t('Disponible en su perfil.','Available in her profile.'):t('Solo tú puedes entrar.','Only you can enter.'),admin);
@@ -195,7 +328,7 @@
      const draft=await execute('studio');if(!valid())return;let index=0;
      function editor(){
        frame(editor,'Studio');const questions=draft.questions,q=questions[index];el('p',t('Edita el borrador. Guardarlo conserva la edición jugable.','Edit your draft. Saving keeps the playable edition intact.'));
-       const select=el('select');questions.forEach((_,i)=>{const o=el('option',String(i+1),select);o.value=i;});select.value=index;select.onchange=()=>{index=Number(select.value);editor();};
+       const select=el('select');questions.forEach((_,i)=>{const o=el('option',(i+1)+' · '+questions[i].prompt[lang].slice(0,44),select);o.value=i;});select.value=index;select.onchange=()=>{index=Number(select.value);editor();};
        for(const l of ['es','en']){const lab=el('label',l==='es'?'Español':'English');const prompt=el('textarea',null,lab);prompt.value=q.prompt[l];prompt.oninput=()=>q.prompt[l]=prompt.value;
          q.options.forEach((o,i)=>{const name=el('label',String.fromCharCode(65+i),lab);const f=el('input',null,name);f.value=o[l];f.oninput=()=>o[l]=f.value;});}
        const lab=el('label',t('Respuesta correcta','Correct answer'));const key=el('select',null,lab);
@@ -214,8 +347,25 @@
          }
          questions.splice(0,50,...updated);editor();
        }),imports);
-       btn(t('Guardar borrador','Save draft'),()=>run(async()=>{const d=await execute('save',draft.revision,JSON.stringify(questions));draft.revision=d.revision;el('p',t('Borrador guardado.','Draft saved.'));}));
-       btn(t('Aplicar borrador guardado','Apply saved draft'),()=>run(async()=>{if(confirm(t('¿Usar el borrador guardado y reiniciar tu prueba?','Use the saved draft and restart your preview?'))){await execute('apply',draft.revision);await home();}}));
+       const note=el('p',t('Publicar crea un set nuevo para Julie. El original conserva su avance y premios.','Publishing creates a new set for Julie. The original keeps progress and rewards.'));
+       const save=btn(t('Guardar borrador','Save draft'),null),publish=btn(t('Guardar y publicar edición','Save and publish edition'),null);
+       async function persist(send){
+         const bad=questions.findIndex(x=>['es','en'].some(l=>!x.prompt[l].trim()||new Set(x.options.map(o=>o[l].trim().toLowerCase()).filter(Boolean)).size!==4));
+         if(bad>=0){index=bad;editor();return alert(t('Revisa las dos traducciones y las cuatro opciones distintas.','Check both translations and four distinct options.'))}
+         const title=send?prompt(t('Nombre de la edición para Julie','Edition name for Julie'),'JxJ · '+(draft.revision+1)):null;
+         if(send&&!title?.trim())return;
+         root.inert=true;
+         try{
+           const d=await execute('save',draft.revision,JSON.stringify(questions));
+           draft.revision=d.revision;
+           note.textContent=t('Borrador guardado','Draft saved')+' · '+d.revision;
+           if(send&&valid()){
+             await center('publish',{title:title.trim().slice(0,80),recipient:'julisa',questions:d.questions});
+             await library();
+           }
+         }finally{root.inert=false}
+       }
+       task(save,()=>persist(false));task(publish,()=>persist(true));
      }editor();
    }
    await run(home);

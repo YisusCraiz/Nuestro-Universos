@@ -90,7 +90,8 @@ function mount(){
     const ready='ready_'+handle;
     const priority=r=>r.status==='active'?0:r[ready]?2:1;
     rooms.sort((a,b)=>priority(a.room)-priority(b.room)||String(b.room.created_at||'').localeCompare(String(a.room.created_at||'')));
-    const choice=rooms[0];
+    const choice=rooms.find(x=>!window.jxjHiddenGame?.(x.id));
+    button.dataset.pairRoom=choice?.id||'';
     button.hidden=!choice;
     if(!choice)return;
     const {room,id,name}=choice;
@@ -99,7 +100,7 @@ function mount(){
     const action=chooseElement?say('Aceptar y elegir elemento','Accept and choose element'):invite?say('Aceptar invitación','Accept invitation'):say('Continuar partida','Continue game');
     button.textContent=action+' · '+name+(id==='jj-dungeon'&&room.status==='active'?' · '+say('Sala','Room')+' '+room.room+'/3':'');
     button.onclick=async()=>{
-     if(joining||!valid()||!sectionAllowed('vs')||!sectionAllowed('games'))return;
+     if(window.jxjHiddenGame?.(id)||joining||!valid()||!sectionAllowed('vs')||!sectionAllowed('games'))return;
      joining=true;button.disabled=true;
      try{
       if(invite&&!chooseElement){
