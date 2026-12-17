@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="regalos-jxj.css?v=pdf-covers">
 <script src="config.js"></script>
 <script src="assets/supabase.js"></script>
-<script src="jj-gift-pdf-cover.js?v=1"></script>
+<script src="jj-gift-pdf-cover.js?v=local-17"></script>
 <main id="page">
 <header class="gift-header">
  <a id="home" class="back-link" href="./#volver-regalos" data-t="back">← Atrás</a>
@@ -336,6 +336,27 @@ async function showGift(gift) {
       actions.append(button);
     }
     if(kind==='pdf'){
+      const read=document.createElement('button');read.type='button';
+      const tr=(es,en)=>lang?en:es;
+      read.textContent=tr('Leer como imágenes','Read as images');
+      read.onclick=()=>{
+        const dialog=document.createElement('dialog');
+        dialog.style.cssText='width:min(96vw,920px);height:94vh;max-height:94dvh;max-width:96vw;padding:0;border:0;border-radius:14px;background:#151225;color:white;overflow:auto';
+        const close=document.createElement('button');close.type='button';close.textContent=tr('Cerrar','Close');
+        close.style.cssText='position:sticky;top:0;z-index:2;display:block;margin-left:auto;min-height:44px;padding:10px 18px';
+        const controls=document.createElement('div');controls.className='gift-actions';
+        const note=document.createElement('p');note.role='status';note.style.padding='0 14px';
+        const root=document.createElement('div');
+        dialog.append(close,controls,note,root);
+        document.body.append(dialog);
+        close.onclick=()=>dialog.close();
+        const current=()=>dialog.open&&displayedGift===gift&&row.isConnected;
+        const watcher=new MutationObserver(()=>{if(!current()&&dialog.open)dialog.close()});
+        dialog.onclose=()=>{watcher.disconnect();dialog.remove()};
+        dialog.showModal();watcher.observe(document.body,{childList:true,subtree:true});
+        GiftPdfCover.read({storage:client.storage.from(bucket),path:file.path,root,controls,note,current,t:tr,dialog});
+      };
+      actions.prepend(read);
       const destination=comicDestination(file.comic_language);
       if(destination){
         const link=fileText('a',destination);

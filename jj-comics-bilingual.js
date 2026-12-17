@@ -6,7 +6,7 @@ function comicTitle(row){return comicLanguage(row)==='en'?(row.title_en?.trim()|
 function comicCover(row){return row?.page_text?.__comic_cover?.path||row?.pages?.[0];}
 async function comicImage(path,img,current,bucket='universe-comics'){
  if(/^assets\/winter-event\/(cover|page-[1-6])\.webp$/.test(path)||/^assets\/december-3-2026\/cover-(es|en)\.webp$/.test(path)){if(current())img.src=path;return;}
- const {data,error}=await db.storage.from(bucket).createSignedUrl(path,3600);
+ const {data,error}=await GiftPdfCover.limit(db.storage.from(bucket).createSignedUrl(path,3600),15000);
  if(!current())return;if(error)throw error;img.src=data.signedUrl;
 }
 universeReadComic=async function(row){
@@ -18,8 +18,8 @@ universeReadComic=async function(row){
   const status=message=>{if(current())$('#d3-library-status').textContent=message;};
   try{
    status(say('Cargando páginas…','Loading pages…'));
-   const response=await fetch(base+'pages-'+lang+'.json',{cache:'no-cache'});if(!response.ok)throw Error('PAGES_UNAVAILABLE');
-   const pages=await response.json();if(!Array.isArray(pages)||!pages.length||!pages.every(p=>typeof p==='string'&&p.startsWith('pages-'+lang+'/')&&/^page-[0-9]+\.jpg$/.test(p.split('/')[1])&&p.split('/').length===2))throw Error('INVALID_PAGES');
+   const response=await GiftPdfCover.limit(fetch(base+'pages-'+lang+'.json',{cache:'no-cache'}),15000);if(!response.ok)throw Error('PAGES_UNAVAILABLE');
+   const pages=await GiftPdfCover.limit(response.json(),12000);if(!Array.isArray(pages)||!pages.length||!pages.every(p=>typeof p==='string'&&p.startsWith('pages-'+lang+'/')&&/^page-[0-9]+\.jpg$/.test(p.split('/')[1])&&p.split('/').length===2))throw Error('INVALID_PAGES');
    if(!current())return;
    status(pages.length+' '+say('páginas','pages'));
    for(const [i,path] of pages.entries()){
@@ -44,7 +44,7 @@ universeReadComic=async function(row){
    button.onclick=async()=>{
     button.disabled=true;
     try{
-     const url=await storage.createSignedUrl(file.path,300,download?{download:file.name||comicTitle(row)+'.pdf'}:undefined);
+     const url=await GiftPdfCover.limit(storage.createSignedUrl(file.path,300,download?{download:file.name||comicTitle(row)+'.pdf'}:undefined),12000);
      if(url.error)throw url.error;
      if(current())window.location.assign(url.data.signedUrl);
     }catch{status(say('No se pudo abrir el PDF. Reintenta.','Could not open the PDF. Try again.'));}
@@ -52,65 +52,7 @@ universeReadComic=async function(row){
    };
    root.append(button);
   }
-  let task,observer,watch,closed=false,queue=Promise.resolve();
-  const cleanup=()=>{
-   if(closed)return;closed=true;observer?.disconnect();watch?.disconnect();
-   $('#modal')?.removeEventListener('close',cleanup);
-   if(task)Promise.resolve(task.destroy()).catch(()=>{});
-  };
-  $('#modal').addEventListener('close',cleanup,{once:true});
-  watch=new MutationObserver(()=>{if(!current())cleanup();});
-  watch.observe($('#modal'),{childList:true,subtree:true});
-  const enqueue=fn=>{queue=queue.then(fn).catch(()=>{});};
-  try{
-   status(say('Cargando cómic…','Loading comic…'));
-   let source=staticPdf;
-   if(!source){const {data,error}=await storage.createSignedUrl(file.path,3600);if(error)throw error;source=data.signedUrl;}
-   if(!current()){cleanup();return;}
-   task=await GiftPdfCover.openDocument(source);
-   if(closed||!current()){await task.destroy();cleanup();return;}
-   const pdf=await task.promise;
-   if(!current()){cleanup();return;}
-   status(pdf.numPages+' '+say('páginas','pages'));
-   const renderPage=async(article,i)=>{
-    if(closed||!current())return;
-    article.textContent=say('Cargando página ','Loading page ')+i;
-    try{
-     const page=await pdf.getPage(i);
-     if(!current()||closed)return;
-     const original=page.getViewport({scale:1});
-     const viewport=page.getViewport({scale:Math.min(3,1500/Math.max(original.width,original.height))});
-     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
-     await page.render({canvas,viewport}).promise;
-     if(!current()||closed)return;
-     const img=document.createElement('img');img.alt=say('Página ','Page ')+i;img.decoding='async';
-     img.src=canvas.toDataURL('image/webp',0.92);canvas.width=canvas.height=0;page.cleanup();
-     article.replaceChildren(img);article.style.minHeight='';article.style.aspectRatio='';
-    }catch{
-     if(!current()||closed)return;
-     const retry=document.createElement('button');retry.className='comic-page-retry';retry.textContent=say('Reintentar página ','Retry page ')+i;
-     retry.onclick=()=>{retry.disabled=true;enqueue(()=>renderPage(article,i));};
-     article.replaceChildren(retry);
-    }
-   };
-   if('IntersectionObserver' in window){
-    observer=new IntersectionObserver(entries=>{
-     for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);enqueue(()=>renderPage(entry.target,+entry.target.dataset.pdfPage));}
-    },{rootMargin:'500px 0px'});
-   }
-   for(let i=1;i<=pdf.numPages;i++){
-    const article=document.createElement('article');article.dataset.pdfPage=String(i);
-    article.style.minHeight='240px';article.style.aspectRatio='3 / 4';
-    article.textContent=say('Página ','Page ')+i;reader.append(article);
-    if(observer)observer.observe(article);else enqueue(()=>renderPage(article,i));
-   }
-  }catch{
-   if(current()&&!closed){
-    status(say('No se pudo cargar el lector. Puedes reintentar o abrir el PDF.','Could not load the reader. Retry or open the PDF.'));
-    const retry=document.createElement('button');retry.className='btn secondary';retry.textContent=say('Reintentar lector','Retry reader');
-    retry.onclick=()=>{cleanup();universeReadComic(row);};root.append(retry);
-   }
-  }
+  GiftPdfCover.read({storage,path:file.path,root:reader,controls:root,note:$('#received-pdf-status'),current,t:say,dialog:$('#modal')});
   return;
  }
  if(row.winterEvent){const data=await WinterEvent.read();if(data.completed_at)openWinterComic(data,false,comicLanguage(row));return;}
