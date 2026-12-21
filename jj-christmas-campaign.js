@@ -91,6 +91,95 @@
     let data=null,offset=0,practice=null,screen='intro',scene=0,busy=false,loading=false,stopped=false,notice='',signature='';
     const D=()=>practice||data;
     const toLocal=()=>({visible:true,round:0,ready:[],players:{},revision:0,start_at:null,end_at:null});
+    let trail=null,delta=0,reading=false,acting=false,preview=false,role=me,stamp='',attempt=-1;
+    const puzzles=[
+      [['La luna va justo antes del sol. La estrella va después del sol.','Moon immediately precedes sun. Star follows sun.'],['El copo cierra la fila. El sol no va junto al copo.','Snow ends the line. Sun is not beside snow.']],
+      [['La estrella está dos lugares antes de la luna. El sol no va primero.','Star is two places before moon. Sun is not first.'],['El copo está antes de la estrella. El sol va justo después de la estrella.','Snow precedes star. Sun immediately follows star.']],
+      [['Lee de derecha a izquierda. En esa lectura, el sol va dos lugares antes del copo.','Read right to left. In that reading, sun is two places before snow.'],['La luna va justo a la izquierda del sol. La estrella está a la izquierda del copo.','Moon immediately precedes sun from the left. Star is left of snow.']]
+    ];
+    const speed=()=>2400-300*trail.r;
+    const elapsed=()=>Date.now()+delta-trail.start;
+    const racing=()=>trail.r>0&&elapsed()<20*speed();
+    const score=(r,h)=>trail.scores[r+':'+h]?.score||0;
+    const total=h=>[1,2,3].reduce((a,r)=>a+score(r,h),0);
+    const kind=i=>(Math.floor(i*i/3)+i+trail.r*5+Math.floor(i/4))%2;
+    function trailView(){
+      const d=trail,g=d.gate;
+      if(!racing()&&d.r===3&&screen==='forest'){
+        if(g===3)return card(L('Tres sellos abiertos','Three seals unlocked'),'★ ★ ★ ☆ ☆',L('El hielo se derrite. Dentro de la tercera estrella hay una foto borrosa. Los recuerdos perdidos serán el siguiente capítulo.','The ice melts. A faded photo lies inside the third star. Lost memories will be the next chapter.'));
+        return card(L('El bosque congelado','The frozen forest'),L('Sello','Seal')+' '+(g+1)+' / 3 · '+labels[role],
+          '<p>'+L('La brújula se partió. Lean sus pistas en llamada y escriban ambos el orden de izquierda a derecha.','The compass split. Compare clues on the call and both enter the order from left to right.')+'</p><strong>1 ☀ · 2 ❄ · 3 ☾ · 4 ★</strong><p>'+L(...puzzles[g][role==='jesus'?0:1])+'</p>'+
+          (preview?button('role','Cambiar pista','Switch clue'):'')+
+          (d.keys.includes(role)?L('Listo. Esperando la otra llave…','Ready. Waiting for the other key…'):'<input id="xc-code" inputmode="numeric" maxlength="4" placeholder="1234" aria-label="Código / Code" style="font-size:22px;padding:12px;width:100%;letter-spacing:.5em">'+button('key','Abrir sello','Unlock seal')));
+      }
+      const board='<p>Jesús '+total('jesus')+' · Julie '+total('julisa')+'</p>';
+      let body='<p>'+L('El viento se llevó la segunda estrella. Salta los troncos y deslízate bajo las ramas cuando el suelo se ilumine. Un intento por obstáculo. Cada acierto vale 100.','The wind took the second star. Jump logs and slide under branches when the ground lights up. One try per obstacle. Each dodge earns 100.')+'</p>';
+      if(racing())body='<div class="xc-track"><img src="'+sprites[me]+'"><b></b><output></output></div><div class="xc-actions">'+button('jump','↑ Saltar','↑ Jump')+button('duck','↓ Deslizar','↓ Slide')+'</div><strong id="xc-live"></strong>';
+      else if(d.r===3)body='<strong>'+ (total('jesus')===total('julisa')?L('Empate','Tie'):L('Gana ','Winner ')+(total('jesus')>total('julisa')?'Jesús':'Julie'))+'</strong>'+button('forest','Seguir la estrella al bosque','Follow the star into the forest');
+      else body+=d.ready.includes(me)?L('Esperando a tu pareja…','Waiting for your partner…'):button('snowready','Listo · Ronda '+(d.r+1),'Ready · Round '+(d.r+1));
+      return card(L('La tormenta de nieve','The snowstorm'),'★ '+(d.r===3&&!racing()?'★':'☆')+' ☆ ☆ ☆',body+board+(preview?button('skip','Ensayar bosque','Practice forest'):''));
+    }
+    function drawTrail(){
+      if(!active()||!trail||screen!=='snow')return;
+      const track=root.querySelector('.xc-track');
+      if(!track)return;
+      if(!racing()){paint();return}
+      const t=elapsed(),i=Math.max(0,Math.floor(t/speed())),left=(i+1)*speed()-t;
+      const obstacle=track.querySelector('b');
+      obstacle.style.left=(16+84*Math.min(1,left/speed()))+'%';
+      obstacle.style.bottom=kind(i)?'62px':'16px';
+      obstacle.textContent=kind(i)?'🌲──':'🪵';
+      track.style.borderBottomColor=left<=850?'#ffcd60':'#e2f4ff';
+      track.querySelector('output').textContent=t<0?Math.ceil(-t/1000): (i+1)+'/20 · '+Math.ceil((speed()*20-t)/1000)+' s';
+      root.querySelector('#xc-live').textContent='Jesús '+total('jesus')+' · Julie '+total('julisa');
+    }
+    async function syncTrail(a='read',n=0,v=0){
+      if(!active()||acting||(a==='read'&&reading))return;
+      const read=a==='read',seq=read?stamp:stamp=String(Date.now());
+      if(read)reading=true;else acting=true;
+      try{
+        let d=trail;
+        if(preview){
+          if(a==='ready'){d.r++;d.start=Date.now()+3000}
+          if(a==='move'&&kind(n)===v)d.scores[d.r+':'+me]={score:score(d.r,me)+100};
+          if(a==='key'){if(v!==[3142,2413,4231][n])throw Error('MISS');d.gate++}
+        }else{
+          const start=Date.now();
+          d=await rpc('jj_snow',{a,r:trail?.r||0,n,v});
+          if(!active()||seq!==stamp||preview)return;
+          delta=d.time-(start+Date.now())/2;
+        }
+        const changed=!trail||trail.r!==d.r||trail.gate!==d.gate||JSON.stringify([trail.keys,trail.ready])!==JSON.stringify([d.keys,d.ready]);
+        trail=d;
+        if(!read)notice='';
+        if(changed||(!read&&a!=='move')||(!racing()&&screen==='snow'&&root.querySelector('.xc-track'))){attempt=-1;paint()}
+      }catch(e){if(active()){setNotice(String(e.message).includes('MISS')?'Revisen el orden.':'Sin confirmar. Reintenta. ',String(e.message).includes('MISS')?'Check the order.':'Not confirmed. Retry.');const x=root.querySelector('.xc-status');if(x)x.innerHTML=notice}}
+      finally{if(read)reading=false;else acting=false}
+    }
+    function trailClick(act){
+      if(act==='trail'||act==='testtrail'){
+        preview=act==='testtrail' || !!practice;
+        if(preview&&!isOwner())return;
+        practice=null;screen='snow';notice='';delta=0;attempt=-1;
+        trail={r:0,start:0,ready:[],scores:{},gate:0,keys:[]};paint();if(!preview)void syncTrail();return
+      }
+      if(act==='snowready')return syncTrail('ready');
+      if(act==='skip'&&preview){trail.r=3;trail.start=0;screen='forest';paint()}
+      if(act==='forest'){screen='forest';paint()}
+      if(act==='role'&&preview){role=role==='jesus'?'julisa':'jesus';paint()}
+      if(act==='key')return syncTrail('key',trail.gate,Number(root.querySelector('#xc-code').value));
+      if(act==='jump'||act==='duck'){
+        const t=elapsed(),i=Math.floor(t/speed());
+        if(t<0||i>=20||attempt===i||acting)return;
+        const img=root.querySelector('.xc-track img');
+        img.animate([{transform:'none'},{transform:act==='jump'?'translateY(-74px)':'scaleY(.36)',offset:.23},{transform:act==='jump'?'translateY(-74px)':'scaleY(.36)',offset:.83},{transform:'none'}],900);
+        if((i+1)*speed()-t>850)return;
+        attempt=i;void syncTrail('move',i,Number(act==='duck'));
+      }
+    }
+    const animation=setInterval(drawTrail,33);
+    JJ.cleanups.push(()=>clearInterval(animation));
+
     function stop(){stopped=true;clearInterval(poll);clearInterval(tick);}
     function active(){return !stopped&&current();}
     function setNotice(es,en){notice=L(es,en);}
@@ -98,7 +187,7 @@
     function route(){
       const d=D();const finished=d&&nowData(d,practice?0:offset).phase==='finished';
       return '<ol class="xc-route">'+chapters.map((p,i)=>{
-        const status=i===0?screen==='intro'?'active':'done':i===1?finished?'done':screen==='factory'?'active':'open':'locked';
+        const status=trail&&i<4?(i<2||i===2&&screen==='forest'||i===3&&trail.gate===3?'done':i===2||screen==='forest'?'active':'locked'):i===0?screen==='intro'?'active':'done':i===1?finished?'done':screen==='factory'?'active':'open':'locked';
         return '<li class="'+status+'"><span class="xc-dot">'+(status==='done'?'✓':i>1?'·':i+1)+'</span><div><strong>'+L(p[0],p[1])+'</strong><small>'+L(p[2],p[3])+'</small></div></li>';
       }).join('')+'</ol>';
     }
@@ -142,7 +231,7 @@
           '<div class="xc-station"><div class="xc-order"><span class="xc-caption">'+L('Pedido','Order')+' '+(p.order+1)+'</span><div class="xc-order-list">'+request.map((c,i)=>'<div class="'+(i<p.step?'done':i===p.step?'active':'')+'">'+token(c)+'</div>').join('')+'</div></div><h3>'+L(...steps[p.step])+'</h3><div class="xc-choices">'+choices[p.step].slice(0,max).map((c,i)=>'<button type="button" class="xc-choice" data-xc="choice" data-choice="'+i+'" '+(busy?'disabled':'')+'>'+token(c)+'</button>').join('')+'</div><div class="xc-bench"><div class="xc-parcel" style="--paper:'+(p.step===2?request[1][3]:'#9a6b44')+'">'+(p.step===0?'＋':p.step===1?request[0][2]:'🎁')+'</div><p>'+L('Racha','Streak')+' <strong>'+p.streak+'</strong></p></div></div>';
       }else{
         const win=winner(d);
-        body='<div class="xc-result"><div class="xc-award">✦</div><h3>'+ (practice?L('Práctica completada','Practice complete'):win?labels[win]+' '+L('gana la fábrica','wins the workshop'):L('¡Empate!','A tie!'))+'</h3><p>'+(practice?L('Tu puntuación de ensayo no se guarda.','Your practice score is not saved.'):L('Los puntos de las tres rondas deciden al ganador. La primera estrella es de los dos.','The combined score of all three rounds decides the winner. The first star belongs to you both.'))+'</p></div>'+table(d)+'<p class="xc-notice">'+L('La fábrica ha devuelto la primera estrella. El siguiente camino conduce a la tormenta de nieve. Este capítulo está en preparación.','The workshop restored the first star. The next path leads into the snowstorm. That chapter is in development.')+'</p>';
+        body='<div class="xc-result"><div class="xc-award">✦</div><h3>'+ (practice?L('Práctica completada','Practice complete'):win?labels[win]+' '+L('gana la fábrica','wins the workshop'):L('¡Empate!','A tie!'))+'</h3><p>'+(practice?L('Tu puntuación de ensayo no se guarda.','Your practice score is not saved.'):L('Los puntos de las tres rondas deciden al ganador. La primera estrella es de los dos.','The combined score of all three rounds decides the winner. The first star belongs to you both.'))+'</p></div>'+table(d)+''+button('trail','Cruzar la tormenta','Cross the storm');
       }
       return card(heading,L('Capítulo 2 · Duelo de artesanos','Chapter 2 · Artisan duel'),body);
     }
@@ -152,18 +241,21 @@
       root.innerHTML='<div class="xc-wrap">'+head()+'<div class="xc-layout"><aside class="xc-side"><h2>'+L('Camino de las estrellas','Path of the stars')+'</h2>'+route()+'</aside><div class="xc-content">'+
         (isOwner()&&!data?.visible?'<p class="xc-private">'+L('Vista privada · Oculto para Julie','Private preview · Hidden from Julie')+'</p>':'')+
         (practice?'<div class="xc-practice"><strong>'+L('Práctica local · No modifica la partida real','Local practice · No changes to the real match')+'</strong>'+button('exitpractice','Salir de práctica','Leave practice')+'</div>':'')+
-        (screen==='intro'?intro():factory())+'<p class="xc-status" role="status">'+notice+'</p><div class="xc-footer">'+button('home','Volver a Inicio','Back to Home')+(screen==='factory'&&!practice?button('intro','Volver a la historia','Back to story'):'')+'</div></div></div></div>';
+        (trail?trailView():screen==='intro'?intro():factory())+'<p class="xc-status" role="status">'+notice+'</p><div class="xc-footer">'+button('home','Volver a Inicio','Back to Home')+(screen==='factory'&&!practice?button('intro','Volver a la historia','Back to story'):'')+'</div></div></div></div>';
       if(focused){const b=[...root.querySelectorAll('[data-xc]')].find(el=>el.dataset.xc===focused&&el.dataset.choice===focusChoice);b?.focus({preventScroll:true});}
+      if(!trail&&isOwner())root.querySelector('.xc-footer')?.insertAdjacentHTML('beforeend',button('testtrail','Ensayar tormenta y bosque','Practice storm and forest'));
+      if(preview)root.querySelector('.xc-content').insertAdjacentHTML('afterbegin','<strong>'+L('Ensayo local · Sin guardar','Local practice · Not saved')+'</strong>');
       signature=stateSignature();
     }
     function stateSignature(){const d=D();return JSON.stringify([screen,scene,practice!==null,d?.revision,d&&nowData(d,practice?0:offset).phase,notice,busy]);}
     function updateClock(){
-      if(!active()||!D())return;
+      if(!active()||!D()||trail)return;
       if(signature!==stateSignature())paint();
       const timer=root.querySelector('[data-xc-time]');
       if(timer){const s=nowData(D(),practice?0:offset);timer.textContent=s.seconds+(s.phase==='playing'?' s':'');}
     }
     async function refresh(){
+      if(trail)return preview?undefined:syncTrail();
       if(!active()||loading||busy||practice||document.hidden)return;
       loading=true;
       try{const r=await request();if(!active()||busy||practice)return;if(!r.data.visible&&!isOwner())return navigate('home');
@@ -195,6 +287,7 @@
     root.onclick=(event)=>{
       const b=event.target.closest('[data-xc]');if(!b||b.disabled||!active())return;
       const act=b.dataset.xc;
+      if(act==='testtrail'||act==='trail'||(trail&&act!=='home'))return trailClick(act);
       if(act==='home')return navigate('home');
       if(act==='retry')return navigate(PAGE);
       if(act==='next'){scene=Math.min(dialog.length-1,scene+1);paint();return;}
