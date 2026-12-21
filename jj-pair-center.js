@@ -7,14 +7,17 @@
  for(const key of Object.keys(duo))delete games[key];
  const events={ann:['Nuestro aniversario','Our anniversary'],dec:['3 de diciembre','December 3']};
  const style=document.createElement('style');document.head.append(style);
- let cfg=null,user,serial=0;
+ let cfg=null,user,pending=Promise.resolve();
  const hidden=id=>state.profile?.handle==='julisa'&&user===state.profile.id&&!!cfg?.hidden.includes(id);
  window.jxjHiddenGame=hidden;
- const sync=async(op='prefs',p={})=>{
-   const id=state.profile?.id,req=++serial;
+ // Serialize reads and writes so a background refresh cannot discard a confirmed save.
+ const sync=(op='prefs',p={})=>{
+   const id=state.profile?.id;
+   const run=async()=>{
+   if(!id||state.profile?.id!==id||state.demo)return;
    const {data,error}=await db.rpc('jxj_pair_center',{op,p});
-   if(error||!data)throw error||Error();
-   if(id!==state.profile?.id||req!==serial)return;
+   if(error||!data||!Array.isArray(data.hidden)||!data.memories)throw error||Error('Invalid preferences');
+   if(id!==state.profile?.id)return;
    user=id;cfg=data;
    const rules=[];
    for(const k of Object.keys({...games,...duo}))if(hidden(k)){
@@ -25,13 +28,17 @@
    if(cfg.memories.ann)rules.push('#anniversary-event-card');
    style.textContent=rules.length?rules.map(s=>'body #main '+s).join(',')+'{display:none!important}':'';
    return cfg;
+   };
+   const task=pending.then(run,run);
+   pending=task.catch(()=>{});
+   return task;
  };
  const oldLoad=loadSections;
  loadSections=async function(...args){
    if(user!==state.profile?.id){style.textContent='';cfg=null}
-   const pending=oldLoad(...args);
-   if(!state.demo&&state.profile)await sync().catch(()=>{});
-   return pending;
+   const sections=oldLoad(...args);
+   const [,result]=await Promise.all([!state.demo&&state.profile?sync().catch(()=>{}):null,sections]);
+   return result;
  };
  const oldNavigate=navigate;
  navigate=async function(page,...args){
@@ -48,39 +55,102 @@
    await oldProfile(v);
    if(v!==state.version||state.demo||state.profile?.handle!=='jesus')return;
    const panel=document.querySelector('#profile-panel-menus')||document.querySelector('#main');
-   const box=add(panel,'details','','pair-sheet');panel.prepend(box);
-   add(box,'summary',say('Juegos visibles para Julissa','Games visible to Julissa'));
-   const status=add(box,'p',say('Cargando…','Loading…'));status.role='status';
-   try{if(!await sync()||!box.isConnected)return}catch{status.textContent=say('Vuelve a abrir el perfil para reintentar.','Reopen your profile to retry.');return}
-   status.textContent=say('Activa los juegos listos. También debe estar visible su sección.','Enable ready games. Their section must also be visible.');
-   for(const [title,items] of [[say('Minijuegos','Mini games'),games],['VS',duo]]){
-     add(box,'h3',title);
-     for(const [key,labels] of Object.entries(items)){
-       const line=add(box,'label',say(...labels),'pair-toggle'),input=add(line,'input','');
-       input.type='checkbox';input.checked=!cfg.hidden.includes(key);
-       input.onchange=async()=>{
-         const hide=!input.checked;
-         box.querySelectorAll('input').forEach(n=>n.disabled=true);
-         try{
-           const res=await sync('game',{key,hide});
-           if(!res||res.hidden.includes(key)!==hide)throw Error();
-           status.textContent=say(...labels)+(hide?say(' · Oculto',' · Hidden'):say(' · Visible',' · Visible'));
-         }catch{input.checked=hide;status.textContent=say('No se confirmó. Recarga el perfil.','Not confirmed. Reload your profile.')}
-         finally{box.querySelectorAll('input').forEach(n=>n.disabled=false)}
+   const account=state.profile.id;
+   const current=()=>v===state.version&&state.profile?.id===account&&panel.isConnected;
+   // Event controls load independently from the game switches, and never depend on
+   // a native confirm dialog (which browsers can suppress).
+   const archive=add(panel,'section','','pair-sheet');panel.prepend(archive);
+   archive.id='pair-event-controls';
+   add(archive,'h2',say('Finalizar eventos','Finish events'));
+   add(archive,'p',say('Quita un evento de Inicio para ambos y consérvalo en Eventos. No cambia el progreso ni entrega premios.','Remove an event from Home for both and keep it in Events. This does not change progress or grant rewards.'));
+   const eventStatus=add(archive,'p',say('Comprobando eventos…','Checking events…'));eventStatus.setAttribute('role','status');
+   const eventList=add(archive,'div','');
+   const retry=add(archive,'button',say('Reintentar conexión','Retry connection'),'btn secondary');retry.type='button';retry.hidden=true;
+   let archiving=false;
+   function showEvents(data,message=''){
+     if(!current())return;
+     retry.hidden=true;eventList.replaceChildren();
+     eventStatus.textContent=message||say('Selecciona el evento que quieras guardar.','Choose the event you want to save.');
+     for(const [key,labels] of Object.entries(events)){
+       const row=add(eventList,'article','','pair-memory');
+       add(row,'h3',say(...labels));
+       const saved=data.memories[key];
+       if(saved)add(row,'small',say('Guardado en Eventos · ','Saved to Events · ')+new Date(saved).toLocaleDateString(UniverseI18n.language));
+       const action=add(row,'button',saved?say('Ver en Eventos','View in Events'):say('Finalizar y guardar en Eventos','Finish and save to Events'),'btn');
+       action.type='button';
+       action.onclick=()=>{
+         if(archiving||!current())return;
+         if(saved){navigate('flowers').catch(()=>toast(say('No se pudo abrir Eventos.','Could not open Events.')));return;}
+         if(row.querySelector('.pair-confirm'))return;
+         action.hidden=true;
+         const confirmation=add(row,'div','','pair-confirm');
+         add(confirmation,'p',say('¿Confirmas quitar este evento de Inicio y guardarlo para los dos?','Remove this event from Home and save it for both of you?'));
+         const yes=add(confirmation,'button',say('Sí, finalizar evento','Yes, finish event'),'btn');
+         const no=add(confirmation,'button',say('Cancelar','Cancel'),'btn secondary');
+         yes.type=no.type='button';
+         no.onclick=()=>{confirmation.remove();action.hidden=false;action.focus();};
+         yes.onclick=async()=>{
+           if(archiving||!current())return;
+           archiving=true;
+           eventList.querySelectorAll('button').forEach(n=>n.disabled=true);
+           eventStatus.textContent=say('Guardando evento…','Saving event…');
+           try{
+             const result=await sync('finish',{key});
+             if(!current())return;
+             if(!result?.memories[key])throw Error('Unconfirmed archive');
+             showEvents(result,say('Evento guardado para ambos. Puedes verlo en Eventos.','Event saved for both. You can view it in Events.'));
+           }catch(e){
+             console.warn('Pair event archive',e);
+             if(current()){
+               eventStatus.textContent=say('No se confirmó el guardado. Reintenta; no se duplicarán los recuerdos.','Save not confirmed. Retry; memories will not be duplicated.');
+               eventList.querySelectorAll('button').forEach(n=>n.disabled=false);
+             }
+           }finally{archiving=false;}
+         };
+         yes.focus();
        };
      }
    }
-   for(const [key,selector] of [['ann','#anniversary-profile'],['dec','.d3-admin']]){
-     const section=document.querySelector(selector)||panel;
-     const b=add(section,'button',say('Finalizar y guardar en Eventos','Finish and save to Events')+' · '+say(...events[key]),'btn');
-     b.type='button';
-     b.onclick=async()=>{
-       if(!confirm(say('¿Quitar de Inicio y conservar en Eventos para los dos?','Remove from Home and keep in Events for both of you?')))return;
-       b.disabled=true;
-       try{const result=await sync('finish',{key});if(!result?.memories[key])throw Error();if(b.isConnected)await navigate('flowers')}
-       catch{b.disabled=false;toast(say('No se confirmó el cierre.','Closure not confirmed.'))}
-     };
+   async function refreshEvents(){
+     if(!current()||archiving)return;
+     retry.hidden=true;eventStatus.textContent=say('Comprobando eventos…','Checking events…');
+     try{const result=await sync();if(!result)throw Error('No preferences');showEvents(result);}
+     catch(e){console.warn('Pair event settings',e);if(current()){eventStatus.textContent=say('No se pudieron cargar los eventos. Reintenta sin salir del perfil.','Could not load events. Retry without leaving your profile.');retry.hidden=false;}}
    }
+   retry.onclick=refreshEvents;
+   const box=add(panel,'details','','pair-sheet');
+   add(box,'summary',say('Juegos visibles para Julissa','Games visible to Julissa'));
+   const status=add(box,'p',say('Cargando…','Loading…'));status.setAttribute('role','status');
+   // Each section has its own retry and can be used if the other fails.
+   refreshEvents();
+   const gameRetry=add(box,'button',say('Reintentar conexión','Retry connection'),'btn secondary');gameRetry.type='button';gameRetry.hidden=true;
+   const switches=add(box,'div','');
+   async function refreshGames(){
+     gameRetry.hidden=true;
+     try{if(!await sync()||!current())return}
+     catch(e){if(current()){status.textContent=say('No se pudieron cargar los juegos.','Could not load games.');gameRetry.hidden=false;}return}
+     switches.replaceChildren();
+     status.textContent=say('Activa los juegos listos. También debe estar visible su sección.','Enable ready games. Their section must also be visible.');
+     for(const [title,items] of [[say('Minijuegos','Mini games'),games],['VS',duo]]){
+       add(switches,'h3',title);
+       for(const [key,labels] of Object.entries(items)){
+         const line=add(switches,'label',say(...labels),'pair-toggle'),input=add(line,'input','');
+         input.type='checkbox';input.checked=!cfg.hidden.includes(key);
+         input.onchange=async()=>{
+           const hide=!input.checked;
+           box.querySelectorAll('input').forEach(n=>n.disabled=true);
+           try{
+             const res=await sync('game',{key,hide});
+             if(!res||res.hidden.includes(key)!==hide)throw Error();
+             status.textContent=say(...labels)+(hide?say(' · Oculto',' · Hidden'):say(' · Visible',' · Visible'));
+           }catch{input.checked=hide;status.textContent=say('No se confirmó. Recarga el perfil.','Not confirmed. Reload your profile.')}
+           finally{box.querySelectorAll('input').forEach(n=>n.disabled=false)}
+         };
+       }
+     }
+   }
+   gameRetry.onclick=refreshGames;
+   await refreshGames();
  };
  const oldFlowers=flowers;
  flowers=async function(v){
@@ -100,7 +170,12 @@
      if(key==='ann')add(card,'button',say('Abrir aniversario','Open anniversary'),'btn').onclick=()=>navigate('anniversary-jxj');
      else{
        const img=add(card,'img','');img.src='assets/december-3-2026/banner.webp';img.alt='December 3';
-       const link=add(card,'a',say('Leer cómic','Read comic'),'btn');link.href='assets/december-3-2026/comic-'+UniverseI18n.language+'.pdf';link.target='_blank';link.rel='noopener';
+       const link=add(card,'button',say('Leer cómic','Read comic'),'btn');link.type='button';
+       link.onclick=()=>{
+         const lang=UniverseI18n.language==='en'?'en':'es',title=say('La calidez que quería darte','The Warmth I Wanted to Give You');
+         if(typeof universeReadComic==='function')return universeReadComic({id:'december3-2026-'+lang,title,title_en:lang==='en'?title:'',page_text:{__comic_language:{code:lang}},december3Pdf:true});
+         window.open('assets/december-3-2026/comic-'+lang+'.pdf','_blank','noopener');
+       };
      }
    }
  };
