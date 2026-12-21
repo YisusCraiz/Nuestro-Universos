@@ -191,7 +191,29 @@
     ];
     const pieces=['🔴','🔵','🟡','🧸','🍬','🍭','✨','⭐','🌙',image('jesus'),image('julisa'),'💗'];
     const names56=[['Vino','Wine'],['Azul','Blue'],['Oro','Gold'],['Oso','Bear'],['Dulce','Candy'],['Paleta','Pop'],['Luces','Lights'],['Estrella','Star'],['Luna','Moon'],['Jesús','Jesús'],['Julie','Julie'],['Amor','Love']];
+    let ending='',caught=0;
+    const scenes=[
+      ['Sani','¡Volvieron las cinco estrellas! Tobey, por favor, aléjate del botón.','All five stars are back! Tobey, please step away from the button.'],
+      ['Tobey','¿Incluso del que dice «nieve»?','Even the one that says “snow”?'],
+      ['Jesús','Julie, ¿te acuerdas de cuando fuimos por lo que faltaba para la casa? Por un ratito, empujando ese carrito contigo, pude imaginar cómo sería hacer el mandado juntos cada semana.','Julie, remember when we went to get the last few things for the house? Pushing that cart with you, I could picture us grocery shopping together every week.'],
+      ['Jesús','Hoy cada quien está con su familia, y aun así pusimos nuestro primer árbol juntos. Cuando cuelgues la última esfera, ¿te quedas conmigo cinco minutos más?','Tonight we’re each with our families, and we still put up our first tree together. After you hang the last ornament, will you stay with me five more minutes?']
+    ];
+    const town=()=>button('hxvillage','Volver a la plaza','Back to the square');
+    function endingView(){
+      const duo='<div class="xc-duo">'+image('jesus')+image('julisa')+'</div>';
+      if(ending==='village')return card(L('Villa de las cinco estrellas','Five Star Village'),L('Su árbol y su historia quedan aquí para cuando quieran volver.','Your tree and story are here whenever you return.'),
+      '<div class="jxSquare">'+duo+'</div><div class="jxPlaces">'+button('hxpine','Pino · Decorar','Pine · Decorate')+button('hxmovie','Cine · Ver el final','Cinema · Replay')+button('hxcard','Correo · Postal','Post · Keepsake')+button('hxplay','Pista · Atrapa estrellas','Rink · Catch stars')+'</div>');
+      if(ending==='play')return card(L('Atrapa cinco estrellas','Catch five stars'),caught+' / 5',
+      caught===5?'<h3>'+L('¡Encendiste la pista!','The rink is glowing!')+'</h3>'+button('hxplay','Repetir','Replay')+' '+town():'<div class="jxSquare rink"><button type="button" data-xc="hxcatch" aria-label="Star" style="left:'+([12,65,36,73,21][caught])+'%;top:'+([44,9,58,48,16][caught])+'%">★</button></div>'+town());
+      if(ending==='card')return card(L('Nuestra primera Navidad','Our first Christmas'),'JxJ · 2026',
+      '<div class="jxSquare keepsake">'+duo+'<strong>★ JxJ Christmas 2026</strong></div><p>'+L('Para nuestra próxima Navidad pido una tarde cualquiera, una lista de compras y tu mano en la mía.','For our next Christmas, I wish for an ordinary afternoon, a shopping list and your hand in mine.')+'</p><p>'+
+      (preview?L('Ensayo sin premios reales.','Practice only. No real rewards.'):L('Medalla para ambos · Reno para Jesús y Santa para Julie.','A medal for both · Reindeer for Jesús and Santa for Julie.'))+'</p>'+town());
+      const [who,es,en]=scenes[Number(ending)];
+      return card(L('Nuestra Navidad','Our Christmas'),'★ ★ ★ ★ ★',
+      '<div class="jxSquare film f'+ending+'"><span aria-hidden="true">❄　✦　❄　✦　❄</span>'+duo+'</div><div class="xc-dialog"><strong>'+who+'</strong><p>'+L(es,en)+'</p><div class="xc-actions">'+(ending!=='0'?button('hxprev','Atrás','Back'):'')+(ending==='3'?button('hxcard','Cinco minutos más','Five more minutes'):button('hxmore','Continuar','Continue'))+'</div></div>');
+    }
     function holidayView(){
+      if(holiday.lit&&ending)return endingView();
       const {i,tree,lit,votes}=holiday,waiting=votes.includes(me);
       if(i<6)return card(L('Los recuerdos perdidos','Lost memories'),L('Foto ','Photo ')+(i+1)+' / 6',
         '<div class="hx-photo"><div class="xc-duo">'+image('jesus')+image('julisa')+'</div><h3>'+L(...prompts[i])+'</h3></div><p>'+L('La foto recupera el color con sus voces. Platiquen en llamada. Solo guardamos el avance. Cualquiera puede pasar sin perder estrellas.','Your voices bring back the colors. Talk on the call. Only progress is saved. Either can pass without losing stars.')+'</p><div class="xc-actions">'+
@@ -204,7 +226,7 @@
       return card(L('La última estrella','The last star'),L('El cuarto fragmento despertó al pino. Elijan un adorno y toquen una rama.','The fourth piece awakened the pine. Choose an ornament and tap a branch.'),
       '<div class="hx-tree '+(lit?'lit':'')+'"><b>'+(lit?'★':'☆')+'</b>'+slots+'</div><div class="hx-palette">'+pieces.map((p,k)=>'<button type="button" data-xc="hxpick" data-slot="'+k+'" aria-pressed="'+(pick===k)+'">'+p+'<small>'+L(...names56[k])+'</small></button>').join('')+'</div>'+
       button('hxerase',pick===-1?'Borrador activo · toca una rama':'Quitar adorno',pick===-1?'Eraser on · tap a branch':'Remove ornament')+
-      (lit?'<h3>'+L('¡Cinco estrellas! La plaza vuelve a brillar.','Five stars! The square shines again.')+'</h3>':size<5?L('Coloquen al menos cinco adornos.','Place at least five ornaments.')+' '+size+'/5':waiting?L('Falta la otra mano para encenderlo…','One more hand to light it up…'):button('hxlight','Encender juntos','Light it together')));
+      (lit?'<h3>'+L('¡Cinco estrellas! La plaza vuelve a brillar.','Five stars! The square shines again.')+'</h3>'+button('hxmovie','Ver el final','Watch ending')+town():size<5?L('Coloquen al menos cinco adornos.','Place at least five ornaments.')+' '+size+'/5':waiting?L('Falta la otra mano para encenderlo…','One more hand to light it up…'):button('hxlight','Encender juntos','Light it together')));
     }
     async function holidayAction(a='read',n=holiday?.i,v=pick){
       if(saving||!active()||(a==='read'&&(checking||preview)))return;
@@ -228,6 +250,11 @@
       }finally{if(a==='read')checking=false;else saving=false}
     }
     function hxClick(act,b){
+      if(act==='hxfinal'&&isOwner()){preview=true;holiday={lit:true,i:6,tree:{2:9,5:10,9:3,14:6,19:8},votes:[]};ending='0';paint();return}
+      if(holiday?.lit){
+        const view={hxvillage:'village',hxpine:'',hxmovie:'0',hxcard:'card',hxplay:'play',hxcatch:'play',hxprev:String(Number(ending)-1),hxmore:String(Number(ending)+1)};
+        if(Object.hasOwn(view,act)){if(act==='hxplay')caught=0;if(act==='hxcatch')caught++;ending=view[act];paint();return}
+      }
       if(act==='hxtest'||act==='hxenter'){
         if(act==='hxtest'){if(!isOwner())return;preview=true}
         if(preview){holiday={i:0,tree:{},lit:false,votes:[],rev:0};paint();return}
@@ -244,7 +271,7 @@
     function route(){
       const d=D();const finished=d&&nowData(d,practice?0:offset).phase==='finished';
       return '<ol class="xc-route">'+chapters.map((p,i)=>{
-        const status=holiday?(i<(holiday.lit?6:holiday.i===6?5:4)?'done':i===(holiday.i===6?5:4)?'active':'locked'):trail&&i<4?(i<2||i===2&&screen==='forest'||i===3&&trail.gate===3?'done':i===2||screen==='forest'?'active':'locked'):i===0?screen==='intro'?'active':'done':i===1?finished?'done':screen==='factory'?'active':'open':'locked';
+        const status=holiday?(i<(holiday.lit?7:holiday.i===6?5:4)?'done':i===(holiday.i===6?5:4)?'active':'locked'):trail&&i<4?(i<2||i===2&&screen==='forest'||i===3&&trail.gate===3?'done':i===2||screen==='forest'?'active':'locked'):i===0?screen==='intro'?'active':'done':i===1?finished?'done':screen==='factory'?'active':'open':'locked';
         return '<li class="'+status+'"><span class="xc-dot">'+(status==='done'?'✓':i>1?'·':i+1)+'</span><div><strong>'+L(p[0],p[1])+'</strong><small>'+L(p[2],p[3])+'</small></div></li>';
       }).join('')+'</ol>';
     }
@@ -300,6 +327,7 @@
         (practice?'<div class="xc-practice"><strong>'+L('Práctica local · No modifica la partida real','Local practice · No changes to the real match')+'</strong>'+button('exitpractice','Salir de práctica','Leave practice')+'</div>':'')+
         (holiday?holidayView():trail?trailView():screen==='intro'?intro():factory())+'<p class="xc-status" role="status">'+notice+'</p><div class="xc-footer">'+button('home','Volver a Inicio','Back to Home')+(screen==='factory'&&!practice?button('intro','Volver a la historia','Back to story'):'')+'</div></div></div></div>';
       if(focused){const b=[...root.querySelectorAll('[data-xc]')].find(el=>el.dataset.xc===focused&&el.dataset.choice===focusChoice);b?.focus({preventScroll:true});}
+      if(!holiday&&!trail&&isOwner())root.querySelector('.xc-footer')?.insertAdjacentHTML('beforeend',button('hxfinal','Ensayar final y villa','Practice ending and village'));
       if(!holiday&&!trail&&isOwner())root.querySelector('.xc-footer')?.insertAdjacentHTML('beforeend',button('hxtest','Ensayar recuerdos y árbol','Practice memories and tree'));
       if(!holiday&&!trail&&isOwner())root.querySelector('.xc-footer')?.insertAdjacentHTML('beforeend',button('testtrail','Ensayar tormenta y bosque','Practice storm and forest'));
       if(preview)root.querySelector('.xc-content').insertAdjacentHTML('afterbegin','<strong>'+L('Ensayo local · Sin guardar','Local practice · Not saved')+'</strong>');
@@ -367,6 +395,13 @@
     await refresh();
     if(!active()||!data)return;
     if(data.round>0){screen='factory';paint();}
+    if(data.visible&&nowData(data,offset).phase==='finished'&&active()&&!preview){
+      try{const d=await rpc('jj_snow',{a:'read',r:0,n:0,v:0});
+      if(!active()||preview||trail||holiday)return;
+      trail=d;delta=d.time-Date.now();screen=d.r===3&&!racing()?'forest':'snow';
+      if(d.gate===3)await holidayAction();else paint()
+      }catch{if(active())paint()}
+    }
   }
   // Expose pure rules only for the local regression harness, not any personal data.
   window.JJChristmasCampaignRules=Object.freeze({correct,summary,winner,nowData});
