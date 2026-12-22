@@ -5,7 +5,7 @@ const entry=VsItems.find(x=>x[0]==='truth');
 if(entry)entry.splice(1,3,'♡','Entre tú y yo · Verdad o reto','Just us · Truth or dare');
 truthPage=async function(v){
  const root=$('#main'),L=bi;
- let drink='off',room=null,stop=false,busy=false,polling=false,seq=0,prev='',timer;
+ let duration='10',custom='20',duo=false,drink='off',room=null,stop=false,busy=false,polling=false,seq=0,prev='null',timer;
  root.innerHTML=`<style>
  #evening{box-sizing:border-box;margin:10px auto 40px;width:min(100%,510px);text-align:center;border-radius:28px;padding:clamp(12px,4vw,26px);background:radial-gradient(ellipse at top,#74334d,transparent 57%),#19182e;color:#fff0dc;border:1px solid #b98974;box-shadow:0 16px 42px #0b071a35}
  #evening *{box-sizing:border-box}
@@ -43,47 +43,85 @@ truthPage=async function(v){
 #evening .evDrinkBox span{font-size:14px}
 #evening .duet canvas{height:86px;width:72px}
 @media(prefers-reduced-motion:no-preference){#evening .evDeck{animation:evDeal .32s ease-out}@keyframes evDeal{from{transform:translateY(-10px) rotate(-6deg) scale(.92);opacity:.4}}}
+#evening .evOpts{padding:12px;background:#ffffff0c;border-radius:18px}
+#evening .evModes{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+#evening .evN{grid-template-columns:repeat(4,1fr)}
+#evening .evN button:nth-last-child(-n+2){grid-column:span 2}
+#evening .evModes button{font-size:14px;padding:6px;margin:2px 0}
+#evening button[aria-pressed=true]{background:#ffe0ae;color:#36162b;border-color:#fff1dd}
+#evening #evNumber{width:100px;text-align:center}
+#evening .evOpts p,#evening .evInfo{font-size:14px;line-height:1.35}
+#evening .evOpts small{display:block;margin:8px 0}
+#evening [hidden]{display:none!important}
+#evening .evWaiting{color:#ffe1ad;padding:10px;background:#322941;border-radius:12px}
 </style><section id="evening"><small>✦ J × J · ${L('Cita para dos','Date night')} ✦</small>
  <h2>${L('Entre tú y yo','Just us')}</h2><div class="duet"><canvas width="188" height="224" aria-label="Yisus"></canvas>♡<canvas width="188" height="224" aria-label="Julie"></canvas></div>
  <div id="evBody" aria-live="polite"></div><div role="alert" id="evMsg"></div></section>`;
  const box=$('#evBody'),msg=$('#evMsg'),art=root.querySelectorAll('#evening canvas');
  ['jesus','julisa'].forEach((h,i)=>window.JJCharacterScenes?.canvas(art[i],h,'academy'));
  const btn=(a,x,y,k='')=>`<button type="button" data-ev="${a}" class="${k}">${L(x,y)}</button>`;
+ const modeText=d=>d?L('Ambos responden','Both answer'):L('Por turnos','Take turns');
+ const info=r=>'<p class="evInfo">'+(r.goal||'∞')+' · '+modeText(r.duo)+'</p>';
+ function options(){
+ const pick=(key,val,label,selected)=>'<button type="button" data-'+key+'="'+val+'" aria-pressed="'+selected+'">'+label+'</button>';
+ return `<div class="evOpts"><small>${L('Preguntas','Questions')}</small>
+ <div class="evModes evN">${['10','30','50','100','custom','0'].map(v=>pick('length',v,v==='custom'?L('Elegir número','Custom'):v==='0'?L('∞ Sin límite','∞ Endless'):v,duration===v)).join('')}</div>
+ <label id="evCustom" ${duration==='custom'?'':'hidden'}>${L('De 1 a 430','From 1 to 430')}<input type="number" min="1" max="430" step="1" inputmode="numeric" required id="evNumber" value="${esc(custom)}"></label>
+ <small>${L('¿Quién responde?','Who answers?')}</small>
+ <div class="evModes">${[false,true].map(v=>pick('mode',String(v),modeText(v),duo===v)).join('')}</div>
+ <p id="evTip"></p></div>`;
+ }
+ function tip(){
+ const p=$('#evTip');if(!p)return;
+ p.innerHTML=duo?L('Una carta, dos respuestas. Cada quien confirma en su teléfono.','One card, two answers. Each of you confirms on your phone.'):L('Una persona por carta. Empieza quien crea la sala.','One person per card. The host goes first.');
+ }
  function render(){
  const drinkMenu='<label class="evDrinkBox">'+L('Brindis final · solo en tu pantalla','Closing toast · only on your screen')+'<select id="evDrink">'+['off','soft','wine'].map((value,i)=>'<option value="'+value+'" '+(drink===value?'selected':'')+'>'+say(['Sin brindis','Sin alcohol','Con alcohol · opcional'][i],['No toast','Alcohol-free','With alcohol · optional'][i])+'</option>').join('')+'</select></label>';
  const r=room,joined=r?.code,mine=joined&&r.host===(r.pos%2===0),me=state.profile.handle==='julisa'?1:0;
- art.forEach((el,i)=>el.classList.toggle('on',!!r?.ready&&r.pos<10&&i===(mine?me:1-me)));
+ art.forEach((el,i)=>el.classList.toggle('on',!!r?.ready&&!r.finished&&(r.duo?(i===me?!r.mine:!r.other):i===(mine?me:1-me))));
  const leave=btn('leave','Cerrar sala para ambos','Close room for both','link');
  if(!joined){
- box.innerHTML=`<p>${L('10 preguntas por turnos. Respondan en voz alta. Pueden pasar sin explicar y sin castigos.','10 questions. Take turns answering out loud. Skip freely, no explanations or penalties.')}</p>
- <label><input type="checkbox" id="evFlirt">${L('Quiero las últimas 5 coquetas si ambos aceptamos.','Make the last 5 flirty if we both agree.')}</label>
+ box.innerHTML=`${r?.waiting?info(r):options()}
+ <label><input type="checkbox" id="evFlirt">${L('Incluir preguntas coquetas si ambos aceptamos.','Include flirty questions if we both agree.')}</label>
+ <p class="evInfo">${L('215 suaves · 430 con coquetas. Al agotar un grupo, se vuelve a barajar.','215 gentle · 430 with flirty cards. Each group reshuffles when used up.')}</p>
  ${drinkMenu}${r?.waiting?'<p>'+L('Hay una sala abierta. Pide el código a tu pareja.','A room is open. Ask your partner for the code.')+'</p>':btn('create','Crear sala','Create room','main')}
  <form><input aria-label="${say('Código','Code')}" autocomplete="off" placeholder="${say('Código','Code')}" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>${L('Unirme','Join')}</button></form>
  ${btn('classic','Jugar Verdad o reto clásico →','Play classic Truth or dare →','link')}`;
- box.querySelector('form').onsubmit=e=>{e.preventDefault();act('join',e.target.elements[0].value.toUpperCase())};
+ tip();box.querySelector('form').onsubmit=e=>{e.preventDefault();act('join',e.target.elements[0].value.toUpperCase())};
  }else if(!r.ready){
- box.innerHTML=`<p>${L('Comparte este código con tu pareja','Share this code with your partner')}</p><article style="letter-spacing:5px">${esc(r.code)}</article>
+ box.innerHTML=`${info(r)}<p>${L('Comparte este código con tu pareja','Share this code with your partner')}</p><article style="letter-spacing:5px">${esc(r.code)}</article>
  ${btn('copy','Copiar código','Copy code','main')}<p>${L('Esperando… En el otro teléfono, abre este juego, escribe el código y toca Unirme.','Waiting… On the other phone, open this game, enter the code and tap Join.')}</p>${leave}`;
- }else if(r.pos>=10){
- box.innerHTML=`<article>${L('¡Cita completada!','Date complete!')}<br>${10-r.passed} / 10 ${L('respondidas','answered')}</article>${drinkMenu}${drink==='off'?'':'<p>'+L('Por las veces que cinco minutos más se volvieron toda la noche.','To all the times five more minutes turned into the whole night.')+'</p><small>'+ (drink==='wine'?L('Con alcohol · si te apetece','With alcohol · if you wish'):L('Sin alcohol','Alcohol-free'))+'</small>'}<p>${L('¿Cuál respuesta te hizo sonreír más?','Which answer made you smile the most?')}</p>${btn('leave','Volver al inicio del juego','Back to the lobby','main')}`;
+ }else if(r.finished){
+ box.innerHTML=`<article>${L('Resumen de la cita','Date recap')}<br>${r.pos-r.passed} ${L('respondidas','answered')} · ${r.passed} ${L('omitidas','skipped')}</article>${drinkMenu}${drink==='off'?'':'<p>'+L('Por las veces que cinco minutos más se volvieron toda la noche.','To all the times five more minutes turned into the whole night.')+'</p><small>'+ (drink==='wine'?L('Con alcohol · si te apetece','With alcohol · if you wish'):L('Sin alcohol','Alcohol-free'))+'</small>'}<p>${L('¿Cuál respuesta te hizo sonreír más?','Which answer made you smile the most?')}</p>${btn('leave','Volver al inicio del juego','Back to the lobby','main')}`;
  }else{
  const name=me?'Yisus':'Julie';
- box.innerHTML=`<small>${r.pos+1} / 10 · ${mine?L('Te toca','Your turn'):L('Responde ','Answering · ')+name}</small>
- <progress max="10" value="${r.pos+1}"></progress>
+ box.innerHTML=`<small>${r.pos+1} / ${r.goal||'∞'} · ${r.duo?modeText(true):mine?L('Te toca','Your turn'):L('Responde ','Answering · ')+name}</small>
+ ${r.goal?'<progress max="'+r.goal+'" value="'+(r.pos+1)+'"></progress>':''}
  <div class="evDeck"><article class="evFace" style="--ink:${(r.card.hot?['#a42646','#723578']:['#165585','#106458','#87410e'])[r.pos%(r.card.hot?2:3)]}">
  <b aria-hidden="true">${r.pos+1} ♡</b><section><small>${r.card.hot?L('♡ Con sonrojo','♡ Make me blush'):L('✧ En confianza','✧ Just between us')}</small>${L(esc(r.card.es),esc(r.card.en))}</section><b aria-hidden="true">${r.pos+1} ♡</b></article></div>
- ${mine?btn('done','Ya respondí · Siguiente →','I answered · Next →','main'):'<p>'+L('Escucha a tu pareja. Avanzará al responder.','Listen to your partner. They’ll advance after answering.')+'</p>'}
- ${btn('skip','Pasar pregunta','Skip question')}${leave}`;
+ ${r.duo?(r.mine?'<p class="evWaiting">'+L('Listo. Falta ','Done. Waiting for ')+name+'…</p>':(r.other?'<p>'+name+L(' ya respondió. ¡Te toca!',' answered. Your turn!')+'</p>':'')+btn('done','Ya respondí','I answered','main')):mine?btn('done','Ya respondí · Siguiente →','I answered · Next →','main'):'<p>'+L('Escucha a tu pareja. Avanzará al responder.','Listen to your partner. They’ll advance after answering.')+'</p>'}
+ ${btn('skip','Pasar para ambos','Skip for both')}${btn('finish','Terminar y ver resumen','Finish and see recap','link')}`;
  }
  }
  function cleanup(){stop=true;clearInterval(timer)}
  JJ.cleanups.push(cleanup);
- box.onchange=e=>{if(e.target.id==='evDrink'){drink=e.target.value;if(room?.pos>=10)render()}};
+ box.oninput=e=>{if(e.target.id==='evNumber')custom=e.target.value};
+ box.onchange=e=>{if(e.target.id==='evDrink'){drink=e.target.value;if(room?.finished)render()}};
  box.onclick=async e=>{
+ const pick=e.target.closest('[data-length],[data-mode]');
+ if(pick&&!busy){
+  const k=pick.hasAttribute('data-length')?'length':'mode';
+  for(const b of pick.parentElement.children)b.setAttribute('aria-pressed',String(b===pick));
+  if(k==='length'){duration=pick.dataset.length;$('#evCustom').hidden=duration!=='custom';if(duration==='custom')$('#evNumber').focus()}
+  else duo=pick.dataset.mode==='true';
+  tip();return;
+ }
  const a=e.target.closest('[data-ev]')?.dataset.ev;if(!a||busy)return;
+ if(a==='create'&&duration==='custom'&&!$('#evNumber').reportValidity())return;
+ if(a==='finish'&&!confirm(say('¿Terminar para ambos? La carta actual no contará.','Finish for both? This card will not count.')))return;
  if(a==='classic'){cleanup();return classic(v)}
  if(a==='copy'){try{await navigator.clipboard.writeText(room.code);msg.textContent=say('Copiado','Copied')}catch{msg.textContent=room.code}return}
- if(a==='leave'&&room.pos<10&&!confirm(say('¿Cerrar la sala para los dos?','Close the room for both?')))return;
+ if(a==='leave'&&!room.finished&&!confirm(say('¿Cerrar la sala para los dos?','Close the room for both?')))return;
  act(a)
  };
  async function act(a,c){
@@ -92,7 +130,7 @@ truthPage=async function(v){
  if(ping)polling=true;else busy=true;
  const id=++seq;
  try{
- const result=await rpc('jxj_evening_play',{a,c:c||room?.code||'',n:room?.pos||0,f:!!$('#evFlirt')?.checked});
+ const result=await rpc('jxj_evening_rounds',{a,amount:a==='create'?(duration==='custom'?Number(custom):Number(duration)):10,together:duo,c:c||room?.code||'',n:room?.pos||0,f:!!$('#evFlirt')?.checked});
  if(stop||id!==seq||v!==state.version)return;
  const key=JSON.stringify(result);
  if(prev!==key){const keep=!room?.code&&!result?.code,choice=$('#evFlirt')?.checked,code=box.querySelector('form input')?.value;room=result;prev=key;render();if(keep){$('#evFlirt').checked=!!choice;box.querySelector('form input').value=code||''}}
@@ -101,12 +139,12 @@ truthPage=async function(v){
  if(a==='join'&&!result)msg.textContent=say('La sala ya cerró.','Room closed.');
  }catch(err){
  if(stop||id!==seq)return;
- if(err.message==='code')msg.textContent=say('Revisa el código de seis caracteres.','Check the six-character code.');
+ if(err.message==='amount')msg.textContent=say('Elige de 1 a 430.','Choose 1 to 430.');else if(err.message==='code')msg.textContent=say('Revisa el código de seis caracteres.','Check the six-character code.');
  else{msg.dataset.retry='1';msg.textContent=say('No se pudo sincronizar. Reintentando…','Could not sync. Retrying…');prev=''}
  }finally{if(ping)polling=false;else busy=false}
  }
  render();if(state.demo){msg.textContent=say('Inicia sesión para jugar en pareja.','Sign in to play together.');box.querySelectorAll('button').forEach(b=>b.disabled=true);return}
- timer=setInterval(()=>{if(!document.hidden){if(room?.code)act('ping');else if(msg.dataset.retry||room?.waiting)act('resume')}},2400);
+ timer=setInterval(()=>{if(!document.hidden){if(room?.code)act('ping');else if(msg.dataset.retry||room?.waiting||!box.contains(document.activeElement))act('resume')}},2400);
  await act('resume');
 };
 })();
