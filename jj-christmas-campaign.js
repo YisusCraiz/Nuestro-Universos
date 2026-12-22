@@ -47,21 +47,78 @@
   menus.push([PAGE,'✦','Navidad JxJ / JxJ Christmas']);
   const prevShell=shell;
   shell=function(){prevShell();const b=document.querySelector('[data-nav="'+PAGE+'"]');if(b){b.hidden=!sectionAllowed(PAGE);b.innerHTML='<span class="icon">✦</span>'+L('Navidad JxJ','JxJ Christmas');}};
+  const flag=k=>JJSections.user===state.profile?.id&&JJSections.values?.[k]===true;
+  const archived=()=>flag('xc_archive');
+  const pinned=()=>flag('xc_pin')&&!archived();
+  const allowed=()=>couple()&&(isOwner()||isVisible());
+  function placeCard(){
+    const root=document.querySelector('#main');
+    if(!root)return;
+    const eligible=allowed()&&(state.page==='home'?pinned():archived()&&(state.page==='flowers'||state.page==='profile'&&!isOwner()&&!sectionAllowed('flowers')));
+    const old=root.querySelector('#xc-home');
+    if(!eligible){old?.remove();return}
+    if(old)return;
+    const el=document.createElement('section');el.id='xc-home';el.className='xc-home';
+    el.innerHTML='<div><h2>'+L('Salvando la Navidad','Saving Christmas')+'</h2><p>'+(archived()?L('Finalizado · Recuerdos','Finished · Memories'):L('Cinco estrellas. Una aventura de dos.','Five stars. One adventure for two.'))+'</p></div>'+button('open','Abrir Navidad','Open Christmas');
+    el.querySelector('button').onclick=async e=>{
+      e.stopPropagation();const b=e.currentTarget;b.disabled=true;
+      try{await navigate(PAGE)}finally{b.disabled=false}
+    };
+    const anchor=root.querySelector('.welcome');
+    if(anchor)anchor.after(el);else root.prepend(el);
+  }
   const oldHome=home;
-  home=function(){
-    oldHome();
-    if(couple()&&isVisible()){
-      const root=document.querySelector('#main');
-      if(root&&!root.querySelector('#xc-home')){
-        const wrap=document.createElement('section');wrap.id='xc-home';wrap.className='xc-home';
-        wrap.innerHTML='<div><h2>'+L('Salvando la Navidad','Saving Christmas')+'</h2><p>'+L('Cinco estrellas. Una aventura de dos.','Five stars. One adventure for two.')+'</p></div>'+button('open','Entrar','Enter');
-        wrap.querySelector('button').onclick=()=>navigate(PAGE);
-        (root.querySelector('.welcome')||root.firstElementChild)?.after(wrap);
-      }
-    }
-  };
+  home=function(...a){const result=oldHome(...a);placeCard();return result};
   const oldVisibility=paintSectionVisibility;
-  paintSectionVisibility=function(){oldVisibility();const card=document.getElementById('xc-home');if(card)card.hidden=!isVisible();};
+  paintSectionVisibility=function(){oldVisibility();placeCard()};
+  const baseFlowers=flowers;
+  flowers=async function(v){await baseFlowers(v);if(v===state.version)placeCard()};
+  const baseProfile=profilePage;
+  profilePage=async function(v){
+    await baseProfile(v);
+    if(v!==state.version||!couple())return;
+    if(!isOwner()){placeCard();return}
+    const uid=state.profile.id;
+    const box=document.createElement('section');box.className='pair-sheet';box.id='xc-admin';
+    (document.querySelector('#profile-panel-menus')||document.querySelector('#main')).prepend(box);
+    const valid=()=>isOwner()&&state.profile.id===uid&&v===state.version&&box.isConnected;
+    let busy=false,confirming=false;
+    function render(message=''){
+      if(!valid())return;
+      box.innerHTML='<h2>'+L('Navidad JxJ','JxJ Christmas')+'</h2><p role="status">'+(isVisible()?L('Julie tiene acceso','Julie has access'):L('Oculto para Julie','Hidden from Julie'))+' · '+(archived()?L('En Eventos','In Events'):pinned()?L('En Inicio','On Home'):L('Fuera de Inicio','Off Home'))+'</p><div class="xc-actions">'+
+        button('test','Probar capítulos','Test chapters')+button('access',isVisible()?'Ocultar a Julie':'Dar acceso a Julie',isVisible()?'Hide from Julie':'Give Julie access')+
+        (archived()?button('events','Ver en Eventos','View in Events')+button('restore','Reabrir sin fijar','Reopen off Home'):
+        button('pin',pinned()?'Quitar de Inicio':'Mostrar en Inicio',pinned()?'Remove from Home':'Show on Home')+button('finish','Terminar evento','Finish event'))+'</div>'+
+        (confirming?'<p>'+L('Se quitará de Inicio y quedará en Eventos. Se conservan los permisos y el progreso. No se entregan premios.','Remove from Home and keep in Events. Access and progress are preserved. No rewards are granted.')+'</p>'+button('yes','Sí, terminar','Yes, finish')+button('no','Cancelar','Cancel'):'')+'<p role="status">'+message+'</p>';
+    }
+    box.onclick=async e=>{
+      const a=e.target.closest('[data-xc]')?.dataset.xc;if(!a||busy||!valid())return;
+      if(a==='test')return navigate(PAGE,'lab');
+      if(a==='events')return navigate('flowers');
+      if(a==='finish'||a==='no'){confirming=a==='finish';render();return}
+      if(a==='yes'&&!confirming)return;
+      busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
+      const save=async(k,on)=>{
+        const values=await rpc('jj_sections',{p_section:k,p_visible:on});
+        if(!valid()||values?.[k]!==on)throw Error('unconfirmed');
+        JJSections.user=uid;JJSections.values=values;
+        const input=document.querySelector('[data-section-toggle="'+PAGE+'"]');
+        if(input)input.checked=isVisible();
+      };
+      try{
+        if(a==='access')await save(PAGE,!isVisible());
+        if(a==='pin')await save('xc_pin',!pinned());
+        if(a==='yes'){await save('xc_archive',true);await save('xc_pin',false)}
+        if(a==='restore'){await save('xc_pin',false);await save('xc_archive',false)}
+        confirming=false;paintSectionVisibility();render(L('Guardado','Saved'));
+      }catch{if(valid()){await loadSections().catch(()=>{});render(L('Revisa el estado y reintenta.','Check the status and retry.'))}}
+      finally{busy=false}
+    };
+    document.querySelector('[data-section-toggle="'+PAGE+'"]')?.addEventListener('change',async e=>{
+      const input=e.currentTarget;while(valid()&&input.disabled)await new Promise(resolve=>setTimeout(resolve,100));render()
+    });
+    render()
+  };
   async function request(action='read', args={}){
     const sent=Date.now();
     const data=await rpc('jj_christmas_campaign',{p_action:action,p_round:args.round??null,p_choice:args.choice??null,p_order:args.order??null,p_step:args.step??null});
@@ -69,9 +126,9 @@
   }
   const oldNavigate=navigate;
   let navigation=0;
-  navigate=async function(page){
+  navigate=async function(page,mode,...rest){
     const ticket=++navigation;
-    if(page!==PAGE)return oldNavigate(page);
+    if(page!==PAGE)return oldNavigate(page,mode,...rest);
     if(!couple())return oldNavigate('home');
     const uid=state.profile.id;
     try{await loadSections();}catch{if(ticket===navigation&&state.profile?.id===uid&&!isOwner())return oldNavigate('home');}
@@ -83,10 +140,10 @@
     shell();window.scrollTo(0,0);const root=document.querySelector('#main');
     const current=()=>state.version===v&&state.profile?.id===uid&&state.page===PAGE&&root.isConnected;
     root.innerHTML='<div class="xc-wrap"><p role="status">'+L('Abriendo la cabaña…','Opening the cabin…')+'</p></div>';
-    await mount(root,current);
+    await mount(root,current,mode==='lab'&&isOwner());
   };
 
-  async function mount(root,current){
+  async function mount(root,current,lab){
     const me=state.profile.handle;
     let data=null,offset=0,practice=null,screen='intro',scene=0,busy=false,loading=false,stopped=false,notice='',signature='';
     const D=()=>practice||data;
@@ -330,6 +387,18 @@
       if(holiday)return ending?'final':holiday.i===6?'pine':'photo';
       return trail?screen:screen==='factory'?'workshop':'intro'
     }
+    const options=[['Prólogo','Prologue'],['Fábrica','Workshop'],['Tormenta','Storm'],['Bosque','Forest'],['Recuerdos','Memories'],['Árbol','Tree'],['Final','Ending'],['Villa','Village'],['Postal','Postcard'],['Atrapa estrellas','Catch stars']];
+    function labMenu(){
+      root.innerHTML='<section class="xc-wrap"><div class="xc-panel"><h2>'+L('Ensayo privado','Private practice')+'</h2><p>'+L('Elige un capítulo. No se guarda progreso ni se entregan premios.','Pick a chapter. No saved progress or rewards.')+'</p><div class="jxPlaces">'+options.map(([es,en],i)=>button('demo'+i,es,en)).join('')+'</div>'+button('home','Volver a Inicio','Back to Home')+'</div></section>';
+    }
+    function startDemo(i){
+      if(!lab||!isOwner())return;
+      preview=true;practice=null;trail=null;holiday=null;ending='';scene=0;screen='intro';notice='';role=me;runes='';seal=-1;delta=0;attempt=-1;caught=0;pick=0;
+      if(i===1){screen='factory';practice=toLocal()}
+      if(i===2||i===3){trailClick('testtrail');if(i===3)trailClick('skip');return}
+      if(i>=4){holiday={i:i===4?0:6,tree:i>=6?{2:9,5:10,9:3,14:6,19:8}:{},lit:i>=6,votes:[],rev:0};ending=['0','village','card','play'][i-6]||''}
+      paint()
+    }
     function paint(){
       if(!active())return;
       const focused=document.activeElement?.dataset?.xc,focusChoice=document.activeElement?.dataset?.choice;
@@ -338,30 +407,28 @@
         (practice?'<div class="xc-practice"><strong>'+L('Práctica local · No modifica la partida real','Local practice · No changes to the real match')+'</strong>'+button('exitpractice','Salir de práctica','Leave practice')+'</div>':'')+
         (holiday?holidayView():trail?trailView():screen==='intro'?intro():factory())+'<p class="xc-status" role="status">'+notice+'</p><div class="xc-footer">'+button('home','Volver a Inicio','Back to Home')+(screen==='factory'&&!practice?button('intro','Volver a la historia','Back to story'):'')+'</div></div></div></div>';
       if(focused&&!['hxplace','hxpick','rune','choice'].includes(focused)){const b=[...root.querySelectorAll('[data-xc]')].find(el=>el.dataset.xc===focused&&el.dataset.choice===focusChoice);b?.focus({preventScroll:true});}
-      if(!practice&&!holiday&&!trail&&isOwner())root.querySelector('.xc-footer')?.insertAdjacentHTML('beforeend',button('hxfinal','Ensayar final y villa','Practice ending and village'));
-      if(!practice&&!holiday&&!trail&&isOwner())root.querySelector('.xc-footer')?.insertAdjacentHTML('beforeend',button('hxtest','Ensayar recuerdos y árbol','Practice memories and tree'));
-      if(!practice&&!holiday&&!trail&&isOwner())root.querySelector('.xc-footer')?.insertAdjacentHTML('beforeend',button('testtrail','Ensayar tormenta y bosque','Practice storm and forest'));
-      if(preview)root.querySelector('.xc-footer').insertAdjacentHTML('afterbegin',button('restartPreview','Salir del ensayo','Exit practice'));
+      if(preview&&!practice)root.querySelector('.xc-footer').insertAdjacentHTML('afterbegin',button('restartPreview','Salir del ensayo','Exit practice'));
       if(preview)root.querySelector('.xc-content').insertAdjacentHTML('afterbegin','<small>'+L('Ensayo local · Sin guardar','Local practice · Not saved')+'</small>');
+      if(isOwner())root.querySelector('.xc-content').insertAdjacentHTML('afterbegin','<div class="xc-actions">'+button('lab',lab?'Elegir otro capítulo':'Probar todos los capítulos',lab?'Choose another chapter':'Test all chapters')+'</div>');
       signature=stateSignature();
     }
     function stateSignature(){const d=D();return JSON.stringify([screen,scene,practice!==null,d?.revision,d&&nowData(d,practice?0:offset).phase,notice,busy]);}
     function updateClock(){
-      if(!active()||!D()||trail||holiday)return;
+      if(!active()||!D()||trail||holiday||lab&&!practice)return;
       if(signature!==stateSignature())paint();
       const timer=root.querySelector('[data-xc-time]');
       if(timer){const s=nowData(D(),practice?0:offset);timer.textContent=s.seconds+(s.phase==='playing'?' s':'');}
     }
     async function refresh(){
       if(holiday)return holidayAction();if(trail)return preview?undefined:syncTrail();
-      if(!active()||loading||busy||practice||document.hidden)return;
+      if(lab||!active()||loading||busy||practice||document.hidden)return;
       loading=true;
       try{const r=await request();if(!active()||busy||practice)return;if(!r.data.visible&&!isOwner())return navigate('home');
         if(!data||r.data.revision>=data.revision){data=r.data;offset=r.offset;}if(signature!==stateSignature())paint();
       }catch{if(!data&&active()){root.innerHTML='<section class="xc-panel"><p>'+L('No se pudo conectar. Reintenta; no se ha modificado tu partida.','Unable to connect. Try again; your match has not changed.')+'</p>'+button('retry','Reintentar','Retry')+'</section>';}}
       finally{loading=false;}
     }
-    async function send(action,args){
+    async function send(action,args){if(lab)return;
       if(busy||!active())return;
       busy=true;notice='';paint();
       try{const r=await request(action,args);if(!active())return;if(!r.data.visible&&!isOwner())return navigate('home');
@@ -384,9 +451,9 @@
     }
     root.onclick=(event)=>{
       const b=event.target.closest('[data-xc]');if(!b||b.disabled||!active())return;
-      const act=b.dataset.xc;
+      const act=b.dataset.xc;if(act==='lab'&&isOwner())return navigate(PAGE,'lab');if(act.startsWith('demo')&&lab)return startDemo(Number(act.slice(4)));
       if(act==='rune'||act==='undo'){runes=act==='undo'?runes.slice(0,-1):runes+b.dataset.symbol;notice='';paint();return}
-      if(act==='restartPreview')return navigate(PAGE);
+      if(act==='restartPreview')return navigate(PAGE,lab?'lab':undefined);
       if(act.startsWith('hx'))return hxClick(act,b);
       if(act==='testtrail'||act==='trail'||(trail&&act!=='home'))return trailClick(act);
       if(act==='home')return navigate('home');
@@ -394,9 +461,9 @@
       if(act==='next'){scene=Math.min(dialog.length-1,scene+1);paint();return;}
       if(act==='prev'){scene=Math.max(0,scene-1);paint();return;}
       if(act==='intro'){screen='intro';paint();return;}
-      if(act==='factory'){screen='factory';paint();return;}
+      if(act==='factory'){if(lab)practice=toLocal();screen='factory';paint();return;}
       if(act==='practice'&&isOwner()){practice=toLocal();notice='';paint();return;}
-      if(act==='exitpractice'){practice=null;notice='';paint();void refresh();return;}
+      if(lab&&['exitpractice','restartPreview'].includes(act))return navigate(PAGE,'lab');if(act==='exitpractice'){practice=null;notice='';paint();void refresh();return;}
       const d=D();if(!d||busy)return;
       if(act==='ready'){if(practice)return practiceReady();return send('ready',{round:d.round});}
       if(act==='choice'){
@@ -405,8 +472,9 @@
         if(nowData(d,offset).phase==='playing')return send('choice',{round:d.round,choice:Number(b.dataset.choice),order:p.order,step:p.step});
       }
     };
-    const poll=setInterval(()=>void refresh(),1500),tick=setInterval(updateClock,200);
+    const poll=lab?0:setInterval(()=>void refresh(),1500),tick=setInterval(updateClock,200);
     JJ.cleanups.push(()=>{stop();root.onclick=null;});
+    if(lab){data=toLocal();data.visible=isVisible();signature=stateSignature();labMenu();return}
     await refresh();
     if(!active()||!data)return;
     if(data.round>0){screen='factory';paint();}
