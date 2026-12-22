@@ -160,17 +160,63 @@
     const total=h=>[1,2,3].reduce((a,r)=>a+score(r,h),0);
     const hazard=n=>n===0?0:(n*7+Math.floor(n/3)+trail.r*3)%5;
     let lane=1,move=0,until=0,index=0,points=0,flash=0,runId='',touch=null;
+    // Local movement and the network scoreboard are separate. Never discard a dodge
+    // just because another request is waiting for its response.
+    const pendingDodges=new Map();
+    const pendingForRun=()=>[...pendingDodges.values()].some(p=>p.run===runId);
+    function mergeTrail(d){
+      if(!trail)return d;
+      if(d.r<trail.r)return trail;
+      const scores={...trail.scores};
+      for(const [key,value] of Object.entries(d.scores||{})){
+        const previous=scores[key];
+        if(!previous||value.score>previous.score||value.score===previous.score&&value.last>=previous.last)scores[key]=value;
+      }
+      // A delayed read or dodge can arrive after a newer snapshot. Only merge
+      // its monotonically increasing score; never restore an older round or gate.
+      if(d.r===trail.r&&Number(d.time||0)<Number(trail.time||0))return {...trail,scores};
+      return {...d,scores};
+    }
+    function scoreNotice(){
+      if(preview||!trail||!trail.r||pendingForRun())return;
+      if(points>score(trail.r,me)){
+        setNotice('Hay puntos sin confirmar por la conexión. El resultado usa el marcador del servidor.','Some points were not confirmed due to the connection. Results use the server score.');
+      }else if(notice===unconfirmedNotice){notice='';unconfirmedNotice='';}
+      if(points>score(trail.r,me))unconfirmedNotice=notice;
+      const x=root.querySelector('.xc-status');if(x)x.innerHTML=notice;
+    }
+    let unconfirmedNotice='';
+    async function sendDodge(n,v){
+      if(preview){trail.scores[trail.r+':'+me]={score:points,last:n};return;}
+      const round=trail.r,run=runId,token=run+':'+n;
+      if(pendingDodges.has(token))return;
+      pendingDodges.set(token,{run});
+      let timeout;
+      try{
+        const d=await Promise.race([
+          rpc('jj_snow',{a:'dodge',r:round,n,v}),
+          new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('TIMEOUT')),8000)})
+        ]);
+        if(!active()||preview||holiday||!trail||run!==runId)return;
+        trail=mergeTrail(d);
+      }catch{
+        // Polling still reconciles a write if the response was lost.
+      }finally{
+        clearTimeout(timeout);pendingDodges.delete(token);
+        if(active()&&!holiday&&trail&&run===runId){scoreNotice();if(!racing()&&screen==='snow'&&root.querySelector('canvas.jx-run'))paint();}
+      }
+    }
     const lives=()=>Math.max(0,3-index+points/100);
     function resetRun(){
       runId=trail.r+'-'+trail.start;lane=1;move=until=flash=0;
-      points=score(trail.r,me);
+      points=score(trail.r,me);unconfirmedNotice='';
       index=Math.max(trail.scores[trail.r+':'+me]?.last+1||0,Math.floor(Math.max(0,elapsed())/speed()));
     }
     function racing(){
       if(!trail.r)return false;
       if(runId!==trail.r+'-'+trail.start)resetRun();
       const best=Math.max(points,score(trail.r,'jesus'),score(trail.r,'julisa'));
-      return elapsed()<(best/100+3)*speed()+(preview?0:1500);
+      return pendingForRun()||elapsed()<(best/100+3)*speed()+(preview?0:1500);
     }
     function steer(a){
       if(!active()||!trail||holiday||screen!=='snow'||!racing()||!lives())return;
@@ -222,7 +268,7 @@
         const h=hazard(index),a=until>=(index+1)*s?move:0;
         if(t-(index+1)*s<650&&(h<3?lane===h:a===h-2)){
           points+=100;
-          void syncTrail('dodge',index,lane+3*a)
+          void sendDodge(index,lane+3*a)
         }else flash=t+380;
         index++
       }
@@ -253,7 +299,7 @@
       c.font='bold 18px system-ui';c.fillStyle='#ffb5b6';c.fillText('♥'.repeat(lives())+'♡'.repeat(3-lives()),52,27);
       c.fillStyle='white';c.fillText(points+' pts',181,27);c.fillText(trail.r+' / 3',310,27);
       if(!preview){c.font='bold 14px system-ui';c.fillStyle='#132846';c.fillRect(0,42,145,24);c.fillStyle='#fff';const rival=handles.find(h=>h!==me);c.fillText(labels[rival]+' · '+score(trail.r,rival)+' pts',72,59);c.font='bold 18px system-ui'}
-      c.fillText(!lives()?say('Fin · Esperando resultados','Out · Waiting for results'):t<0?Math.ceil(-t/1000):h===3?say('↑ Salta','↑ Jump'):h===4?say('↓ Desliza','↓ Slide'):['←','•','→'][Math.sign(h-lane)+1]+' '+[say('Izquierda','Left'),say('Centro','Middle'),say('Derecha','Right')][h],180,377);
+      c.fillText(!lives()?pendingForRun()?say('Confirmando puntos…','Confirming points…'):say('Fin · Esperando resultados','Out · Waiting for results'):t<0?Math.ceil(-t/1000):h===3?say('↑ Salta','↑ Jump'):h===4?say('↓ Desliza','↓ Slide'):['←','•','→'][Math.sign(h-lane)+1]+' '+[say('Izquierda','Left'),say('Centro','Middle'),say('Derecha','Right')][h],180,377);
     }
 
     let runes='',seal=-1;
@@ -281,14 +327,13 @@
     }
 
     async function syncTrail(a='read',n=0,v=0){
-      if(!active()||acting||(a==='read'&&reading))return;
+      if(!active()||acting||(a==='read'&&reading)||(a==='ready'&&pendingForRun()))return;
       const read=a==='read',seq=read?stamp:stamp=String(Date.now());
       if(read)reading=true;else acting=true;
       try{
         let d=trail;
         if(preview){
           if(a==='ready'){d.r++;d.start=Date.now()+3000}
-          if(a==='dodge')d.scores[d.r+':'+me]={score:points,last:n};
           if(a==='key'){if(v!==[3142,2413,4231][n])throw Error('MISS');d.gate++}
         }else{
           const start=Date.now();
@@ -296,10 +341,11 @@
           if(!active()||seq!==stamp||preview||holiday)return;
           if(d.r!==trail.r||!trail.r)delta=d.time-(start+Date.now())/2;
         }
+        if(!preview)d=mergeTrail(d);
         const changed=!trail||trail.r!==d.r||trail.gate!==d.gate||JSON.stringify([trail.keys,trail.ready])!==JSON.stringify([d.keys,d.ready]);
         trail=d;
         if(!read)notice='';
-        if(!preview&&runId===d.r+'-'+d.start)points=score(d.r,me);
+        if(!preview&&runId===d.r+'-'+d.start)scoreNotice();
         if(changed||(!read&&a!=='dodge')||(!racing()&&screen==='snow'&&root.querySelector('canvas.jx-run'))){attempt=-1;paint()}
       }catch(e){if(active()){setNotice(String(e.message).includes('MISS')?'Revisen el orden.':'Sin confirmar. Reintenta. ',String(e.message).includes('MISS')?'Check the order.':'Not confirmed. Retry.');const x=root.querySelector('.xc-status');if(x)x.innerHTML=notice}}
       finally{if(read)reading=false;else acting=false}
@@ -575,4 +621,5 @@
   // Expose pure rules only for the local regression harness, not any personal data.
   window.JJChristmasCampaignRules=Object.freeze({correct,summary,winner,nowData});
 })();
+
 
