@@ -5,7 +5,7 @@ const entry=VsItems.find(x=>x[0]==='truth');
 if(entry)entry.splice(1,3,'♡','Entre tú y yo · Verdad o reto','Just us · Truth or dare');
 truthPage=async function(v){
  const root=$('#main'),L=bi;
- let room=null,stop=false,busy=false,polling=false,seq=0,prev='',timer;
+ let drink='off',room=null,stop=false,busy=false,polling=false,seq=0,prev='',timer;
  root.innerHTML=`<style>
  #evening{box-sizing:border-box;margin:10px auto 40px;width:min(100%,510px);text-align:center;border-radius:28px;padding:clamp(12px,4vw,26px);background:radial-gradient(ellipse at top,#74334d,transparent 57%),#19182e;color:#fff0dc;border:1px solid #b98974;box-shadow:0 16px 42px #0b071a35}
  #evening *{box-sizing:border-box}
@@ -29,20 +29,35 @@ truthPage=async function(v){
  #evening article small{display:block;color:#93405c;margin-bottom:12px}
  #evening progress{width:100%;accent-color:#ffb289;height:7px}
  #evening [role=alert]{color:#ffd5aa;font:15px system-ui}
- </style><section id="evening"><small>✦ J × J · ${L('Cita para dos','Date night')} ✦</small>
+ #evening .evDeck{position:relative;isolation:isolate;margin:15px auto 19px;width:min(96%,327px)}
+#evening .evDeck:before,#evening .evDeck:after{content:'';position:absolute;inset:3px;border:3px solid #ffe9d2;border-radius:22px;transform:rotate(-3deg);background:#244e67;z-index:-1}
+#evening .evDeck:after{transform:rotate(3deg);background:#883051}
+#evening .evFace{position:relative;display:grid;align-items:center;padding:44px 14px;min-height:285px;border:5px solid #fff5df;border-radius:22px;background:linear-gradient(145deg,#ffffff25,transparent 50%,#0002),var(--ink);box-shadow:0 6px 20px #120e2444;overflow:hidden;isolation:isolate;color:var(--ink);font:bold clamp(19px,5.6vw,24px)/1.21 Georgia;margin:0}
+#evening .evFace:before{content:'';position:absolute;inset:11% -7%;background:#fff5df;transform:rotate(-13deg);border-radius:50%;z-index:-1}
+#evening .evFace b{font:italic 900 21px Georgia;color:white;position:absolute;left:10px;top:6px}
+#evening .evFace b:last-child{transform:rotate(180deg);left:auto;top:auto;bottom:6px;right:10px}
+#evening .evFace section{background:#fff5df;border-radius:28px;padding:12px 5px}
+#evening .evFace small{color:var(--ink);font-size:11px;letter-spacing:1px}
+#evening #evDrink{font:14px system-ui;width:100%;background:#36233d;color:#fff3e6;padding:10px;border-radius:12px;border:1px solid #ae8296}
+#evening .evDrinkBox{display:block;text-align:center;margin:6px auto}
+#evening .evDrinkBox span{font-size:14px}
+#evening .duet canvas{height:86px;width:72px}
+@media(prefers-reduced-motion:no-preference){#evening .evDeck{animation:evDeal .32s ease-out}@keyframes evDeal{from{transform:translateY(-10px) rotate(-6deg) scale(.92);opacity:.4}}}
+</style><section id="evening"><small>✦ J × J · ${L('Cita para dos','Date night')} ✦</small>
  <h2>${L('Entre tú y yo','Just us')}</h2><div class="duet"><canvas width="188" height="224" aria-label="Yisus"></canvas>♡<canvas width="188" height="224" aria-label="Julie"></canvas></div>
  <div id="evBody" aria-live="polite"></div><div role="alert" id="evMsg"></div></section>`;
  const box=$('#evBody'),msg=$('#evMsg'),art=root.querySelectorAll('#evening canvas');
  ['jesus','julisa'].forEach((h,i)=>window.JJCharacterScenes?.canvas(art[i],h,'academy'));
  const btn=(a,x,y,k='')=>`<button type="button" data-ev="${a}" class="${k}">${L(x,y)}</button>`;
  function render(){
+ const drinkMenu='<label class="evDrinkBox">'+L('Brindis final · solo en tu pantalla','Closing toast · only on your screen')+'<select id="evDrink">'+['off','soft','wine'].map((value,i)=>'<option value="'+value+'" '+(drink===value?'selected':'')+'>'+say(['Sin brindis','Sin alcohol','Con alcohol · opcional'][i],['No toast','Alcohol-free','With alcohol · optional'][i])+'</option>').join('')+'</select></label>';
  const r=room,joined=r?.code,mine=joined&&r.host===(r.pos%2===0),me=state.profile.handle==='julisa'?1:0;
  art.forEach((el,i)=>el.classList.toggle('on',!!r?.ready&&r.pos<10&&i===(mine?me:1-me)));
  const leave=btn('leave','Cerrar sala para ambos','Close room for both','link');
  if(!joined){
  box.innerHTML=`<p>${L('10 preguntas por turnos. Respondan en voz alta. Pueden pasar sin explicar y sin castigos.','10 questions. Take turns answering out loud. Skip freely, no explanations or penalties.')}</p>
  <label><input type="checkbox" id="evFlirt">${L('Quiero las últimas 5 coquetas si ambos aceptamos.','Make the last 5 flirty if we both agree.')}</label>
- ${r?.waiting?'<p>'+L('Hay una sala abierta. Pide el código a tu pareja.','A room is open. Ask your partner for the code.')+'</p>':btn('create','Crear sala','Create room','main')}
+ ${drinkMenu}${r?.waiting?'<p>'+L('Hay una sala abierta. Pide el código a tu pareja.','A room is open. Ask your partner for the code.')+'</p>':btn('create','Crear sala','Create room','main')}
  <form><input aria-label="${say('Código','Code')}" autocomplete="off" placeholder="${say('Código','Code')}" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>${L('Unirme','Join')}</button></form>
  ${btn('classic','Jugar Verdad o reto clásico →','Play classic Truth or dare →','link')}`;
  box.querySelector('form').onsubmit=e=>{e.preventDefault();act('join',e.target.elements[0].value.toUpperCase())};
@@ -50,18 +65,20 @@ truthPage=async function(v){
  box.innerHTML=`<p>${L('Comparte este código con tu pareja','Share this code with your partner')}</p><article style="letter-spacing:5px">${esc(r.code)}</article>
  ${btn('copy','Copiar código','Copy code','main')}<p>${L('Esperando… En el otro teléfono, abre este juego, escribe el código y toca Unirme.','Waiting… On the other phone, open this game, enter the code and tap Join.')}</p>${leave}`;
  }else if(r.pos>=10){
- box.innerHTML=`<article>${L('¡Cita completada!','Date complete!')}<br>${10-r.passed} / 10 ${L('respondidas','answered')}</article><p>${L('¿Cuál respuesta te hizo sonreír más?','Which answer made you smile the most?')}</p>${btn('leave','Volver al inicio del juego','Back to the lobby','main')}`;
+ box.innerHTML=`<article>${L('¡Cita completada!','Date complete!')}<br>${10-r.passed} / 10 ${L('respondidas','answered')}</article>${drinkMenu}${drink==='off'?'':'<p>'+L('Por las veces que cinco minutos más se volvieron toda la noche.','To all the times five more minutes turned into the whole night.')+'</p><small>'+ (drink==='wine'?L('Con alcohol · si te apetece','With alcohol · if you wish'):L('Sin alcohol','Alcohol-free'))+'</small>'}<p>${L('¿Cuál respuesta te hizo sonreír más?','Which answer made you smile the most?')}</p>${btn('leave','Volver al inicio del juego','Back to the lobby','main')}`;
  }else{
  const name=me?'Yisus':'Julie';
  box.innerHTML=`<small>${r.pos+1} / 10 · ${mine?L('Te toca','Your turn'):L('Responde ','Answering · ')+name}</small>
  <progress max="10" value="${r.pos+1}"></progress>
- <article><small>${r.card.hot?L('♡ Con sonrojo','♡ Make me blush'):L('✧ En confianza','✧ Just between us')}</small>${L(esc(r.card.es),esc(r.card.en))}</article>
+ <div class="evDeck"><article class="evFace" style="--ink:${(r.card.hot?['#a42646','#723578']:['#165585','#106458','#87410e'])[r.pos%(r.card.hot?2:3)]}">
+ <b aria-hidden="true">${r.pos+1} ♡</b><section><small>${r.card.hot?L('♡ Con sonrojo','♡ Make me blush'):L('✧ En confianza','✧ Just between us')}</small>${L(esc(r.card.es),esc(r.card.en))}</section><b aria-hidden="true">${r.pos+1} ♡</b></article></div>
  ${mine?btn('done','Ya respondí · Siguiente →','I answered · Next →','main'):'<p>'+L('Escucha a tu pareja. Avanzará al responder.','Listen to your partner. They’ll advance after answering.')+'</p>'}
  ${btn('skip','Pasar pregunta','Skip question')}${leave}`;
  }
  }
  function cleanup(){stop=true;clearInterval(timer)}
  JJ.cleanups.push(cleanup);
+ box.onchange=e=>{if(e.target.id==='evDrink'){drink=e.target.value;if(room?.pos>=10)render()}};
  box.onclick=async e=>{
  const a=e.target.closest('[data-ev]')?.dataset.ev;if(!a||busy)return;
  if(a==='classic'){cleanup();return classic(v)}
