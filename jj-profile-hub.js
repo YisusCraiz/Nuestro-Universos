@@ -154,25 +154,33 @@
       <small>${title(t.game)} · ${t.used?say('Canjeado','Redeemed')+' #'+esc(t.number||''):say('Disponible','Available')}</small></div>
       <div style="padding:12px 0 12px 12px;border-left:2px dashed #fff7;text-align:center"><b>❄</b><br><code style="font-size:11px;color:#fff">${esc(t.id.toUpperCase())}</code></div></article>`
     }
-    async function show(key=null){
+    async function show(key=null,quote=null){
       if(!active())return;
       box.innerHTML='<p role="status">'+say('Consultando boletos…','Checking tickets…')+'</p>';
       try{
-        const d=await rpc('jj_ticket_shop_jxj',{p_buy:key});if(!active())return;
+        const d=await rpc('jj_ticket_offer26',{p_buy:key,p_quote:quote});if(!active())return;
         const free=d.tickets.filter(t=>!t.used),used=d.tickets.filter(t=>t.used);
         if(sale?!d.opened:!d.tickets.length){box.hidden=true;return}
         box.hidden=false;
         box.innerHTML='<h2>'+say('Boletos de Navidad','Christmas tickets')+' · '+free.length+'</h2><p>'+say('Elige una carta disponible del Álbum JJ, incluso EXE. Las navideñas solo se canjean en temporada.','Choose an available JJ Album card, including EXE. Christmas cards are only redeemable in season.')+'</p>'+
         (key?'<p role="status">'+say('Compra confirmada','Purchase confirmed')+'</p>':'')+
         (!sale?free.map(ticket).join(''):ticket({id:'✦ ✦ ✦',game:'shop'}).replace(say('Disponible','Available'),say('En venta','For sale')))+
+        (sale?`<div style="border:1px solid #dfb766;border-radius:15px;background:#122640;color:#fff5dc;padding:16px;margin:12px 0">
+        <strong style="color:#ffdb91">${say('Navidad 2026 · Descuento personal','Christmas 2026 · Personal discount')} · ${d.discount}%</strong>
+        <progress style="display:block;width:100%;accent-color:#efc36d;margin:10px 0" value="${d.discount}" max="80"></progress>
+        <div>${say('Diarias','Daily')} · ${d.daily} × 5%　 ${say('Semanales','Weekly')} · ${d.weekly} × 10%</div>
+        <p>${d.discount?'<s>2,500</s> → ':''}<b>${d.price} JXJ</b> · ${say('Ahorras','You save')} ${2500-d.price} JXJ</p>
+        <small>${say('Máximo 80%. Las diarias se reinician a medianoche y las semanales el lunes. Venta hasta el 31 de diciembre, hora de Reynosa.','80% maximum. Daily missions reset at midnight and weekly missions on Monday. Sale ends December 31, Reynosa time.')}</small>
+        </div><button type="button" class="btn secondary" data-refresh-pass>${say('Actualizar descuento','Refresh discount')}</button>`:'')+
         (sale?'<p>'+say('Saldo','Balance')+' · '+d.balance+' JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> ':'')+
         (free.length&&sectionAllowed('collection')?'<button class="btn secondary" data-use>'+say('Canjear en Álbum JJ','Redeem in JJ Album')+'</button>':'')+
         (!sale&&used.length?'<details><summary>'+say('Boletos usados','Used tickets')+' · '+used.length+'</summary>'+used.map(ticket).join('')+'</details>':'');
         box.querySelector('[data-use]')?.addEventListener('click',()=>navigate('collection'));
-        if(sale)box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JXJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JXJ'))void show(crypto.randomUUID())};
+        if(sale)box.querySelector('[data-refresh-pass]').onclick=()=>show();
+        if(sale)box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JXJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JXJ'))void show(crypto.randomUUID(),d.price)};
       }catch{
         if(!active())return;
-        box.innerHTML='<p>'+say('Comprueba el saldo y el estado de tus boletos.','Check your balance and tickets.')+'</p><button class="btn">'+say('Consultar de nuevo','Check again')+'</button>';
+        box.innerHTML='<p>'+say('Actualiza para verificar el precio, tu saldo y tus boletos.','Refresh to check the price, your balance and tickets.')+'</p><button class="btn">'+say('Consultar de nuevo','Check again')+'</button>';
         box.querySelector('button').onclick=()=>show()
       }
     }
