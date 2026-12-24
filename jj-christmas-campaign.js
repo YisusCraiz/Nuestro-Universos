@@ -35,7 +35,8 @@
   const player=(d,r,h)=>d?.players?.[r+':'+h]||missing();
   const correct=(r,n,s)=>(n*[3,5,7][s]+r*11+s*2+Math.floor(n/3)%4)%(r===1?3:4);
   const summary=(d,h)=>[1,2,3].reduce((sum,r)=>sum+player(d,r,h).score,0);
-  const winner=(d)=>summary(d,'jesus')===summary(d,'julisa')?null:summary(d,'jesus')>summary(d,'julisa')?'jesus':'julisa';
+  const clockSum=(d,h)=>[1,2,3].reduce((s,r)=>s+(player(d,r,h).ms||0),0);
+  const winner=(d)=>summary(d,'jesus')===summary(d,'julisa')?(!summary(d,'jesus')||clockSum(d,'jesus')===clockSum(d,'julisa')?null:clockSum(d,'jesus')<clockSum(d,'julisa')?'jesus':'julisa'):summary(d,'jesus')>summary(d,'julisa')?'jesus':'julisa';
   const readyLabel=(d,h)=>d.ready?.includes(h)?L('Listo','Ready'):L('Esperando','Waiting');
   const nowData=(d,offset=0)=>{
     const t=Date.now()+offset, start=Date.parse(d.start_at||0),end=Date.parse(d.end_at||0);
@@ -382,7 +383,7 @@
     const names56=[['Vino','Wine'],['Azul','Blue'],['Oro','Gold'],['Oso','Bear'],['Dulce','Candy'],['Paleta','Pop'],['Luces','Lights'],['Estrella','Star'],['Luna','Moon'],['Jesús','Jesús'],['Julie','Julie'],['Amor','Love']];
     const extras='🐧 Penguin Pingüino|🐻 Bear Osito|🦊 Fox Zorro|🐰 Bunny Conejo|🐶 Puppy Perrito|🐱 Kitty Gatito|🦌 Deer Reno|⛄ Snowman Muñeco|🎅 Santa Santa|🪽 Wing Ala|🍪 Cookie Galleta|🍫 Chocolate Chocolate|🧁 Cupcake Pastelito|🍦 Vanilla Vainilla|☕ Cocoa Cacao|🍓 Berry Fresa|🍩 Donut Dona|🥨 Pretzel Pretzel|🎀 Bow Moño|🔔 Bell Campana|🎁 Gift Regalo|🧦 Stocking Calcetín|❄️ Snow Copo|💎 Jewel Joya|🕯️ Candle Vela|💌 Letter Carta|🌹 Rose Rosa|🪐 Planet Planeta|💙 Blue Azul|🎵 Music Música'.split('|');
     extras.forEach(item=>{const [icon,en,es]=item.split(' ');pieces.push(icon);names56.push([es,en])});
-    let ending='',caught=0,group=0,hint=false;
+    let replay=false,ending='',caught=0,group=0,hint=false;
     const shelf=()=>'<div class="xc-actions">'+[['Clásicos','Classic'],['Amigos','Friends'],['Dulces','Treats'],['Detalles','Charms']].map(([es,en],k)=>button('hxgroup',es,en,'aria-pressed="'+(k===group)+'" data-slot="'+k+'" style="'+(k===group?'border:2px solid gold':'')+'"')).join('')+'</div>';
     
     const scenes=[
@@ -400,12 +401,13 @@
       '<div style="font-size:26px;color:#ffd678;letter-spacing:6px">'+ '★'.repeat(caught)+'☆'.repeat(5-caught)+'</div>'+
       (caught===5?'<h3>'+L('¡La constelación está completa!','The constellation is complete!')+'</h3>'+button('hxmovie','Ver el final','Watch ending')+button('hxplay','Repetir','Replay'):
       '<p>'+L('Toca la estrella dorada que flota sobre la nieve. Cada luz recuerda una etapa del viaje.','Tap the gold star floating over the snow. Each light recalls one part of the journey.')+'</p><div class="jxSquare rink" style="position:relative;overflow:hidden;min-height:230px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><polyline points="'+['15,58','34,22','52,63','78,24','82,74'].slice(0,caught+1).join(' ')+'" fill="none" stroke="#ffe1a4" stroke-width=".8" stroke-dasharray="2 1"/></svg>'+Array.from({length:caught},(_,j)=>'<span style="position:absolute;color:gold;left:'+ [15,34,52,78,82][j]+'%;top:'+ [58,22,63,24,74][j]+'%;translate:-50% -50%">✦</span>').join('')+'<button type="button" data-xc="hxcatch" aria-label="'+say('Estrella','Star')+'" style="box-shadow:0 0 24px gold;translate:-50% -50%;left:'+ [15,34,52,78,82][caught]+'%;top:'+ [58,22,63,24,74][caught]+'%">★</button></div><strong>'+L(...chapters[caught].slice(0,2))+'</strong>'));
+      if(ending==='book')return bookView();
       if(ending==='card')return card(L('Nuestra primera Navidad','Our first Christmas'),'JxJ · 2026',
       '<div class="jxSquare keepsake">'+duo+'<strong>★ JxJ Christmas 2026</strong></div><p>'+L('Para nuestra próxima Navidad pido una tarde cualquiera, una lista de compras y tu mano en la mía.','For our next Christmas, I wish for an ordinary afternoon, a shopping list and your hand in mine.')+'</p><p>'+
       (preview?L('Ensayo sin premios reales.','Practice only. No real rewards.'):L('Medalla para ambos · Reno para Jesús y Santa para Julie.','A medal for both · Reindeer for Jesús and Santa for Julie.'))+'</p>'+town());
       const [who,es,en]=scenes[Number(ending)];
       return card(L('Nuestra Navidad','Our Christmas'),'★ ★ ★ ★ ★',
-      '<div class="jxSquare film f'+ending+'"><span aria-hidden="true">❄　✦　❄　✦　❄</span>'+duo+'</div><div class="xc-dialog"><strong>'+who+'</strong><p>'+L(es,en)+'</p><div class="xc-actions">'+(ending!=='0'?button('hxprev','Atrás','Back'):'')+(ending==='3'?button('hxcard','Cinco minutos más','Five more minutes'):button('hxmore','Continuar','Continue'))+'</div></div>');
+      '<div class="jxSquare film f'+ending+'"><span aria-hidden="true">❄　✦　❄　✦　❄</span>'+duo+'</div><div class="xc-dialog"><strong>'+who+'</strong><p>'+L(es,en)+'</p><div class="xc-actions">'+(ending!=='0'?button('hxprev','Atrás','Back'):'')+(ending==='3'?button('bookFinal','Cinco minutos más','Five more minutes'):button('hxmore','Continuar','Continue'))+'</div></div>');
     }
     function holidayView(){
       if(holiday.lit&&ending)return endingView();
@@ -435,7 +437,9 @@
         }else{
           const d=await rpc('jj_decorate',{a,n:n??0,v,rev:holiday?.rev??0});
           if(!active()||preview||d.rev<(holiday?.rev??0)||a==='read'&&d.rev===holiday?.rev)return;
-          if(d.lit&&holiday&&!holiday.lit)ending='play';holiday=d;
+          if(d.lit&&(!holiday?.lit&&d.caught!==5))ending='play';
+          if(!replay)caught=d.caught||0;
+          holiday=d;
         }
         notice='';paint()
       }catch(e){
@@ -448,7 +452,8 @@
       if(act==='hxfinal'&&isOwner()){preview=true;holiday={lit:true,i:6,tree:{2:9,5:10,9:3,14:6,19:8},votes:[]};ending='0';paint();return}
       if(holiday?.lit){
         const view={hxvillage:'village',hxpine:'',hxmovie:'0',hxcard:'card',hxplay:'play',hxcatch:'play',hxprev:String(Number(ending)-1),hxmore:String(Number(ending)+1)};
-        if(Object.hasOwn(view,act)){if(act==='hxplay')caught=0;if(act==='hxcatch')caught++;ending=view[act];paint();return}
+        if(Object.hasOwn(view,act)){if(act==='hxplay'){replay=preview||holiday.caught===5;caught=replay?0:holiday.caught||0}
+          if(act==='hxcatch'){if(!preview&&!replay)return holidayAction('catch',caught,0);caught++}ending=view[act];paint();return}
       }
       if(act==='hxtest'||act==='hxenter'){
         if(act==='hxtest'){if(!isOwner())return;preview=true}
@@ -473,7 +478,51 @@
     function head(){
       return '<header class="xc-hero"><div class="xc-hero-copy"><p class="xc-caption">JxJ · '+L('Navidad 2026','Christmas 2026')+'</p><h1>'+L('Salvando la Navidad','Saving Christmas')+'</h1><p>'+L('Cinco estrellas. Una aventura de dos.','Five stars. One adventure for two.')+'</p><div class="xc-stars" aria-label="'+say('Fragmentos de estrella','Star pieces')+'">'+(holiday?(holiday.lit?'★ ★ ★ ★ ★':holiday.i===6?'★ ★ ★ ★ ☆':'★ ★ ★ ☆ ☆'):trail?(trail.gate===3?'★ ★ ★ ☆ ☆':trail.r===3&&!racing()?'★ ★ ☆ ☆ ☆':'★ ☆ ☆ ☆ ☆'):D()&&nowData(D(),practice?0:offset).phase==='finished'?'★ ☆ ☆ ☆ ☆':'☆ ☆ ☆ ☆ ☆')+'</div></div><div class="xc-duo">'+image('jesus')+image('julisa')+'</div></header>';
     }
-    function intro(){
+    const books=[
+`La noche que cayó el cielo|The night the sky fell
+Dos casas. Dos cenas de Navidad. Y una llamada que ninguno quería perderse.|Two homes. Two Christmas dinners. And one call neither wanted to miss.
+Jesús · ¿Tienes cinco minutos? Encontré algo raro en Nuestro Universo.|Jesús · Got five minutes? I found something strange in Our Universe.
+Julie · Si es otro juego en el que dices que me vas a ganar…|Julie · If this is another game you think you can beat me at…
+¡Tin! Una misma estrella parpadeó en las dos pantallas.|Ding! The same star blinked on both screens.
+Al otro lado de la llamada había un pueblo donde nunca terminaba diciembre.|On the other end of the call was a town where December never ended.
+Cada Nochebuena la estrella del reloj encendía un recuerdo en cada casa.|Every Christmas Eve the clock tower star lit a memory in every home.
+Tobey · Sani dijo que vigilara los controles. ¿Qué tan difícil puede ser?|Tobey · Sani said to watch the controls. How hard can it be?
+El rojo no hizo nada. El verde tampoco. Y luego vino el azul.|Red did nothing. Neither did green. Then came blue.
+Sani · ¡TOBEY! ¿Qué parte de «vigilar» significa «picarle a todo»?|Sani · TOBEY! What part of “watch” means “press everything”?
+El reloj dio cinco campanadas. Con cada una cayó un pedazo de cielo.|The clock chimed five times. With every chime a piece of sky fell.
+El hielo alcanzó primero los regalos. Hasta los moños crujían.|The frost reached the gifts first. Even the ribbons cracked.
+Luego borró las caras de las fotos. Julie reconoció una mano sobre la suya.|Then it erased the faces in the photos. Julie recognized a hand over hers.
+Julie · Esa foto es nuestra. Jesús, ven conmigo.|Julie · That picture is ours. Jesús, come with me.
+Sani · Sigan el mapa. La fábrica, la tormenta, el bosque… y después, lo que recuerden juntos.|Sani · Follow the map. Workshop, storm, forest… then whatever you remember together.
+En la chimenea algo dorado tintineó al ritmo de una canción.|Something golden chimed to the beat of a song inside the chimney.
+Jesús · ¿Una competencia? Julie · Ve calentando, renito. Los moños son lo mío.|Jesús · A contest? Julie · Warm up, little reindeer. Ribbons are my specialty.`,
+`Cinco minutos más|Five more minutes
+Las cinco luces habían vuelto. Aun así, el reloj seguía quieto.|All five lights were back. Still, the clock stood silent.
+Julie · Mira los bordes. Tu mitad encaja aquí, junto a la mía.|Julie · Look at the edges. Your half fits here, next to mine.
+Esta vez la estrella eligió su árbol en lugar de la torre.|This time the star chose their tree instead of the tower.
+De ventana en ventana, el pueblo volvió a recordar.|Window by window, the town began to remember.
+Los paquetes se sacudieron la nieve. Uno todavía tenía el moño al revés.|The gifts shook off the snow. One bow was still upside down.
+Tobey · En mi defensa, el botón azul combinaba con las luces.|Tobey · In my defense, the blue button matched the lights.
+Sani · El próximo año te toca vigilar las galletas. Desde lejos.|Sani · Next year you can watch the cookies. From a distance.
+Julie · No, no, no… Jesús · ¡Ya sé quién se las va a comer!|Julie · No, no, no… Jesús · I know who’s going to eat them!
+Entre los copos apareció la foto que Julie había reconocido.|The photo Julie had recognized drifted out of the snow.
+Jesús · Pensé que sería la de un beso. ¿Te acuerdas de esa compra?|Jesús · I thought it would be a kiss. Remember that shopping trip?
+Julie · Claro. Podías soltar el carrito. Jesús · El carrito sí. Tu mano no.|Julie · Of course. You could’ve let go of the cart. Jesús · The cart, yes. Your hand, no.
+Esa noche la pizza salió de dos cocineros, una cocina y demasiadas opiniones.|That night’s pizza took two cooks, one kitchen and too many opinions.
+Jesús · Eso quiero repetir. Hasta discutir dónde va el último pepperoni.|Jesús · That’s what I want again. Even arguing over the last pepperoni.
+Julie · Entonces lee esto cuando termine la llamada.|Julie · Then read this when the call ends.
+El reloj volvió a caminar. Julie · ¿Y si le pedimos cinco minutos más?|The clock started ticking again. Julie · What if we ask for five more minutes?
+Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for the first time, the very same tree lit up in two different homes.`].map(x=>x.split('\n').map(y=>y.split('|')));
+    let volume=0,page=0,readingBook=true;
+    const songURL='';
+    function bookView(){
+      const i=page-1,cover=page===0;
+      if(page===17)return card(L('Una canción antes de entrar','A song before we go'),'JxJ', '<audio controls style="width:100%" src="'+songURL+'"></audio>'+button('bookEnd','Entrar','Enter'));
+      return card(L(...books[volume][0]),cover?L('Portada','Cover'):page+' / 16',
+      '<div class="xc-story-art" role="img" aria-label="'+say('Viñeta','Panel')+'" style="min-height:0;height:auto;max-width:420px;margin:auto;aspect-ratio:'+(cover?'3/4':'1')+';background:url(assets/christmas/book'+(cover?2:volume)+'.webp) '+(cover?volume*100+'% center / 200% 100%':(i%4*100/3)+'% '+(Math.floor(i/4)*100/3)+'% / 400% 400%')+' no-repeat;border-radius:16px"></div>'+
+      '<div class="xc-dialog"><p>'+L(...books[volume][page])+'</p></div><div class="xc-actions">'+(page?button('bookBack','Atrás','Back'):'')+button('bookNext',cover?'Leer':page<16?'Siguiente':volume?'Abrir postal':'Continuar',cover?'Read':page<16?'Next':volume?'Open postcard':'Continue')+button('bookEnd','Saltar lectura','Skip comic')+'</div>');
+    }
+    function intro(){if(readingBook)return bookView();
       const s=dialog[scene];
       return card(L('El desastre de Sani','Sani’s Christmas disaster'),L('Capítulo 1 · El comienzo de la aventura','Chapter 1 · The adventure begins'),
       '<div class="xc-story-art"><div class="xc-floating-star">✦</div><div class="xc-duo pose p'+[0,1,2][scene]+'">'+image('jesus')+image('julisa')+'</div></div><div class="xc-dialog"><strong>'+s.who+'</strong><p>'+L(s.es,s.en)+'</p><div class="xc-actions">'+(scene?button('prev','Anterior','Previous'):'')+button(scene===dialog.length-1?'factory':'next',scene===dialog.length-1?'Entrar a la fábrica':'Continuar',scene===dialog.length-1?'Enter workshop':'Continue')+'</div><small>'+(scene+1)+' / '+dialog.length+'</small></div>');
@@ -510,7 +559,7 @@
           '<div class="xc-station"><div class="xc-order"><span class="xc-caption">'+L('Pedido','Order')+' '+(p.order+1)+'</span><div class="xc-order-list">'+request.map((c,i)=>'<div class="'+(i<p.step?'done':i===p.step?'active':'')+'">'+token(c)+'</div>').join('')+'</div></div><h3>'+L(...steps[p.step])+'</h3><div class="xc-choices">'+choices[p.step].slice(0,max).map((c,i)=>'<button type="button" class="xc-choice" data-xc="choice" data-choice="'+i+'" '+(busy?'disabled':'')+'>'+token(c)+'</button>').join('')+'</div><div class="xc-bench"><div class="xc-parcel" style="--paper:'+(p.step===2?request[1][3]:'#9a6b44')+'">'+(p.step===0?'＋':p.step===1?request[0][2]:'🎁')+'</div><p>'+L('Racha','Streak')+' <strong>'+p.streak+'</strong></p></div></div>';
       }else{
         const win=winner(d);
-        body='<div class="xc-result"><div class="xc-award">✦</div><h3>'+ (practice?L('Práctica completada','Practice complete'):win?labels[win]+' '+L('gana la fábrica','wins the workshop'):L('¡Empate!','A tie!'))+'</h3><p>'+(practice?L('Tu puntuación de ensayo no se guarda.','Your practice score is not saved.'):L('Los puntos de las tres rondas deciden al ganador. La primera estrella es de los dos.','The combined score of all three rounds decides the winner. The first star belongs to you both.'))+'</p></div>'+table(d)+''+button('trail','Cruzar la tormenta','Cross the storm');
+        body='<div class="xc-result"><div class="xc-award">✦</div><h3>'+ (practice?L('Práctica completada','Practice complete'):win?labels[win]+' '+L('gana la fábrica','wins the workshop'):L('¡Empate!','A tie!'))+'</h3><p>'+(practice?L('Tu puntuación de ensayo no se guarda.','Your practice score is not saved.'):L('Gana el mayor total. Desempata el menor tiempo acumulado hasta la última entrega de cada ronda.','Highest total wins. Ties use the shortest combined time to each round’s last delivery. The first star belongs to you both.'))+'</p></div>'+table(d)+''+button('trail','Cruzar la tormenta','Cross the storm');
       }
       return card(heading,L('Capítulo 2 · Duelo de artesanos','Chapter 2 · Artisan duel'),body);
     }
@@ -525,18 +574,26 @@
     function startDemo(i){
       if(!lab||!isOwner())return;
       preview=true;practice=null;trail=null;holiday=null;ending='';scene=0;screen='intro';notice='';role=me;runes='';seal=-1;delta=0;attempt=-1;caught=0;pick=0;group=0;hint=false;
-      if(i===1){screen='factory';practice=toLocal()}
+      volume=page=0;readingBook=i===0;if(i===1){screen='factory';practice=toLocal()}
       if(i===2||i===3){trailClick('testtrail');if(i===3)trailClick('skip');return}
       if(i>=4){holiday={i:i===4?0:6,tree:i>=6?{2:9,5:10,9:3,14:6,19:8}:{},lit:i>=6,votes:[],rev:0};ending=['play','0','village','card'][i-6]||''}
       paint()
     }
+    let milestone='',passCount=null;
     function paint(){
       if(!active())return;
+      if(!practice&&!preview&&!lab&&data?.visible){
+        const stage=holiday?.caught===5?'stars':holiday?.lit?'tree':holiday?.i===6?'memory':trail?.gate===3?'forest':trail?.r===3&&!racing()?'snow':data.round===3&&nowData(data,offset).phase==='finished'?'factory':'';
+        if(stage&&stage!==milestone){
+          milestone=stage;
+          rpc('jj_xmas_pass').then(p=>{if(active()&&stage===milestone){passCount=p.length;const node=root.querySelector('.jj-pass-num');if(node)node.textContent=' · '+passCount}}).catch(()=>{milestone=''})
+        }
+      }
       const focused=document.activeElement?.dataset?.xc,focusChoice=document.activeElement?.dataset?.choice;
       root.innerHTML='<div class="xc-wrap sv '+chapter()+'">'+head()+'<div class="xc-layout"><aside class="xc-side"><h2>'+L('Camino de las estrellas','Path of the stars')+'</h2>'+route()+'</aside><div class="xc-content">'+
         (isOwner()&&!data?.visible?'<p class="xc-private">'+L('Vista privada · Oculto para Julie','Private preview · Hidden from Julie')+'</p>':'')+
         (practice?'<div class="xc-practice"><strong>'+L('Práctica local · No modifica la partida real','Local practice · No changes to the real match')+'</strong>'+button('exitpractice','Salir de práctica','Leave practice')+'</div>':'')+
-        (holiday?holidayView():trail?trailView():screen==='intro'?intro():factory())+'<p class="xc-status" role="status">'+notice+'</p><div class="xc-footer">'+button('home','Volver a Inicio','Back to Home')+(screen==='factory'&&!practice?button('intro','Volver a la historia','Back to story'):'')+'</div></div></div></div>';
+        (holiday?holidayView():trail?trailView():screen==='intro'?intro():factory())+(!preview&&!practice&&(!trail||holiday||!racing())?'<p style="font-size:.9rem">'+L('Álbum JJ · Un cupón por victoria. En cooperativo, uno para cada quien. Canjea por cualquier carta.','JJ Album · One voucher per win. In co-op, one each. Redeem for any card.')+'<strong class="jj-pass-num">'+(passCount==null?'':' · '+passCount)+'</strong></p>':'')+'<p class="xc-status" role="status">'+notice+'</p><div class="xc-footer">'+button('home','Volver a Inicio','Back to Home')+(screen==='factory'&&!practice?button('intro','Volver a la historia','Back to story'):'')+'</div></div></div></div>';
       if(trail&&!holiday&&screen==='snow'&&racing()&&index===0)root.querySelector('canvas.jx-run')?.scrollIntoView?.({block:'center'});
       if(focused&&!['hxplace','hxpick','rune','choice'].includes(focused)){const b=[...root.querySelectorAll('[data-xc]')].find(el=>el.dataset.xc===focused&&el.dataset.choice===focusChoice);b?.focus({preventScroll:true});}
       if(preview&&!practice)root.querySelector('.xc-footer').insertAdjacentHTML('afterbegin',button('restartPreview','Salir del ensayo','Exit practice'));
@@ -583,7 +640,15 @@
     }
     root.onclick=(event)=>{
       const b=event.target.closest('[data-xc]');if(!b||b.disabled||!active())return;
-      const act=b.dataset.xc;if(act==='lab'&&isOwner())return navigate(PAGE,'lab');if(act.startsWith('demo')&&lab)return startDemo(Number(act.slice(4)));
+      const act=b.dataset.xc;
+      if(act.startsWith('book')){
+        if(act==='bookFinal'){ending='book';volume=1;page=0}
+        else if(act==='bookBack')page=Math.max(0,page-1);
+        else if(act==='bookNext'&&(page<16||!volume&&songURL))page++;
+        else if(volume)ending='card';else readingBook=false;
+        paint();return
+      }
+      if(act==='lab'&&isOwner())return navigate(PAGE,'lab');if(act.startsWith('demo')&&lab)return startDemo(Number(act.slice(4)));
       if(act==='rune'||act==='undo'){runes=act==='undo'?runes.slice(0,-1):runes+b.dataset.symbol;notice='';paint();return}
       if(act==='restartPreview')return navigate(PAGE,lab?'lab':undefined);
       if(act.startsWith('hx'))return hxClick(act,b);
@@ -592,7 +657,7 @@
       if(act==='retry')return navigate(PAGE);
       if(act==='next'){scene=Math.min(dialog.length-1,scene+1);paint();return;}
       if(act==='prev'){scene=Math.max(0,scene-1);paint();return;}
-      if(act==='intro'){screen='intro';paint();return;}
+      if(act==='intro'){volume=page=0;readingBook=true;screen='intro';paint();return;}
       if(act==='factory'){if(lab)practice=toLocal();screen='factory';paint();return;}
       if(act==='practice'&&isOwner()){practice=toLocal();notice='';paint();return;}
       if(lab&&['exitpractice','restartPreview'].includes(act))return navigate(PAGE,'lab');if(act==='exitpractice'){practice=null;notice='';paint();void refresh();return;}
