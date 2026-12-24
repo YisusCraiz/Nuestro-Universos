@@ -28,7 +28,7 @@ function open(){
 function chapters(){return [
  L('Nuestro 2026','Our 2026'),L('Doce deseos','Twelve wishes'),L('Cápsula del tiempo','Time capsule'),L('Nuestro futuro','Our future'),L('Las doce campanadas','Midnight bells'),L('El año en que te encontré','The year I found you')]}
 function story(){
- const art=(a,b,c)=>'<figure class="'+c+'">'+a.map(x=>'<img alt="'+x+'" src="assets/piano-band/'+x+'.webp">').join('')+'<figcaption>'+b+'</figcaption></figure>';
+ const art=(a,b,c)=>'<figure class="'+c+'"><img class="j27story" alt="Julie & Jesús" src="assets/j27/'+(c?'cafe.webp':a[0]==='jesus'?'pair.webp':'duo.png')+'"><figcaption>'+b+'</figcaption></figure>';
  return art(['jesus'],L('I · Sani nos presentó. Yo pensé «es mi ideal».','I · Sani introduced us. I thought, “She’s the one.”'),'')+
  art(['julisa'],L('II · Del mall al cine, y aquel beso de Halloween.','II · From the mall to the movies, then that Halloween kiss.'),'')+
  art(['jesus','julisa'],L('III · La llave de Navidad abrió la torre. A las doce, te volví a elegir.','III · The Christmas key opened the tower. At midnight I chose you again.'),'hug');
@@ -36,11 +36,11 @@ function story(){
 function paint(){
  if(!user||state.profile?.id!==user)return;
  document.documentElement.classList.toggle('j27',!!data?.done);
- const done=data?.done,ready=remaining()<=900000;
+ const done=data?.done,ready=remaining()<=0;
  if(home?.isConnected){
  home.querySelector('time').textContent=failed?L('Reconectando…','Reconnecting…'):done?L('Recuerdos de 2027','2027 keepsakes'):clock();
  const b=home.querySelector('button');b.disabled=!data||!ready||failed;
- b.textContent=done?L('Ver nuestra historia','Our story'):ready?L('Abrir la torre','Open the tower'):L('31 dic · 23:45 Reynosa','Dec 31 · 11:45 PM Reynosa');
+ b.textContent=done?L('Ver nuestra historia','Our story'):ready?L('Abrir la torre','Open the tower'):L('1 ene · 12:00 a. m. Reynosa','Jan 1 · 12:00 AM Reynosa');
  }
  if(!box||!data)return;
  const {step:s,sent,pair,book}=data,key=[s,sent,lang,!!book.jesus[2]].join('/');
