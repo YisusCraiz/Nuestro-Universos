@@ -514,10 +514,38 @@ Julie · Entonces lee esto cuando termine la llamada.|Julie · Then read this wh
 El reloj volvió a caminar. Julie · ¿Y si le pedimos cinco minutos más?|The clock started ticking again. Julie · What if we ask for five more minutes?
 Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for the first time, the very same tree lit up in two different homes.`].map(x=>x.split('\n').map(y=>y.split('|')));
     let volume=0,page=0,readingBook=true;
-    const songURL='';
+    const waitingRoom=()=>!lab&&!preview&&!practice&&data?.visible&&!data.begun&&!data.round;
+    let joined=false,playerNode=null;
+    function lobbyView(){
+      const here=data.lobby||[],ready=joined&&here.includes(me);
+      return card(L('Una Navidad para dos','Christmas for two'),L('Al confirmar los dos, se abrirá el cómic. Mantengan esta pantalla abierta.','When you both confirm, the comic will open. Keep this screen open.'),
+        '<div class="xc-score">'+handles.map(h=>'<div class="xc-player">'+image(h)+'<div><strong>'+labels[h]+'</strong><p>'+ (here.includes(h)?L('Listo','Ready'):L('Esperando','Waiting'))+'</p></div></div>').join('')+'</div>'+
+        button(ready?'leave':'join',ready?'Cancelar espera':'Estoy listo',ready?'Cancel ready':'I’m ready',busy?'disabled':''));
+    }
+    function songView(){
+      return card('Santa, devuélveme a mi novia','JxJ · '+L('Pulsen reproducir al contar tres.','Press play on the count of three.'),
+        '<img id="xc-cover" alt="" hidden style="max-width:230px;width:75%;margin:10px auto;border-radius:16px"><audio id="xc-song" controls preload="metadata" style="width:100%"></audio><p id="xc-song-info" role="status"></p>'+button('reloadSong','Recargar canción','Reload song')+button('bookEnd','Continuar','Continue'));
+    }
+    async function connectSong(){
+      const audio=root.querySelector('#xc-song');
+      if(!audio?.pause)return;
+      if(playerNode&&playerNode!==audio)playerNode.pause();
+      playerNode=audio;
+      const cover=root.querySelector('#xc-cover'),status=root.querySelector('#xc-song-info');
+      const failed=()=>{status.textContent=say('No se pudo cargar. Pulsa Recargar canción.','Could not load. Select Reload song.')};
+      try{
+        const {data:post,error}=await db.from('posts').select('audio_path,image_path').eq('id','46a00455-82ac-4c0e-8d10-f1d86d98961f').single();
+        if(error||!post?.audio_path)throw Error();
+        const url=await mediaUrl(post.audio_path,true);
+        if(!active()||!audio.isConnected)return;
+        audio.onerror=failed;audio.src=url;
+        if(post.image_path)mediaUrl(post.image_path,true).then(src=>{cover.src=src;cover.hidden=false;cover.style.display='block'}).catch(()=>{});
+      }catch{failed()}
+    }
+    JJ.cleanups.push(()=>{playerNode?.pause();if(joined&&!data?.begun)void request('leave').catch(()=>{})});
     function bookView(){
       const i=page-1,cover=page===0;
-      if(page===17)return card(L('Una canción antes de entrar','A song before we go'),'JxJ', '<audio controls style="width:100%" src="'+songURL+'"></audio>'+button('bookEnd','Entrar','Enter'));
+      if(page===17)return songView();
       return card(L(...books[volume][0]),cover?L('Portada','Cover'):page+' / 16',
       '<div class="xc-story-art" role="img" aria-label="'+say('Viñeta','Panel')+'" style="min-height:0;height:auto;max-width:420px;margin:auto;aspect-ratio:'+(cover?'3/4':'1')+';background:url(assets/christmas/book'+(cover?2:volume)+'.webp) '+(cover?volume*100+'% center / 200% 100%':(i%4*100/3)+'% '+(Math.floor(i/4)*100/3)+'% / 400% 400%')+' no-repeat;border-radius:16px"></div>'+
       '<div class="xc-dialog"><p>'+L(...books[volume][page])+'</p></div><div class="xc-actions">'+(page?button('bookBack','Atrás','Back'):'')+button('bookNext',cover?'Leer':page<16?'Siguiente':volume?'Abrir postal':'Continuar',cover?'Read':page<16?'Next':volume?'Open postcard':'Continue')+button('bookEnd','Saltar lectura','Skip comic')+'</div>');
@@ -593,15 +621,17 @@ Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for
       root.innerHTML='<div class="xc-wrap sv '+chapter()+'">'+head()+'<div class="xc-layout"><aside class="xc-side"><h2>'+L('Camino de las estrellas','Path of the stars')+'</h2>'+route()+'</aside><div class="xc-content">'+
         (isOwner()&&!data?.visible?'<p class="xc-private">'+L('Vista privada · Oculto para Julie','Private preview · Hidden from Julie')+'</p>':'')+
         (practice?'<div class="xc-practice"><strong>'+L('Práctica local · No modifica la partida real','Local practice · No changes to the real match')+'</strong>'+button('exitpractice','Salir de práctica','Leave practice')+'</div>':'')+
-        (holiday?holidayView():trail?trailView():screen==='intro'?intro():factory())+(!preview&&!practice&&(!trail||holiday||!racing())?'<p style="font-size:.9rem">'+L('Álbum JJ · Un cupón por victoria. En cooperativo, uno para cada quien. Canjea por cualquier carta.','JJ Album · One voucher per win. In co-op, one each. Redeem for any card.')+'<strong class="jj-pass-num">'+(passCount==null?'':' · '+passCount)+'</strong></p>':'')+'<p class="xc-status" role="status">'+notice+'</p><div class="xc-footer">'+button('home','Volver a Inicio','Back to Home')+(screen==='factory'&&!practice?button('intro','Volver a la historia','Back to story'):'')+'</div></div></div></div>';
+        (waitingRoom()?lobbyView():holiday?holidayView():trail?trailView():screen==='intro'?intro():factory())+(!preview&&!practice&&(!trail||holiday||!racing())?'<p style="font-size:.9rem">'+L('Álbum JJ · Un cupón por victoria. En cooperativo, uno para cada quien. Canjea por cualquier carta.','JJ Album · One voucher per win. In co-op, one each. Redeem for any card.')+'<strong class="jj-pass-num">'+(passCount==null?'':' · '+passCount)+'</strong></p>':'')+'<p class="xc-status" role="status">'+notice+'</p><div class="xc-footer">'+button('home','Volver a Inicio','Back to Home')+(screen==='factory'&&!practice?button('intro','Volver a la historia','Back to story'):'')+'</div></div></div></div>';
       if(trail&&!holiday&&screen==='snow'&&racing()&&index===0)root.querySelector('canvas.jx-run')?.scrollIntoView?.({block:'center'});
       if(focused&&!['hxplace','hxpick','rune','choice'].includes(focused)){const b=[...root.querySelectorAll('[data-xc]')].find(el=>el.dataset.xc===focused&&el.dataset.choice===focusChoice);b?.focus({preventScroll:true});}
       if(preview&&!practice)root.querySelector('.xc-footer').insertAdjacentHTML('afterbegin',button('restartPreview','Salir del ensayo','Exit practice'));
       if(preview)root.querySelector('.xc-content').insertAdjacentHTML('afterbegin','<small>'+L('Ensayo local · Sin guardar','Local practice · Not saved')+'</small>');
       if(isOwner())root.querySelector('.xc-content').insertAdjacentHTML('afterbegin','<div class="xc-actions">'+button('lab',lab?'Elegir otro capítulo':'Probar todos los capítulos',lab?'Choose another chapter':'Test all chapters')+'</div>');
+      if(root.querySelector('#xc-song')?.pause)void connectSong();
+      else {playerNode?.pause();playerNode=null}
       signature=stateSignature();
     }
-    function stateSignature(){const d=D();return JSON.stringify([screen,scene,practice!==null,d?.revision,d&&nowData(d,practice?0:offset).phase,notice,busy]);}
+    function stateSignature(){const d=D();return JSON.stringify([screen,scene,practice!==null,d?.revision,d?.lobby,d?.begun,d&&nowData(d,practice?0:offset).phase,notice,busy]);}
     function updateClock(){
       if(!active()||!D()||trail||holiday||lab&&!practice)return;
       if(signature!==stateSignature())paint();
@@ -612,7 +642,7 @@ Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for
       if(holiday)return holidayAction();if(trail)return preview?undefined:syncTrail();
       if(lab||!active()||loading||busy||practice||document.hidden)return;
       loading=true;
-      try{const r=await request();if(!active()||busy||practice)return;if(!r.data.visible&&!isOwner())return navigate('home');
+      try{const r=await request(waitingRoom()&&joined?'pulse':'read');if(!active()||busy||practice)return;if(!r.data.visible&&!isOwner())return navigate('home');
         if(!data||r.data.revision>=data.revision){data=r.data;offset=r.offset;}if(signature!==stateSignature())paint();
       }catch{if(!data&&active()){root.innerHTML='<section class="xc-panel"><p>'+L('No se pudo conectar. Reintenta; no se ha modificado tu partida.','Unable to connect. Try again; your match has not changed.')+'</p>'+button('retry','Reintentar','Retry')+'</section>';}}
       finally{loading=false;}
@@ -641,10 +671,12 @@ Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for
     root.onclick=(event)=>{
       const b=event.target.closest('[data-xc]');if(!b||b.disabled||!active())return;
       const act=b.dataset.xc;
+      if(act==='join'||act==='leave'){if(busy||!waitingRoom())return;joined=act==='join';return send(act,{})}
+      if(act==='reloadSong'){paint();return}
       if(act.startsWith('book')){
         if(act==='bookFinal'){ending='book';volume=1;page=0}
         else if(act==='bookBack')page=Math.max(0,page-1);
-        else if(act==='bookNext'&&(page<16||!volume&&songURL))page++;
+        else if((act==='bookNext'&&page<16)||(!volume&&page<17))page=act==='bookEnd'?17:page+1;
         else if(volume)ending='card';else readingBook=false;
         paint();return
       }
