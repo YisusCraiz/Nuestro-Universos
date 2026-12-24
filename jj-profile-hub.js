@@ -139,10 +139,10 @@
     }
   }
 
-  function ticketShop(panel){
+  function ticketShop(panel,sale=false){
     if(state.demo||!['jesus','julisa'].includes(state.profile.handle))return;
     const uid=state.profile.id,box=document.createElement('section');
-    box.className='game-panel';panel.prepend(box);
+    box.className='game-panel';box.hidden=true;if(sale)panel.before(box);else panel.prepend(box);
     const active=()=>box.isConnected&&uid===state.profile?.id;
     const names={factory:['Fábrica','Workshop'],snow:['Tormenta','Storm'],forest:['Bosque','Forest'],memory:['Recuerdos','Memories'],tree:['Árbol','Tree'],stars:['Estrellas','Stars']};
     const title=g=>say(...(names[g]||['Tienda navideña','Christmas shop']));
@@ -160,14 +160,16 @@
       try{
         const d=await rpc('jj_ticket_shop_jxj',{p_buy:key});if(!active())return;
         const free=d.tickets.filter(t=>!t.used),used=d.tickets.filter(t=>t.used);
+        if(sale?!d.opened:!d.tickets.length){box.hidden=true;return}
+        box.hidden=false;
         box.innerHTML='<h2>'+say('Boletos de Navidad','Christmas tickets')+' · '+free.length+'</h2><p>'+say('Cada boleto vale una carta a elegir del Álbum JJ, incluso EXE.','Each ticket gets you a JJ Album card of your choice, including EXE.')+'</p>'+
         (key?'<p role="status">'+say('Compra confirmada','Purchase confirmed')+'</p>':'')+
-        (free.length?free.map(ticket).join(''):ticket({id:'✦ ✦ ✦',game:'shop'}).replace(say('Disponible','Available'),say('Muestra','Preview')))+
-        '<p>'+say('Saldo','Balance')+' · '+d.balance+' JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> '+
+        (!sale?free.map(ticket).join(''):ticket({id:'✦ ✦ ✦',game:'shop'}).replace(say('Disponible','Available'),say('En venta','For sale')))+
+        (sale?'<p>'+say('Saldo','Balance')+' · '+d.balance+' JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> ':'')+
         (free.length&&sectionAllowed('collection')?'<button class="btn secondary" data-use>'+say('Canjear en Álbum JJ','Redeem in JJ Album')+'</button>':'')+
-        (used.length?'<details><summary>'+say('Boletos usados','Used tickets')+' · '+used.length+'</summary>'+used.map(ticket).join('')+'</details>':'');
+        (!sale&&used.length?'<details><summary>'+say('Boletos usados','Used tickets')+' · '+used.length+'</summary>'+used.map(ticket).join('')+'</details>':'');
         box.querySelector('[data-use]')?.addEventListener('click',()=>navigate('collection'));
-        box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JXJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JXJ'))void show(crypto.randomUUID())};
+        if(sale)box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JXJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JXJ'))void show(crypto.randomUUID())};
       }catch{
         if(!active())return;
         box.innerHTML='<p>'+say('Comprueba el saldo y el estado de tus boletos.','Check your balance and tickets.')+'</p><button class="btn">'+say('Consultar de nuevo','Check again')+'</button>';
@@ -176,6 +178,7 @@
     }
     queueMicrotask(()=>show())
   }
+  window.jjStarShop=grid=>ticketShop(grid,true);
   function warehouse(panel, coupons, canRedeem) {
     ticketShop(panel);
     if (!coupons) {

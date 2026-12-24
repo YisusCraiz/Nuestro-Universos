@@ -22,6 +22,7 @@ async function wardrobePage(v){
    ${jjButton('wardrobe-all','Todas las skins','All skins','btn secondary')}
    ${jjButton('wardrobe-owned','Mi armario','My wardrobe','btn secondary')}
    </div><p id="wardrobe-status" role="status"></p><div class="bb-shop" id="wardrobe-grid"></div>`;
+  window.jjStarShop?.($('#wardrobe-grid'));
 
  function draw(){
   if(!current())return;
