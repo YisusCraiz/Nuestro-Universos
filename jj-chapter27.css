@@ -42,3 +42,16 @@ button.j27btn:is(:hover,[aria-pressed=true]){background:#ffe0a6;color:#431325}
 .j27 #main .j27note:not(.unfold).media-card{background:linear-gradient(155deg,#f4d6a8 49%,#ba885e 50%,#fae9cc 51%)!important}
 
 .j27sweet{overflow:clip}.j27panel,.j27panel *{box-sizing:border-box}
+
+.j27diary{width:min(92vw,540px);max-height:88dvh;overflow:auto;padding:24px;border-radius:22px;background:#112340;color:#fff2dc;border:1px solid #d9b177;overflow-wrap:anywhere}
+.j27diary::backdrop{background:#050d21d9}.j27diary>button:first-child{float:right}.j27diary img{width:100%;max-height:38vh;object-fit:contain;border-radius:14px}.j27diary p{white-space:pre-wrap}
+.j27diary .j27read{background:#fff2dc;color:#501934;padding:22px;font:italic 19px/1.8 Georgia}
+.j27 .goal details{margin:12px 0;overflow-wrap:anywhere}.j27 .goal summary{cursor:pointer;color:#ffda95}.j27 .goal details input{width:74%;min-width:0;padding:10px;border-radius:10px}
+.j27eyebrow{font:600 12px system-ui;letter-spacing:2px;color:#ffda95}
+#tower27 .j27comic figure[hidden]{display:none!important}
+#tower27 .j27comic nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#tower27 .j27comic figcaption{margin-top:12px;font:italic 18px/1.5 Georgia}
+#tower27 .j27comic img.j27story{height:clamp(165px,32vh,320px);object-fit:contain}
+#tower27 .j27comic figure{animation:reveal27 .5s ease-out}
+#tower27 .j27comic figure:nth-child(2) img,#tower27 .j27comic figure:nth-child(4) img{object-fit:cover;object-position:50% 38%}
+@media(prefers-reduced-motion:reduce){#tower27 .j27comic figure{animation:none}}

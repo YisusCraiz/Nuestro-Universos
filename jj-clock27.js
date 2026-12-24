@@ -28,11 +28,16 @@ function open(){
 function chapters(){return [
  L('Nuestro 2026','Our 2026'),L('Doce deseos','Twelve wishes'),L('Cápsula del tiempo','Time capsule'),L('Nuestro futuro','Our future'),L('Las doce campanadas','Midnight bells'),L('El año en que te encontré','The year I found you')]}
 function story(){
- const art=(a,b,c)=>'<figure class="'+c+'"><img class="j27story" alt="Julie & Jesús" src="assets/j27/'+(c?'cafe.webp':a[0]==='jesus'?'pair.webp':'duo.png')+'"><figcaption>'+b+'</figcaption></figure>';
- return art(['jesus'],L('I · Sani nos presentó. Yo pensé «es mi ideal».','I · Sani introduced us. I thought, “She’s the one.”'),'')+
- art(['julisa'],L('II · Del mall al cine, y aquel beso de Halloween.','II · From the mall to the movies, then that Halloween kiss.'),'')+
- art(['jesus','julisa'],L('III · La llave de Navidad abrió la torre. A las doce, te volví a elegir.','III · The Christmas key opened the tower. At midnight I chose you again.'),'hug');
+ const pages=[
+ ['pair.webp','I · Sani nos presentó. Yo pensé «es mi ideal».','I · Sani introduced us. I thought, “She’s the one.”'],
+ ['cafe.webp','II · Entre el mall y el cine, aprendimos a entendernos hasta con la mirada.','II · Between the mall and the movies we learned to speak with a glance.'],
+ ['duo.png','III · Halloween. Un beso, dos pares de lentes y una historia que apenas comenzaba.','III · Halloween. One kiss, two pairs of glasses, and a story just beginning.'],
+ ['cafe.webp','IV · Diciembre supo a pizza casera y a cinco minutos más.','IV · December tasted like homemade pizza and five more minutes.'],
+ ['pair.webp','V · La llave de Navidad encajó en la torre. Seis deseos tuyos y seis míos encendieron el reloj.','V · The Christmas key fit the tower. Your six wishes and my six lit up the clock.'],
+ ['cafe.webp','VI · Pasaron las doce. De todos los futuros, elijo el que seguimos escribiendo juntos.','VI · Midnight passed. Of all our futures, I choose the one we keep writing together.']];
+ return '<div class="j27comic">'+pages.map(([src,a,b],i)=>'<figure '+(i?'hidden ':'')+(i===5?'class="hug"':'')+'><img class="j27story" src="assets/j27/'+src+'" alt="Julie & Jesús"><figcaption>'+L(a,b)+'</figcaption></figure>').join('')+'<nav><button type="button" disabled>←</button><small>1 / 6</small><button type="button">→</button></nav></div>'
 }
+let draft=[];
 function paint(){
  if(!user||state.profile?.id!==user)return;
  document.documentElement.classList.toggle('j27',!!data?.done);
@@ -62,7 +67,13 @@ function paint(){
  a.textContent=titles[i]+'\n'+(book.jesus[i]?['jesus','julisa'].map(h=>(h==='jesus'?'Jesús':'Julie')+' · '+book[h][i].join(' · ')).join('\n'):L('Sellada hasta el 31/12/2027','Sealed until Dec 31, 2027'));
  box.querySelector('section').append(a);
  }
+ const comic=box.querySelector('.j27comic');
+ if(comic){let i=0;const pages=comic.querySelectorAll('figure'),buttons=comic.querySelectorAll('button');
+ function turn(n){pages[i].hidden=true;i+=n;pages[i].hidden=false;buttons[0].disabled=i===0;buttons[1].disabled=i===pages.length-1;comic.querySelector('small').textContent=(i+1)+' / '+pages.length}
+ buttons[0].onclick=()=>turn(-1);buttons[1].onclick=()=>turn(1)}
  const form=box.querySelector('form');
+ if(sent||done)draft=[];
+ if(form)form.querySelectorAll('textarea').forEach((field,i)=>{field.value=draft[s]?.[i]||'';field.oninput=()=>{draft[s]??=[];draft[s][i]=field.value}});
  if(form)form.onsubmit=e=>{
  e.preventDefault();const fields=[...form.querySelectorAll('textarea')],values=fields.map(f=>f.value.trim());
  if(values.some(v=>!v)){fields[values.indexOf('')].focus();return}
@@ -78,7 +89,7 @@ function tick(){
  const id=!state.demo&&['jesus','julisa'].includes(state.profile?.handle)?state.profile.id:null;
  if(user!==id||lang!==L('es','en')){
  home?.remove();home=null;box?.remove();box=null;view='';lang=L('es','en');
- if(user!==id){user=id;data=null;last=0;failed=false;document.documentElement.classList.remove('j27')}
+ if(user!==id){draft=[];user=id;data=null;last=0;failed=false;document.documentElement.classList.remove('j27')}
  }
  if(!user||document.hidden||!db)return;
  const main=$('#main');
