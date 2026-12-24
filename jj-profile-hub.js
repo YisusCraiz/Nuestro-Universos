@@ -162,7 +162,7 @@
         const free=d.tickets.filter(t=>!t.used),used=d.tickets.filter(t=>t.used);
         if(sale?!d.opened:!d.tickets.length){box.hidden=true;return}
         box.hidden=false;
-        box.innerHTML='<h2>'+say('Boletos de Navidad','Christmas tickets')+' · '+free.length+'</h2><p>'+say('Cada boleto vale una carta a elegir del Álbum JJ, incluso EXE.','Each ticket gets you a JJ Album card of your choice, including EXE.')+'</p>'+
+        box.innerHTML='<h2>'+say('Boletos de Navidad','Christmas tickets')+' · '+free.length+'</h2><p>'+say('Elige una carta disponible del Álbum JJ, incluso EXE. Las navideñas solo se canjean en temporada.','Choose an available JJ Album card, including EXE. Christmas cards are only redeemable in season.')+'</p>'+
         (key?'<p role="status">'+say('Compra confirmada','Purchase confirmed')+'</p>':'')+
         (!sale?free.map(ticket).join(''):ticket({id:'✦ ✦ ✦',game:'shop'}).replace(say('Disponible','Available'),say('En venta','For sale')))+
         (sale?'<p>'+say('Saldo','Balance')+' · '+d.balance+' JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> ':'')+

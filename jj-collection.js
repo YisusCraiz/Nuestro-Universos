@@ -55,8 +55,9 @@ function crop27(bounds,index){
   const names={factory:['Fábrica','Workshop'],snow:['Tormenta','Storm'],forest:['Bosque','Forest'],memory:['Recuerdos','Memories'],tree:['Árbol','Tree'],stars:['Estrellas','Stars']};
   const title=document.createElement('strong');title.textContent=say('Cupones de Navidad','Christmas vouchers')+' · '+passes.length+' · '+passes.slice(0,8).map(g=>say(...(names[g]||['Tienda navideña','Christmas shop']))).join(' / ');box.append(title);
   const select=document.createElement('select');select.style.cssText='display:block;width:100%;padding:12px;background:#142641;color:white;margin:10px 0;border-radius:10px';
-  select.add(new Option(say('Elige cualquier carta','Choose any card'),''));
-  const available=data.catalog.slice();
+  select.add(new Option(say('Elige una carta disponible','Choose an available card'),''));
+  const available=data.catalog.filter(c=>data.christmas_active||c.season!=='christmas');
+  if(!data.christmas_active){const note=document.createElement('p');note.textContent=say('Las cartas navideñas están fuera de temporada. Tu boleto sirve para las otras cartas.','Christmas cards are out of season. Your ticket still works for other cards.');box.append(note)}
   if(!lookup('december3-eternal-warmth'))available.push({id:'december3-eternal-warmth',name_es:'EXE — Calidez eterna',name_en:'EXE — Eternal Warmth',number:1301});
   for(const c of available){const opt=new Option('#'+c.number+' · '+currentName(c)+' ×'+copies(c.id).length,c.id);if(c.id==='december3-eternal-warmth'&&copies(c.id).length){opt.disabled=true;opt.text+=' · '+say('Ya obtenida','Already owned')}select.add(opt)}
   const use=document.createElement('button');use.className='btn';use.textContent=say('Canjear un cupón','Redeem one voucher');use.disabled=true;
@@ -69,7 +70,7 @@ function crop27(bounds,index){
    try{
     passes=await rpc('jj_xmas_pass',{pass_game:passes[0],pass_card:c.id});
     receipt=say('Carta añadida · ','Card added · ')+currentName(c);data=await rpc('jj_collection');
-   }catch{receipt=say('Actualiza el álbum para confirmar el canje.','Refresh your album to check redemption.');passes=[]}
+    }catch(e){if(e.message?.includes('OUT_OF_SEASON')){data.christmas_active=false;receipt=say('Navidad terminó. No se gastó el boleto.','Christmas ended. Your ticket was not spent.')}else receipt=say('Actualiza el álbum para confirmar el canje.','Refresh your album to check redemption.');passes=[]}
    finally{busy=false;if(current())paint()}
   };
   box.append(select,use);
@@ -105,7 +106,7 @@ function crop27(bounds,index){
   if(seasonalCard){
    const note=document.createElement('p');
    note.className='hint';
-   note.textContent=outOfSeason?say('Fuera de temporada. Vuelve en Navidad.','Out of season. Returns at Christmas.'):say('Edición de Navidad','Christmas edition');
+   note.textContent=outOfSeason?say('Navidad cerrada · Carta de colección','Christmas closed · Collectible card'):say('Edición de Navidad','Christmas edition');
    craftButton.before(note);
   }
   craftButton.disabled=outOfSeason||data.account.fragments<c.craft;$('#collect-craft').onclick=()=>{if(confirm(say(`¿Usar ${c.craft} fragmentos para fabricar esta carta?`,`Use ${c.craft} fragments to craft this card?`))){$('#modal').close();mutate('craft',{card:id});}};document.querySelectorAll('[data-copy-favorite]').forEach(b=>b.onclick=()=>{const i=owned.find(c=>c.id===b.dataset.copyFavorite);$('#modal').close();mutate('favorite',{id:i.id,value:!i.favorite});});for(const action of ['sell','recycle'])document.querySelectorAll(`[data-copy-${action}]`).forEach(b=>b.onclick=()=>{if(confirm(say('¿Confirmar? Se usará esta copia; conservarás su descubrimiento en el álbum.','Confirm? This copy will be used; its discovery stays in your album.'))){const copy=b.dataset[action==='sell'?'copySell':'copyRecycle'];$('#modal').close();mutate(action,{id:copy});}});

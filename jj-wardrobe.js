@@ -42,7 +42,7 @@ async function wardrobePage(v){
    .filter(([id])=>(id!=='december3-warmth'||data.owned.includes(id))&&(!newIds.has(id)||Object.hasOwn(data.catalog,id))&&(!ownedOnly||data.owned.includes(id)));
   const grid=$('#wardrobe-grid');
   grid.innerHTML=outfits.map(([id,es,en,defaultPrice])=>{
-   const equipped=data.equipped===id,owned=data.owned.includes(id),reward=window.JJRoyalWardrobe?.requirement(id),available=owned||reward||seasonalSale(id);
+   const equipped=data.equipped===id,owned=data.owned.includes(id),reward=window.JJRoyalWardrobe?.requirement(id),available=owned||reward||(seasonalSale(id)&&(!id.startsWith("christmas-")||data.christmas_active!==false));
    return `<article class="bb-card" data-equipped="${equipped}">
     <canvas width="220" height="260" data-wardrobe-preview="${id}" aria-label="${esc(say(es,en))}"></canvas>
     <h2>${bi(es,en)}</h2><p>${owned?bi('En tu armario','In your wardrobe'):reward?bi('Medallón real','Royal medallion')+' · '+reward:(data.catalog[id]??defaultPrice)+' JJ'}</p>
@@ -93,13 +93,14 @@ async function wardrobePage(v){
     $('#wardrobe-status').textContent=say('Skin equipada en tu perfil.','Outfit equipped on your profile.');
    }
   }catch(error){
-   if(current())$('#wardrobe-preview-status').textContent=error.message?.includes('INSUFFICIENT')
+   if(error.message?.includes('OUT_OF_SEASON')&&id.startsWith('christmas-'))data.christmas_active=false;
+   if(current())$('#wardrobe-preview-status').textContent=error.message?.includes('OUT_OF_SEASON')?say('Navidad terminó. Conservas lo que ya tienes.','Christmas has ended. You keep everything you own.'):error.message?.includes('INSUFFICIENT')
     ?say('Te faltan monedas JJ.','Not enough JJ coins.')
     :say('No se pudo equipar. Inténtalo de nuevo.','Could not equip the outfit. Try again.');
   }finally{
    busy=false;
    busyModal(false);
-   confirm.disabled=action==='buy'&&data.coins<price;
+   confirm.disabled=action==='buy'&&(data.coins<price||(id.startsWith('christmas-')&&data.christmas_active===false));
    paint();
   }
  }
