@@ -631,7 +631,12 @@ Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for
       else {playerNode?.pause();playerNode=null}
       signature=stateSignature();
     }
-    function stateSignature(){const d=D();return JSON.stringify([screen,scene,practice!==null,d?.revision,d?.lobby,d?.begun,d&&nowData(d,practice?0:offset).phase,notice,busy]);}
+    function stateSignature(){
+      const d=D();
+      // A partner's ready vote must not replace a playing audio element.
+      if(screen==='intro'&&readingBook&&page===17&&!volume&&!waitingRoom()&&!holiday&&!trail)
+        return JSON.stringify(['song',d?.visible,d?.begun,d?.round]);
+      return JSON.stringify([screen,scene,practice!==null,d?.visible,d?.revision,d?.lobby,d?.begun,d&&nowData(d,practice?0:offset).phase,notice,busy]);}
     function updateClock(){
       if(!active()||!D()||trail||holiday||lab&&!practice)return;
       if(signature!==stateSignature())paint();
@@ -685,7 +690,10 @@ Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for
       if(act==='restartPreview')return navigate(PAGE,lab?'lab':undefined);
       if(act.startsWith('hx'))return hxClick(act,b);
       if(act==='testtrail'||act==='trail'||(trail&&act!=='home'))return trailClick(act);
-      if(act==='home')return navigate('home');
+      if(act==='home'){
+        if(waitingRoom()&&joined&&!busy){joined=false;return send('leave',{}).finally(()=>{if(active())navigate('home')})}
+        return navigate('home')
+      }
       if(act==='retry')return navigate(PAGE);
       if(act==='next'){scene=Math.min(dialog.length-1,scene+1);paint();return;}
       if(act==='prev'){scene=Math.max(0,scene-1);paint();return;}
