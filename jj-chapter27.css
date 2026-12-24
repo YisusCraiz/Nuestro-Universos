@@ -55,3 +55,11 @@ button.j27btn:is(:hover,[aria-pressed=true]){background:#ffe0a6;color:#431325}
 #tower27 .j27comic figure{animation:reveal27 .5s ease-out}
 #tower27 .j27comic figure:nth-child(2) img,#tower27 .j27comic figure:nth-child(4) img{object-fit:cover;object-position:50% 38%}
 @media(prefers-reduced-motion:reduce){#tower27 .j27comic figure{animation:none}}
+
+:is(html.j27,html.ensayo27) body{isolation:isolate}
+:is(html.j27,html.ensayo27) body::before,:is(html.j27,html.ensayo27) body::after{content:"";position:fixed;inset:-6%;pointer-events:none;z-index:-1}
+:is(html.j27,html.ensayo27) body::before{background:radial-gradient(ellipse at 10% 18%,#4576ca45,transparent 52%),radial-gradient(ellipse at 84% 74%,#bc506843,transparent 54%),radial-gradient(ellipse at 36% 60%,#9775ed22,transparent 50%);animation:aurora27 19s ease-in-out infinite alternate}
+:is(html.j27,html.ensayo27) body::after{background-image:radial-gradient(circle at 27px 39px,#fff6cc 0 1px,transparent 1.5px),radial-gradient(circle at 50px 82px,#ffe3a0 0 .8px,transparent 1.7px),radial-gradient(circle at 86px 19px,#cfe1ff 0 .8px,transparent 1.5px);background-size:157px 197px,271px 249px,123px 159px;opacity:.5;animation:luz27 8s ease-in-out infinite alternate}
+@keyframes aurora27{to{transform:translate(4%,3%) scale(1.04);opacity:.65}}
+@keyframes luz27{to{opacity:.22;transform:translateY(-12px)}}
+@media(prefers-reduced-motion:reduce){:is(html.j27,html.ensayo27) body::before,:is(html.j27,html.ensayo27) body::after{animation:none}}
