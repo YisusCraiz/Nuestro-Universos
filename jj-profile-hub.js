@@ -139,7 +139,45 @@
     }
   }
 
+  function ticketShop(panel){
+    if(state.demo||!['jesus','julisa'].includes(state.profile.handle))return;
+    const uid=state.profile.id,box=document.createElement('section');
+    box.className='game-panel';panel.prepend(box);
+    const active=()=>box.isConnected&&uid===state.profile?.id;
+    const names={factory:['Fábrica','Workshop'],snow:['Tormenta','Storm'],forest:['Bosque','Forest'],memory:['Recuerdos','Memories'],tree:['Árbol','Tree'],stars:['Estrellas','Stars']};
+    const title=g=>say(...(names[g]||['Tienda navideña','Christmas shop']));
+    function ticket(t){
+      return `<article style="position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:16px;margin:10px 0;border:1px solid #e9c783;border-radius:15px;color:#fff4ce;background:radial-gradient(circle at 80% 10%,#ffdf961c,transparent 36%),linear-gradient(120deg,#101d42,#214365 57%,#732741);opacity:${t.used ? 0.7 : 1}">
+      <div style="font-size:32px;color:#ffe89b;text-shadow:0 0 15px #ffa43a">✧</div>
+      <div style="flex:1;min-width:0"><small style="letter-spacing:2px;color:#ffdc90">J×J · 2026</small>
+      <div style="font:bold 21px Georgia;color:white">${say('Pase estelar','Starlight pass')}</div>
+      <small>${title(t.game)} · ${t.used?say('Canjeado','Redeemed')+' #'+esc(t.number||''):say('Disponible','Available')}</small></div>
+      <div style="padding:12px 0 12px 12px;border-left:2px dashed #fff7;text-align:center"><b>❄</b><br><code style="font-size:11px;color:#fff">${esc(t.id.toUpperCase())}</code></div></article>`
+    }
+    async function show(key=null){
+      if(!active())return;
+      box.innerHTML='<p role="status">'+say('Consultando boletos…','Checking tickets…')+'</p>';
+      try{
+        const d=await rpc('jj_ticket_shop',{p_buy:key});if(!active())return;
+        const free=d.tickets.filter(t=>!t.used),used=d.tickets.filter(t=>t.used);
+        box.innerHTML='<h2>'+say('Boletos de Navidad','Christmas tickets')+' · '+free.length+'</h2><p>'+say('Cada boleto vale una carta a elegir del Álbum JJ, incluso EXE.','Each ticket gets you a JJ Album card of your choice, including EXE.')+'</p>'+
+        (key?'<p role="status">'+say('Compra confirmada','Purchase confirmed')+'</p>':'')+
+        (free.length?free.map(ticket).join(''):ticket({id:'✦ ✦ ✦',game:'shop'}).replace(say('Disponible','Available'),say('Muestra','Preview')))+
+        '<p>'+say('Saldo','Balance')+' · '+d.balance+' JJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JJ</button> '+
+        (free.length&&sectionAllowed('collection')?'<button class="btn secondary" data-use>'+say('Canjear en Álbum JJ','Redeem in JJ Album')+'</button>':'')+
+        (used.length?'<details><summary>'+say('Boletos usados','Used tickets')+' · '+used.length+'</summary>'+used.map(ticket).join('')+'</details>':'');
+        box.querySelector('[data-use]')?.addEventListener('click',()=>navigate('collection'));
+        box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JJ'))void show(crypto.randomUUID())};
+      }catch{
+        if(!active())return;
+        box.innerHTML='<p>'+say('Comprueba el saldo y el estado de tus boletos.','Check your balance and tickets.')+'</p><button class="btn">'+say('Consultar de nuevo','Check again')+'</button>';
+        box.querySelector('button').onclick=()=>show()
+      }
+    }
+    queueMicrotask(()=>show())
+  }
   function warehouse(panel, coupons, canRedeem) {
+    ticketShop(panel);
     if (!coupons) {
       panel.insertAdjacentHTML('beforeend', `<p role="status">${bi('No pudimos cargar tus cupones. Vuelve a abrir el perfil para reintentar.','Could not load your coupons. Reopen your profile to retry.')}</p>`);
       return;

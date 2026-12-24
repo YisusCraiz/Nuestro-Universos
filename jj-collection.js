@@ -53,7 +53,7 @@ function crop27(bounds,index){
   const note=document.createElement('p');note.textContent=receipt;box.append(note);
   if(!passes.length)return;
   const names={factory:['Fábrica','Workshop'],snow:['Tormenta','Storm'],forest:['Bosque','Forest'],memory:['Recuerdos','Memories'],tree:['Árbol','Tree'],stars:['Estrellas','Stars']};
-  const title=document.createElement('strong');title.textContent=say('Cupones de Navidad','Christmas vouchers')+' · '+passes.length+' · '+passes.map(g=>say(...names[g])).join(' / ');box.append(title);
+  const title=document.createElement('strong');title.textContent=say('Cupones de Navidad','Christmas vouchers')+' · '+passes.length+' · '+passes.slice(0,8).map(g=>say(...(names[g]||['Tienda navideña','Christmas shop']))).join(' / ');box.append(title);
   const select=document.createElement('select');select.style.cssText='display:block;width:100%;padding:12px;background:#142641;color:white;margin:10px 0;border-radius:10px';
   select.add(new Option(say('Elige cualquier carta','Choose any card'),''));
   const available=data.catalog.slice();
