@@ -406,8 +406,8 @@
       '<div class="jxSquare keepsake">'+duo+'<strong>★ JxJ Christmas 2026</strong></div><p>'+L('Para nuestra próxima Navidad pido una tarde cualquiera, una lista de compras y tu mano en la mía.','For our next Christmas, I wish for an ordinary afternoon, a shopping list and your hand in mine.')+'</p><p>'+
       (preview?L('Ensayo sin premios reales.','Practice only. No real rewards.'):L('Medalla para ambos · Reno para Jesús y Santa para Julie.','A medal for both · Reindeer for Jesús and Santa for Julie.'))+'</p>'+town());
       const [who,es,en]=scenes[Number(ending)];
-      return card(L('Nuestra Navidad','Our Christmas'),'★ ★ ★ ★ ★',
-      (Number(ending)<2?sceneArt([7,6][Number(ending)]):'<div class="jxSquare film f'+ending+'">'+duo+'</div>')+'<div class="xc-dialog"><strong>'+who+'</strong><p>'+L(es,en)+'</p><div class="xc-actions">'+(ending!=='0'?button('hxprev','Atrás','Back'):'')+(ending==='3'?button('bookFinal','Cinco minutos más','Five more minutes'):button('hxmore','Continuar','Continue'))+'</div></div>');
+      return card(L(...chapters[0].slice(0,2)),'★ ★ ★ ★ ★',
+      (Number(ending)<2?sceneArt([7,6][Number(ending)]):'<div class="jxSquare film f'+ending+'">'+duo+'</div>')+'<div class="xc-dialog"><strong>'+who+'</strong><p>'+L(es,en)+'</p><div class="xc-actions">'+(ending!=='0'?button('hxprev','Atrás','Back'):'')+(ending==='3'?button('bookFinal','Leer el epílogo','Read the epilogue'):button('hxmore','Continuar','Continue'))+'</div></div>');
     }
     function holidayView(){
       if(holiday.lit&&ending)return endingView();
@@ -479,7 +479,7 @@
       return '<header class="xc-hero"><div class="xc-hero-copy"><p class="xc-caption">JxJ · '+L('Navidad 2026','Christmas 2026')+'</p><h1>'+L('Salvando la Navidad','Saving Christmas')+'</h1><p>'+L('Cinco estrellas. Una aventura de dos.','Five stars. One adventure for two.')+'</p><div class="xc-stars" aria-label="'+say('Fragmentos de estrella','Star pieces')+'">'+(holiday?(holiday.lit?'★ ★ ★ ★ ★':holiday.i===6?'★ ★ ★ ★ ☆':'★ ★ ★ ☆ ☆'):trail?(trail.gate===3?'★ ★ ★ ☆ ☆':trail.r===3&&!racing()?'★ ★ ☆ ☆ ☆':'★ ☆ ☆ ☆ ☆'):D()&&nowData(D(),practice?0:offset).phase==='finished'?'★ ☆ ☆ ☆ ☆':'☆ ☆ ☆ ☆ ☆')+'</div></div><div class="xc-duo">'+image('jesus')+image('julisa')+'</div></header>';
     }
     const books=[
-`La noche que cayó el cielo|The night the sky fell
+`Prólogo · La cinta rota|Prologue · The broken ribbon
 Dos casas. Dos cenas de Navidad. Y una llamada que ninguno quería perderse.|Two homes. Two Christmas dinners. And one call neither wanted to miss.
 Jesús · ¿Tienes cinco minutos? Encontré algo raro en Nuestro Universo.|Jesús · Got five minutes? I found something strange in Our Universe.
 Julie · Si es otro juego en el que dices que me vas a ganar…|Julie · If this is another game you think you can beat me at…
@@ -496,7 +496,7 @@ Julie · Esa foto es nuestra. Jesús, ven conmigo.|Julie · That picture is ours
 Sani · Ustedes sigan las luces. Tobey y yo repararemos el reloj. Cada fragmento que encuentren nos devolverá una nota.|Sani · Follow the lights. Tobey and I will fix the clock. Each piece you find will bring back a note.
 En la chimenea algo dorado tintineó al ritmo de una canción.|Something golden chimed to the beat of a song inside the chimney.
 Jesús · ¿Una competencia? Julie · Ve calentando, renito. Los moños son lo mío.|Jesús · A contest? Julie · Warm up, little reindeer. Ribbons are my specialty.`,
-`Cinco minutos más|Five more minutes
+`Epílogo · El último compás|Epilogue · The last bar
 Las cinco luces habían vuelto. Aun así, el reloj seguía quieto.|All five lights were back. Still, the clock stood silent.
 Julie · Mira los bordes. Tu mitad encaja aquí, junto a la mía.|Julie · Look at the edges. Your half fits here, next to mine.
 Esta vez la estrella eligió su árbol en lugar de la torre.|This time the star chose their tree instead of the tower.
@@ -547,12 +547,15 @@ Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for
       return '<div class="xc-story-art" role="img" aria-label="'+say('Escena de Navidad','Christmas scene')+'" style="min-height:0;width:100%;max-width:420px;height:auto;aspect-ratio:1;margin:auto;background:url(assets/christmas/four26.webp) '+(k%3*50)+'% '+(Math.floor(k/3)*50)+'% / 302% 302% no-repeat;border-radius:16px"></div>'
     }
     function bookView(){
-      const art=(volume?{5:5,6:6,7:7,8:8}:{7:1,8:2,9:3,14:4})[page];
-      const i=page-1,cover=page===0;
+      const cover=page===0;
+      // Explicit reading order. Negative cells belong to the four-character sheet.
+      const cell=volume?[null,0,1,2,3,-5,-6,-7,-8,8,9,10,11,12,13,14,15][page]
+                       :[null,0,1,2,3,4,5,-1,-2,-3,9,10,11,12,-4,14,15][page];
+      const i=cell;
       if(page===17)return songView();
-      return card(L(...books[volume][0]),cover?L('Portada','Cover'):page+' / 16',
-      (art===undefined?'<div class="xc-story-art" role="img" aria-label="'+say('Viñeta','Panel')+'" style="min-height:0;height:auto;max-width:420px;margin:auto;aspect-ratio:'+(cover?'3/4':'1')+';background:url(assets/christmas/book'+(cover?2:volume)+'.webp) '+(cover?volume*100+'% center / 200% 100%':(i%4*100/3)+'% '+(Math.floor(i/4)*100/3)+'% / 400% 400%')+' no-repeat;border-radius:16px"></div>':sceneArt(art))+
-      '<div class="xc-dialog"><p>'+L(...books[volume][page])+'</p></div><div class="xc-actions">'+(page?button('bookBack','Atrás','Back'):'')+button('bookNext',cover?'Leer':page<16?'Siguiente':volume?'Abrir postal':'Continuar',cover?'Read':page<16?'Next':volume?'Open postcard':'Continue')+button('bookEnd','Saltar lectura','Skip comic')+'</div>');
+      return card(L(...chapters[0].slice(0,2)),L(...books[volume][0])+' · '+(cover?L('Portada','Cover'):page+' / 16'),
+      (cover||cell>=0?'<div class="xc-story-art" role="img" aria-label="'+say('Viñeta','Panel')+'" style="min-height:0;height:auto;max-width:420px;margin:auto;aspect-ratio:'+(cover?'3/4':'1')+';background:url(assets/christmas/book'+(cover?2:volume)+'.webp) '+(cover?volume*100+'% center / 200% 100%':(i%4*100/3)+'% '+(Math.floor(i/4)*100/3)+'% / 400% 400%')+' no-repeat;border-radius:16px"></div>':sceneArt(-cell))+
+      (cover?'':'<div class="xc-dialog"><p>'+L(...books[volume][page])+'</p></div>')+'<div class="xc-actions">'+(page?button('bookBack','Atrás','Back'):'')+button('bookNext',cover?'Leer':page<16?'Siguiente':volume?'Abrir postal':'Continuar',cover?'Read':page<16?'Next':volume?'Open postcard':'Continue')+button('bookEnd','Saltar lectura','Skip comic')+'</div>');
     }
     function intro(){if(readingBook)return bookView();
       const s=dialog[scene];
