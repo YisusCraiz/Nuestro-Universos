@@ -6,7 +6,7 @@
   const labels={jesus:'Jesús',julisa:'Julie'};
   const sprites={jesus:'assets/christmas/sprite-1-0.webp',julisa:'assets/christmas/sprite-0-1.webp'};
   const chapters=[
-    ['El desastre de Sani','Sani’s Christmas disaster','La llamada de emergencia','The emergency call'],
+    ['La canción de las cinco luces','The song of five lights','La llamada de emergencia','The emergency call'],
     ['La fábrica de regalos','The gift workshop','Competencia · 3 rondas','Competitive · 3 rounds'],
     ['La tormenta de nieve','The snowstorm','Carrera · 3 rondas','Race · 3 rounds'],
     ['El bosque congelado','The frozen forest','Acertijos cooperativos','Cooperative puzzles'],
@@ -15,9 +15,9 @@
     ['Nuestra Navidad','Our Christmas','Final de la aventura','Adventure finale']
   ];
   const dialog=[
-    {who:'Sani',es:'¡Emergencia navideña! La gran estrella se rompió en cinco fragmentos. Sin su luz, los regalos y los recuerdos se están congelando.',en:'Christmas emergency! The great star has shattered into five pieces. Without its light, gifts and memories are freezing.'},
-    {who:'Tobey',es:'Yo solo apreté un botón. Bueno… quizá tres. El primer fragmento cayó en la fábrica de regalos.',en:'I only pressed one button. Well… maybe three. The first piece landed inside the gift workshop.'},
-    {who:'Yuki',es:'Fufufu~. La fábrica necesita a sus mejores artesanos. Jesús y Julie: tres rondas, los mismos pedidos. Compitan para devolverle la luz; sin importar quién gane, la estrella será de los dos.',en:'Fufufu~. The workshop needs its finest makers. Jesús and Julie: three rounds, identical orders. Compete to restore its light; whoever wins, the star belongs to you both.'}
+    {who:'Sani',es:'Tobey y yo nos quedamos en la torre. Si oyen mi campanita, es que vamos por buen camino.',en:'Tobey and I will stay in the tower. When you hear my bell, we’re on the right track.'},
+    {who:'Tobey',es:'¡Ya oigo la primera nota! Viene de la fábrica. Jesús, Julie, ¿nos ayudan con los pedidos?',en:'I hear the first note! It’s coming from the workshop. Jesús, Julie, can you help with the orders?'},
+    {who:'Julie',es:'Tres rondas, los mismos pedidos. Si te gano, Jesús, te toca cantarme el coro otra vez.',en:'Three rounds, same orders. If I win, Jesús, you owe me another chorus.'}
   ];
   const choices=[
     [['Osito','Teddy bear','🧸'],['Tren','Train','🚂'],['Estrella','Star','⭐'],['Robot','Robot','🤖']],
@@ -387,10 +387,10 @@
     const shelf=()=>'<div class="xc-actions">'+[['Clásicos','Classic'],['Amigos','Friends'],['Dulces','Treats'],['Detalles','Charms']].map(([es,en],k)=>button('hxgroup',es,en,'aria-pressed="'+(k===group)+'" data-slot="'+k+'" style="'+(k===group?'border:2px solid gold':'')+'"')).join('')+'</div>';
     
     const scenes=[
-      ['Sani','¡Volvieron las cinco estrellas! Tobey, por favor, aléjate del botón.','All five stars are back! Tobey, please step away from the button.'],
-      ['Tobey','¿Incluso del que dice «nieve»?','Even the one that says “snow”?'],
+      ['Sani','¡Las cinco notas! Tobey, suelta la cinta despacito… ¿Escuchan eso?','All five notes! Tobey, let go of the ribbon slowly… Can you hear it?'],
+      ['Tobey','¡Funciona! Aunque creo que la campanita se sabe el coro mejor que yo.','It works! I think the bell knows the chorus better than I do.'],
       ['Jesús','Julie, ¿te acuerdas de cuando fuimos por lo que faltaba para la casa? Por un ratito, empujando ese carrito contigo, pude imaginar cómo sería hacer el mandado juntos cada semana.','Julie, remember when we went to get the last few things for the house? Pushing that cart with you, I could picture us grocery shopping together every week.'],
-      ['Jesús','Hoy cada quien está con su familia, y aun así pusimos nuestro primer árbol juntos. Cuando cuelgues la última esfera, ¿te quedas conmigo cinco minutos más?','Tonight we’re each with our families, and we still put up our first tree together. After you hang the last ornament, will you stay with me five more minutes?']
+      ['Julie','Jesús, mira el árbol. Hay una foto entre las ramas. ¿La vemos juntos antes de colgar?','Jesús, look at the tree. There’s a photo in the branches. Can we look at it together before we hang up?']
     ];
     const town=()=>button('hxvillage','Volver a la plaza','Back to the square');
     function endingView(){
@@ -407,7 +407,7 @@
       (preview?L('Ensayo sin premios reales.','Practice only. No real rewards.'):L('Medalla para ambos · Reno para Jesús y Santa para Julie.','A medal for both · Reindeer for Jesús and Santa for Julie.'))+'</p>'+town());
       const [who,es,en]=scenes[Number(ending)];
       return card(L('Nuestra Navidad','Our Christmas'),'★ ★ ★ ★ ★',
-      '<div class="jxSquare film f'+ending+'"><span aria-hidden="true">❄　✦　❄　✦　❄</span>'+duo+'</div><div class="xc-dialog"><strong>'+who+'</strong><p>'+L(es,en)+'</p><div class="xc-actions">'+(ending!=='0'?button('hxprev','Atrás','Back'):'')+(ending==='3'?button('bookFinal','Cinco minutos más','Five more minutes'):button('hxmore','Continuar','Continue'))+'</div></div>');
+      (Number(ending)<2?sceneArt([7,6][Number(ending)]):'<div class="jxSquare film f'+ending+'">'+duo+'</div>')+'<div class="xc-dialog"><strong>'+who+'</strong><p>'+L(es,en)+'</p><div class="xc-actions">'+(ending!=='0'?button('hxprev','Atrás','Back'):'')+(ending==='3'?button('bookFinal','Cinco minutos más','Five more minutes'):button('hxmore','Continuar','Continue'))+'</div></div>');
     }
     function holidayView(){
       if(holiday.lit&&ending)return endingView();
@@ -486,14 +486,14 @@ Julie · Si es otro juego en el que dices que me vas a ganar…|Julie · If this
 ¡Tin! Una misma estrella parpadeó en las dos pantallas.|Ding! The same star blinked on both screens.
 Al otro lado de la llamada había un pueblo donde nunca terminaba diciembre.|On the other end of the call was a town where December never ended.
 Cada Nochebuena la estrella del reloj encendía un recuerdo en cada casa.|Every Christmas Eve the clock tower star lit a memory in every home.
-Tobey · Sani dijo que vigilara los controles. ¿Qué tan difícil puede ser?|Tobey · Sani said to watch the controls. How hard can it be?
-El rojo no hizo nada. El verde tampoco. Y luego vino el azul.|Red did nothing. Neither did green. Then came blue.
-Sani · ¡TOBEY! ¿Qué parte de «vigilar» significa «picarle a todo»?|Sani · TOBEY! What part of “watch” means “press everything”?
+Tobey · Sani, ya afiné el reloj. Cuando lleguen Jesús y Julie, les tocamos su canción.|Tobey · Sani, the clock is in tune. When Jesús and Julie get here, we’ll play their song.
+Sani bajó la palanca de la música. Justo entonces, una ráfaga sacudió la torre.|Sani pulled the music lever. Just then a gust rocked the tower.
+Sani · ¡Se rompió la cinta de las campanas! Tobey, sujeta el engranaje.|Sani · The bell ribbon snapped! Tobey, hold the gear steady.
 El reloj dio cinco campanadas. Con cada una cayó un pedazo de cielo.|The clock chimed five times. With every chime a piece of sky fell.
 El hielo alcanzó primero los regalos. Hasta los moños crujían.|The frost reached the gifts first. Even the ribbons cracked.
 Luego borró las caras de las fotos. Julie reconoció una mano sobre la suya.|Then it erased the faces in the photos. Julie recognized a hand over hers.
 Julie · Esa foto es nuestra. Jesús, ven conmigo.|Julie · That picture is ours. Jesús, come with me.
-Sani · Sigan el mapa. La fábrica, la tormenta, el bosque… y después, lo que recuerden juntos.|Sani · Follow the map. Workshop, storm, forest… then whatever you remember together.
+Sani · Ustedes sigan las luces. Tobey y yo repararemos el reloj. Cada fragmento que encuentren nos devolverá una nota.|Sani · Follow the lights. Tobey and I will fix the clock. Each piece you find will bring back a note.
 En la chimenea algo dorado tintineó al ritmo de una canción.|Something golden chimed to the beat of a song inside the chimney.
 Jesús · ¿Una competencia? Julie · Ve calentando, renito. Los moños son lo mío.|Jesús · A contest? Julie · Warm up, little reindeer. Ribbons are my specialty.`,
 `Cinco minutos más|Five more minutes
@@ -501,10 +501,10 @@ Las cinco luces habían vuelto. Aun así, el reloj seguía quieto.|All five ligh
 Julie · Mira los bordes. Tu mitad encaja aquí, junto a la mía.|Julie · Look at the edges. Your half fits here, next to mine.
 Esta vez la estrella eligió su árbol en lugar de la torre.|This time the star chose their tree instead of the tower.
 De ventana en ventana, el pueblo volvió a recordar.|Window by window, the town began to remember.
-Los paquetes se sacudieron la nieve. Uno todavía tenía el moño al revés.|The gifts shook off the snow. One bow was still upside down.
-Tobey · En mi defensa, el botón azul combinaba con las luces.|Tobey · In my defense, the blue button matched the lights.
-Sani · El próximo año te toca vigilar las galletas. Desde lejos.|Sani · Next year you can watch the cookies. From a distance.
-Julie · No, no, no… Jesús · ¡Ya sé quién se las va a comer!|Julie · No, no, no… Jesús · I know who’s going to eat them!
+En la torre, Sani hizo un lazo con la cinta roja mientras Tobey giraba la rueda, diente por diente.|In the tower, Sani tied the red ribbon into a bow as Tobey turned the wheel one tooth at a time.
+Tobey · Me sobró una pieza. ¿Es grave que sea la que hace «tin»?|Tobey · I’ve got one piece left. Is it bad that it’s the one that goes “ding”?
+Sani · Esa es para mí, despistado. Me prometiste el último compás.|Sani · That one’s mine, silly. You promised me the last bar.
+Sani dio el último toque. Tobey marcó el ritmo y Jesús y Julie cantaron el coro a todo pulmón.|Sani rang the last note. Tobey kept time while Jesús and Julie belted out the chorus.
 Entre los copos apareció la foto que Julie había reconocido.|The photo Julie had recognized drifted out of the snow.
 Jesús · Pensé que sería la de un beso. ¿Te acuerdas de esa compra?|Jesús · I thought it would be a kiss. Remember that shopping trip?
 Julie · Claro. Podías soltar el carrito. Jesús · El carrito sí. Tu mano no.|Julie · Of course. You could’ve let go of the cart. Jesús · The cart, yes. Your hand, no.
@@ -543,17 +543,21 @@ Y por primera vez, en dos casas distintas, se encendió el mismo árbol.|And for
       }catch{failed()}
     }
     JJ.cleanups.push(()=>{playerNode?.pause();if(joined&&!data?.begun)void request('leave').catch(()=>{})});
+    function sceneArt(k){
+      return '<div class="xc-story-art" role="img" aria-label="'+say('Escena de Navidad','Christmas scene')+'" style="min-height:0;width:100%;max-width:420px;height:auto;aspect-ratio:1;margin:auto;background:url(assets/christmas/four26.webp) '+(k%3*50)+'% '+(Math.floor(k/3)*50)+'% / 302% 302% no-repeat;border-radius:16px"></div>'
+    }
     function bookView(){
+      const art=(volume?{5:5,6:6,7:7,8:8}:{7:1,8:2,9:3,14:4})[page];
       const i=page-1,cover=page===0;
       if(page===17)return songView();
       return card(L(...books[volume][0]),cover?L('Portada','Cover'):page+' / 16',
-      '<div class="xc-story-art" role="img" aria-label="'+say('Viñeta','Panel')+'" style="min-height:0;height:auto;max-width:420px;margin:auto;aspect-ratio:'+(cover?'3/4':'1')+';background:url(assets/christmas/book'+(cover?2:volume)+'.webp) '+(cover?volume*100+'% center / 200% 100%':(i%4*100/3)+'% '+(Math.floor(i/4)*100/3)+'% / 400% 400%')+' no-repeat;border-radius:16px"></div>'+
+      (art===undefined?'<div class="xc-story-art" role="img" aria-label="'+say('Viñeta','Panel')+'" style="min-height:0;height:auto;max-width:420px;margin:auto;aspect-ratio:'+(cover?'3/4':'1')+';background:url(assets/christmas/book'+(cover?2:volume)+'.webp) '+(cover?volume*100+'% center / 200% 100%':(i%4*100/3)+'% '+(Math.floor(i/4)*100/3)+'% / 400% 400%')+' no-repeat;border-radius:16px"></div>':sceneArt(art))+
       '<div class="xc-dialog"><p>'+L(...books[volume][page])+'</p></div><div class="xc-actions">'+(page?button('bookBack','Atrás','Back'):'')+button('bookNext',cover?'Leer':page<16?'Siguiente':volume?'Abrir postal':'Continuar',cover?'Read':page<16?'Next':volume?'Open postcard':'Continue')+button('bookEnd','Saltar lectura','Skip comic')+'</div>');
     }
     function intro(){if(readingBook)return bookView();
       const s=dialog[scene];
-      return card(L('El desastre de Sani','Sani’s Christmas disaster'),L('Capítulo 1 · El comienzo de la aventura','Chapter 1 · The adventure begins'),
-      '<div class="xc-story-art"><div class="xc-floating-star">✦</div><div class="xc-duo pose p'+[0,1,2][scene]+'">'+image('jesus')+image('julisa')+'</div></div><div class="xc-dialog"><strong>'+s.who+'</strong><p>'+L(s.es,s.en)+'</p><div class="xc-actions">'+(scene?button('prev','Anterior','Previous'):'')+button(scene===dialog.length-1?'factory':'next',scene===dialog.length-1?'Entrar a la fábrica':'Continuar',scene===dialog.length-1?'Enter workshop':'Continue')+'</div><small>'+(scene+1)+' / '+dialog.length+'</small></div>');
+      return card(L('La canción de las cinco luces','The song of five lights'),L('Capítulo 1 · El comienzo de la aventura','Chapter 1 · The adventure begins'),
+      sceneArt([3,1,0][scene])+'<div class="xc-dialog"><strong>'+s.who+'</strong><p>'+L(s.es,s.en)+'</p><div class="xc-actions">'+(scene?button('prev','Anterior','Previous'):'')+button(scene===dialog.length-1?'factory':'next',scene===dialog.length-1?'Entrar a la fábrica':'Continuar',scene===dialog.length-1?'Enter workshop':'Continue')+'</div><small>'+(scene+1)+' / '+dialog.length+'</small></div>');
     }
     function scores(d){
       return '<div class="xc-score">'+handles.map(h=>{
