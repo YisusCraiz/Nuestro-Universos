@@ -1,7 +1,7 @@
 'use strict';
 (function installCrownArena(){
  'use strict';
- const CAT={
+ const CAT={giftcraft:['skill','60 s','★★☆','🎁'],snowdash:['skill','3 ♥','★★★','❄'],
   memory:['mind','2–4 min','★☆☆','♡'],reaction:['skill','5–10 s','★☆☆','⚡'],pumpkins:['skill','20 s','★★☆','🎃'],sequence:['mind','1–5 min','★★☆','🔮'],arithmetic:['mind','60 s','★★☆','🧪'],typing:['mind','1 min','★★☆','📜'],pairs:['mind','1–3 min','★☆☆','🧩'],lights:['mind','1–4 min','★★★','✦'],colorfocus:['skill','45 s','★★☆','◉'],numbertrail:['skill','1–2 min','★★☆','🔢'],higherlower:['luck','1–2 min','★☆☆','♦'],starmap:['mind','1–5 min','★★★','✧'],balance:['skill','1–2 min','★★☆','◎'],wordsearch:['puzzle','2–10 min','★★☆','🔎'],maze:['puzzle','2–10 min','★★☆','🌀']
  };
  const FILTERS=[['all','Todos','All'],['skill','Reflejos','Reflexes'],['mind','Memoria y lógica','Memory & logic'],['puzzle','Puzles','Puzzles'],['luck','Azar','Chance']];
