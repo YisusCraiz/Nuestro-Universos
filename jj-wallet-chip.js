@@ -26,40 +26,51 @@
   panel.hidden=!open;
   toggle.setAttribute('aria-expanded',String(open));
  }
+ let message='';
  function paint(){
   for(const currency of ['jj','jxj']){
    find(currency).textContent=balance?Number(balance[currency]).toLocaleString(UniverseI18n.locale()):'—';
   }
   status.innerHTML=demo?bi('Vista de prueba','Demo mode'):stale?
    bi('No se pudo actualizar. Comprueba tu conexión.','Could not refresh. Check your connection.'):
-   balance?'':bi('Consultando saldo…','Checking balance…');
+   balance?message:bi('Consultando saldo…','Checking balance…');
   toggle.setAttribute('aria-label',(balance?'Saldo / Balance: '+find('jj').textContent+' JJ, '+find('jxj').textContent+' JXJ':'Mis monedas / My coins'));
  }
  function sync(){
   const profile=state.profile?.id??null,nextDemo=Boolean(state.demo);
   if(profile!==owner||nextDemo!==demo){
-   owner=profile;demo=nextDemo;revision++;request=null;checked=0;stale=false;
+   owner=profile;demo=nextDemo;revision++;request=null;checked=0;stale=false;message='';find('refresh').disabled=false;
    balance=demo?{jj:0,jxj:0}:null;showPanel(false);paint();
   }
   root.hidden=!owner;
  }
- async function refresh(force=false){
+ async function refresh(force=false,manual=false){
   sync();
-  if(!owner||demo||document.hidden||request||(!force&&Date.now()-checked<20000))return;
-  const current=revision, handle=state.profile.handle;
+  if(!owner||demo||document.hidden||(request&&!force)||(!force&&Date.now()-checked<20000))return;
+  if(manual){message=bi('Actualizando…','Refreshing…');stale=false;paint();find('refresh').disabled=true;}
+  const current=++revision, handle=state.profile.handle;
   const active=rpc('jj_rankings');request=active;
   try{
    const data=await active;
    if(current!==revision||owner!==state.profile?.id)return;
    const mine=data.players?.find(player=>player.handle===handle);
    if(!mine||![mine.jj,mine.jxj].every(value=>typeof value==='number'&&Number.isFinite(value)))throw Error('Missing wallet');
-   balance={jj:mine.jj,jxj:mine.jxj};stale=false;checked=Date.now();paint();
+   balance={jj:mine.jj,jxj:mine.jxj};stale=false;checked=Date.now();
+   message=find('refresh').disabled?bi('Saldo actualizado','Balance refreshed')+' · '+new Date().toLocaleTimeString(UniverseI18n.locale()):'';
+   paint();
+   window.dispatchEvent(new CustomEvent('jj-chip-synced',{detail:{owner,jxj:mine.jxj}}));
   }catch{
    if(current===revision&&owner===state.profile?.id){stale=true;paint();}
-  }finally{if(request===active)request=null;}
+  }finally{if(current===revision){request=null;find('refresh').disabled=false;}}
  }
  toggle.onclick=()=>{const open=panel.hidden;showPanel(open);if(open)refresh(true);};
- find('refresh').onclick=()=>refresh(true);
+ find('refresh').onclick=()=>refresh(true,true);
+ window.addEventListener('jj-pass-paid',({detail})=>{
+  sync();
+  if(!owner||demo||detail?.owner!==owner||!Number.isFinite(detail.balance))return;
+  if(balance){balance.jxj=detail.balance;stale=false;message='';paint();}
+  revision++;request=null;find('refresh').disabled=false;refresh(true);
+ });
  root.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){showPanel(false);toggle.focus();}});
  document.addEventListener('pointerdown',event=>{if(!panel.hidden&&!root.contains(event.target))showPanel(false);});
  const prevShell=shell;
