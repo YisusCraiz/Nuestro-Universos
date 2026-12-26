@@ -142,7 +142,7 @@
   function ticketShop(panel,sale=false){
     if(state.demo||!['jesus','julisa'].includes(state.profile.handle))return;
     const uid=state.profile.id,box=document.createElement('section');
-    box.className='game-panel';box.hidden=true;if(sale)panel.before(box);else panel.prepend(box);
+    box.className='game-panel';box.hidden=true;panel.prepend(box);
     const active=()=>box.isConnected&&uid===state.profile?.id;
     const names={factory:['Fábrica','Workshop'],snow:['Tormenta','Storm'],forest:['Bosque','Forest'],memory:['Recuerdos','Memories'],tree:['Árbol','Tree'],stars:['Estrellas','Stars']};
     const title=g=>say(...(names[g]||['Tienda navideña','Christmas shop']));
@@ -222,9 +222,10 @@
       try{
         const d=await rpc('jj_ticket_offer26',{p_buy:key,p_quote:quote});if(!active())return;
         const free=d.tickets.filter(t=>!t.used),used=d.tickets.filter(t=>t.used);
+        if(sale)panel.availability?.(d.opened);
         if(sale?!d.opened:!d.tickets.length){box.hidden=true;return}
         box.hidden=false;
-        box.innerHTML='<h2>'+say('Boletos de Navidad','Christmas tickets')+' · '+free.length+'</h2><p>'+say('Elige una carta disponible del Álbum JJ, incluso EXE. Las navideñas solo se canjean en temporada.','Choose an available JJ Album card, including EXE. Christmas cards are only redeemable in season.')+'</p>'+
+        box.innerHTML='<h2>'+(sale?say('Comprar Pase estelar','Buy a Starlight pass'):say('Boletos de Navidad','Christmas tickets')+' · '+free.length)+'</h2><p>'+say('Elige una carta disponible del Álbum JJ, incluso EXE. Las navideñas solo se canjean en temporada.','Choose an available JJ Album card, including EXE. Christmas cards are only redeemable in season.')+'</p>'+
         (key?'<p role="status">'+say('Compra confirmada','Purchase confirmed')+'</p>':'')+
         (!sale?free.map((t,i)=>ticket(t)+'<button class="btn" data-spend="'+i+'">'+say('Canjear este boleto','Redeem this ticket')+'</button>').join(''):ticket({id:'✦ ✦ ✦',game:'shop'}).replace(say('Disponible','Available'),say('En venta','For sale')))+
         (sale?`<div style="border:1px solid #dfb766;border-radius:15px;background:#122640;color:#fff5dc;padding:16px;margin:12px 0">
@@ -236,9 +237,7 @@
         </div><button type="button" class="btn secondary" data-refresh-pass>${say('Actualizar descuento','Refresh discount')}</button>`:'')+
         (sale?'<p>'+say('Saldo','Balance')+' · '+d.balance+' JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> ':'')+
         (sale&&d.balance<d.price?'<p>'+say('Te faltan ','You need ')+(d.price-d.balance)+say(' JXJ. Los boletos ganados se canjean gratis.',' more JXJ. Earned tickets are free to redeem.')+'</p>':'')+
-        (sale&&free.length&&sectionAllowed('collection')?'<button class="btn secondary" data-use>'+say('Mis boletos','My tickets')+'</button>':'')+
         (!sale&&used.length?'<details><summary>'+say('Boletos usados','Used tickets')+' · '+used.length+'</summary>'+used.map(ticket).join('')+'</details>':'');
-        box.querySelector('[data-use]')?.addEventListener('click',()=>openTab('warehouse'));
         box.querySelectorAll('[data-spend]').forEach(b=>b.onclick=()=>choose(free[Number(b.dataset.spend)]));
         if(sale)box.querySelector('[data-refresh-pass]').onclick=()=>show();
         if(sale)box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JXJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JXJ'))void show(crypto.randomUUID(),d.price)};

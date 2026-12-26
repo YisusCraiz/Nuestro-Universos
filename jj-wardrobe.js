@@ -21,8 +21,29 @@ async function wardrobePage(v){
   +`<p id="wardrobe-balance"></p><div class="row">
    ${jjButton('wardrobe-all','Todas las skins','All skins','btn secondary')}
    ${jjButton('wardrobe-owned','Mi armario','My wardrobe','btn secondary')}
-   </div><p id="wardrobe-status" role="status"></p><div class="bb-shop" id="wardrobe-grid"></div>`;
-  window.jjStarShop?.($('#wardrobe-grid'));
+   <button type="button" class="btn secondary" id="pass-tab" hidden aria-controls="pass-panel" aria-pressed="false" style="flex:1 0 100%;color:#ffda93;border:1px solid #e3bf80;background:linear-gradient(115deg,#142c48,#692d48)">✦ ${bi('Pase estelar · Navidad','Starlight pass · Christmas')}</button>
+   </div><style>#pass-tab[hidden],#pass-panel[hidden],#wardrobe-grid[hidden],#wardrobe-status[hidden],#wardrobe-balance[hidden]{display:none!important}#pass-tab[aria-pressed=true]{outline:2px solid #ffdc94}#pass-panel{max-width:580px;margin:12px auto 95px;overflow-wrap:anywhere}#pass-panel .game-panel{padding:clamp(10px,3vw,18px)}#pass-panel button{width:100%;white-space:normal;margin:4px 0}</style><div id="pass-panel" hidden></div><p id="wardrobe-status" role="status"></p><div class="bb-shop" id="wardrobe-grid"></div>`;
+  const passTab=$('#pass-tab'),passPanel=$('#pass-panel');
+  let inShop=false,expired=false;
+  function selectSale(on){
+    inShop=on&&!expired;passPanel.hidden=!inShop;
+    passTab.setAttribute('aria-pressed',String(inShop));
+    for(const k of ['grid','balance','status'])$('#wardrobe-'+k).hidden=inShop;
+    $('#wardrobe-all').setAttribute('aria-pressed',String(!inShop&&!ownedOnly));
+    $('#wardrobe-owned').setAttribute('aria-pressed',String(!inShop&&ownedOnly));
+  }
+  passPanel.availability=open=>{
+    if(!current())return;
+    passTab.hidden=expired||!open;
+    if(passTab.hidden&&inShop)selectSale(false)
+  };
+  passTab.onclick=()=>{if(!passTab.hidden&&!inShop){selectSale(true);passPanel.refreshStarPass?.()}};
+  const cutoff=Date.parse('2027-01-01T00:00:00-06:00')-Date.now();
+  if(cutoff>0){
+    window.jjStarShop?.(passPanel);
+    const timer=setTimeout(()=>{expired=true;passPanel.availability(false)},cutoff);
+    JJ.cleanups.push(()=>clearTimeout(timer));
+  }
 
  function draw(){
   if(!current())return;
@@ -36,8 +57,8 @@ async function wardrobePage(v){
  function paint(){
   if(!current())return;
   $('#wardrobe-balance').textContent=`✦ ${data.coins} JJ · `+say('disponibles','available');
-  $('#wardrobe-all').setAttribute('aria-pressed',String(!ownedOnly));
-  $('#wardrobe-owned').setAttribute('aria-pressed',String(ownedOnly));
+  $('#wardrobe-all').setAttribute('aria-pressed',String(!inShop&&!ownedOnly));
+  $('#wardrobe-owned').setAttribute('aria-pressed',String(!inShop&&ownedOnly));
   const outfits=[...winterCostumes,...BBExtraSkins,...BBSkins.filter(([id])=>!newIds.has(id))]
    .filter(([id])=>(id!=='december3-warmth'||data.owned.includes(id))&&(!newIds.has(id)||Object.hasOwn(data.catalog,id))&&(!ownedOnly||data.owned.includes(id)));
   const grid=$('#wardrobe-grid');
@@ -104,8 +125,8 @@ async function wardrobePage(v){
    paint();
   }
  }
- $('#wardrobe-all').onclick=()=>{ownedOnly=false;if(data)paint();};
- $('#wardrobe-owned').onclick=()=>{ownedOnly=true;if(data)paint();};
+ $('#wardrobe-all').onclick=()=>{ownedOnly=false;selectSale(false);if(data)paint();};
+ $('#wardrobe-owned').onclick=()=>{ownedOnly=true;selectSale(false);if(data)paint();};
  const walletUpdate=event=>{
   if(current()&&data&&event.detail?.owner===user){data.coins=event.detail.coins;paint();}
  };
