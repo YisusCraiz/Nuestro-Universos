@@ -154,6 +154,68 @@
       <small>${title(t.game)} · ${t.used?say('Canjeado','Redeemed')+' #'+esc(t.number||''):say('Disponible','Available')}</small></div>
       <div style="padding:12px 0 12px 12px;border-left:2px dashed #fff7;text-align:center"><b>❄</b><br><code style="font-size:11px;color:#fff">${esc(t.id.toUpperCase())}</code></div></article>`
     }
+    async function choose(t){
+      if(!active())return;
+      const L=say, name=c=>L(c.name_es,c.name_en);
+      const jump=()=>box.scrollIntoView({block:'start'});
+      box.innerHTML='<p role="status">'+L('Abriendo cartas…','Loading cards…')+'</p>';jump();
+      try{
+        const data=await rpc('jj_collection');
+        if(!active())return;
+        const labels=[L('Común','Common'),L('Rara','Rare'),L('Épica','Epic'),L('Legendaria','Legendary'),'EXE'];
+        const counts=new Map();
+        data.inventory.forEach(i=>counts.set(i.card,(counts.get(i.card)||0)+1));
+        const cards=data.catalog.filter(c=>data.christmas_active||c.season!=='christmas');
+        if(!cards.some(c=>c.id==='december3-eternal-warmth'))cards.push({id:'december3-eternal-warmth',number:1301,rarity:4,name_es:'EXE — Calidez eterna',name_en:'EXE — Eternal Warmth'});
+        const seen=new Set(data.discoveries);
+        const {art}=window.jjCardView;
+        const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+        box.innerHTML=`<button class="btn secondary" data-back>← ${L('Mis boletos','My tickets')}</button>${ticket(t)}
+        <div data-list><h3>${L('Elige una carta','Choose a card')}</h3>
+        <input type="search" style="width:100%;padding:12px" placeholder="${L('Nombre, número o colección','Name, number or set')}" aria-label="${L('Buscar carta','Search cards')}">
+        <select style="width:100%;padding:10px;margin:8px 0" aria-label="${L('Rareza','Rarity')}"><option value="">${L('Todas las rarezas','All rarities')}</option>${labels.map((l,i)=>'<option value="'+i+'">'+l+'</option>').join('')}</select>
+        <label><input type="checkbox" style="width:auto"> ${L('Solo las que me faltan','Missing cards only')}</label>
+        <p data-total aria-live="polite"></p><div data-grid style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,45%),1fr));gap:10px"></div>
+        <button class="btn secondary" data-more>${L('Ver más','Show more')}</button></div><div data-review hidden></div>`;
+        const $=s=>box.querySelector(s),list=$('[data-list]'),review=$('[data-review]'),grid=$('[data-grid]'),back=$('[data-back]'),more=$('[data-more]');
+        back.onclick=()=>show();
+        let limit=12;
+        function draw(){
+          const term=norm($('input').value.trim().replace(/^#/,'')),r=$('select').value,missing=$('[type=checkbox]').checked;
+          const rows=cards.filter(c=>(!missing||!seen.has(c.id))&&(!r||String(c.rarity)===r)&&norm([c.name_es,c.name_en,c.collection,c.number].join(' ')).includes(term));
+          $('[data-total]').textContent=rows.length+' '+L('cartas','cards');more.hidden=rows.length<=limit;
+          grid.replaceChildren();
+          for(const c of rows.slice(0,limit)){
+            const btn=document.createElement('button');btn.type='button';btn.className='collect-card rarity-'+c.rarity;
+            btn.style.cssText='width:100%;height:auto;min-width:0;padding:9px;background:linear-gradient(145deg,#142945,#402849);color:#fff;border:1px solid #dfbf80;border-radius:14px';
+            btn.innerHTML='<small>#'+c.number+' · '+labels[c.rarity]+'</small>'+art(c)+'<strong>'+esc(name(c))+'</strong><small style="display:block;color:#ffda99">'+(counts.has(c.id)?L('Copias','Copies')+' ×'+counts.get(c.id):seen.has(c.id)?L('Descubierta','Discovered'):L('Nueva','New'))+'</small>';
+            btn.disabled=c.id==='december3-eternal-warmth'&&counts.has(c.id);
+            btn.onclick=()=>confirmCard(c,btn);grid.append(btn)
+          }
+        }
+        function confirmCard(c,btn){
+          list.hidden=true;review.hidden=false;
+          review.innerHTML=`<div style="max-width:230px;margin:12px auto" class="collect-detail rarity-${c.rarity}">${art(c)}</div><h3>#${c.number} · ${esc(name(c))} · ${labels[c.rarity]}</h3>
+          <p>${L('Copias actuales','Current copies')} · ${counts.get(c.id)||0}</p>
+          <p>${L('Se gastará solo este boleto. La carta se añadirá a tu álbum sin cobrar monedas.','Only this ticket will be spent. The card goes into your album at no coin cost.')}</p>
+          <button class="btn secondary" data-change>${L('Cambiar carta','Change card')}</button>
+          <button class="btn" data-confirm>${L('Confirmar · 1 boleto','Confirm · 1 ticket')}</button>`;jump();
+          const change=$('[data-change]'),ok=$('[data-confirm]');
+          change.onclick=()=>{review.hidden=true;list.hidden=false;btn.focus()};
+          ok.onclick=async()=>{
+            if(!active()||ok.disabled)return;
+            ok.disabled=change.disabled=back.disabled=true;
+            try{
+              const left=await rpc('jj_xmas_pass',{pass_game:t.game,pass_card:c.id});
+              if(!active())return;
+              review.innerHTML='<h3>✦ '+esc(name(c))+' · '+L('Añadida al álbum','Added to album')+'</h3><p>'+L('Boletos restantes','Tickets left')+' · '+left.length+'</p><button class="btn" data-again>'+L('Mis boletos','My tickets')+'</button>';
+              $('[data-again]').onclick=()=>show();back.disabled=false;jump()
+            }catch{if(active()){back.disabled=false;review.textContent=L('Actualiza Mis boletos para comprobar el canje antes de reintentar.','Refresh My tickets to check redemption before retrying.')}}
+          }
+        }
+        list.oninput=()=>{limit=12;draw()};more.onclick=()=>{limit+=12;draw()};draw()
+      }catch{if(active()){box.innerHTML='<button class="btn" data-retry>'+L('Volver a mis boletos','Back to my tickets')+'</button>';box.querySelector('button').onclick=()=>show()}}
+    }
     async function show(key=null,quote=null){
       if(!active())return;
       box.innerHTML='<p role="status">'+say('Consultando boletos…','Checking tickets…')+'</p>';
@@ -164,7 +226,7 @@
         box.hidden=false;
         box.innerHTML='<h2>'+say('Boletos de Navidad','Christmas tickets')+' · '+free.length+'</h2><p>'+say('Elige una carta disponible del Álbum JJ, incluso EXE. Las navideñas solo se canjean en temporada.','Choose an available JJ Album card, including EXE. Christmas cards are only redeemable in season.')+'</p>'+
         (key?'<p role="status">'+say('Compra confirmada','Purchase confirmed')+'</p>':'')+
-        (!sale?free.map(ticket).join(''):ticket({id:'✦ ✦ ✦',game:'shop'}).replace(say('Disponible','Available'),say('En venta','For sale')))+
+        (!sale?free.map((t,i)=>ticket(t)+'<button class="btn" data-spend="'+i+'">'+say('Canjear este boleto','Redeem this ticket')+'</button>').join(''):ticket({id:'✦ ✦ ✦',game:'shop'}).replace(say('Disponible','Available'),say('En venta','For sale')))+
         (sale?`<div style="border:1px solid #dfb766;border-radius:15px;background:#122640;color:#fff5dc;padding:16px;margin:12px 0">
         <strong style="color:#ffdb91">${say('Navidad 2026 · Descuento personal','Christmas 2026 · Personal discount')} · ${d.discount}%</strong>
         <progress style="display:block;width:100%;accent-color:#efc36d;margin:10px 0" value="${d.discount}" max="80"></progress>
@@ -174,9 +236,10 @@
         </div><button type="button" class="btn secondary" data-refresh-pass>${say('Actualizar descuento','Refresh discount')}</button>`:'')+
         (sale?'<p>'+say('Saldo','Balance')+' · '+d.balance+' JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> ':'')+
         (sale&&d.balance<d.price?'<p>'+say('Te faltan ','You need ')+(d.price-d.balance)+say(' JXJ. Los boletos ganados se canjean gratis.',' more JXJ. Earned tickets are free to redeem.')+'</p>':'')+
-        (free.length&&sectionAllowed('collection')?'<button class="btn secondary" data-use>'+say('Canjear en Álbum JJ','Redeem in JJ Album')+'</button>':'')+
+        (sale&&free.length&&sectionAllowed('collection')?'<button class="btn secondary" data-use>'+say('Mis boletos','My tickets')+'</button>':'')+
         (!sale&&used.length?'<details><summary>'+say('Boletos usados','Used tickets')+' · '+used.length+'</summary>'+used.map(ticket).join('')+'</details>':'');
-        box.querySelector('[data-use]')?.addEventListener('click',()=>navigate('collection'));
+        box.querySelector('[data-use]')?.addEventListener('click',()=>openTab('warehouse'));
+        box.querySelectorAll('[data-spend]').forEach(b=>b.onclick=()=>choose(free[Number(b.dataset.spend)]));
         if(sale)box.querySelector('[data-refresh-pass]').onclick=()=>show();
         if(sale)box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JXJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JXJ'))void show(crypto.randomUUID(),d.price)};
       }catch{
@@ -189,6 +252,7 @@
     panel.refreshStarPass=()=>show();
     queueMicrotask(()=>show())
   }
+  window.jjOpenTickets=()=>openTab('warehouse');
   window.jjStarShop=grid=>ticketShop(grid,true);
   function warehouse(panel, coupons, canRedeem) {
     ticketShop(panel);

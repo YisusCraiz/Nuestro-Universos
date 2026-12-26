@@ -71,7 +71,7 @@
       for(const [page,es,en] of [['collection','Canjear boletos','Redeem tickets'],['shop','Tienda','Shop']]){
         if(!sectionAllowed(page))continue;
         const btn=document.createElement('button');btn.className='xc-btn';btn.type='button';btn.innerHTML=L(es,en);
-        btn.onclick=e=>{e.stopPropagation();navigate(page)};links.append(btn)
+        btn.onclick=e=>{e.stopPropagation();if(page==='collection')return window.jjOpenTickets();navigate(page)};links.append(btn)
       }
       el.style.flexWrap='wrap';el.append(links);
       const owner=state.profile.id;
