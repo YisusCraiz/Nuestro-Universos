@@ -65,6 +65,20 @@
       e.stopPropagation();const b=e.currentTarget;b.disabled=true;
       try{await navigate(PAGE)}finally{b.disabled=false}
     };
+    if(archived()&&el.append){
+      const links=document.createElement('div');links.className='xc-actions';
+      const info=document.createElement('strong');links.append(info);
+      for(const [page,es,en] of [['collection','Canjear boletos','Redeem tickets'],['shop','Tienda','Shop']]){
+        if(!sectionAllowed(page))continue;
+        const btn=document.createElement('button');btn.className='xc-btn';btn.type='button';btn.innerHTML=L(es,en);
+        btn.onclick=e=>{e.stopPropagation();navigate(page)};links.append(btn)
+      }
+      el.style.flexWrap='wrap';el.append(links);
+      const owner=state.profile.id;
+      rpc('jj_ticket_offer26',{p_buy:null,p_quote:null}).then(d=>{
+        if(el.isConnected&&state.profile?.id===owner)info.innerHTML=L('Boletos disponibles','Available tickets')+' · '+d.tickets.filter(t=>!t.used).length
+      }).catch(()=>{info.innerHTML=L('Consulta tus boletos en Perfil','Check tickets in Profile')});
+    }
     const anchor=root.querySelector('.welcome');
     if(anchor)anchor.after(el);else root.prepend(el);
   }
@@ -437,7 +451,7 @@
         }else{
           const d=await rpc('jj_decorate',{a,n:n??0,v,rev:holiday?.rev??0});
           if(!active()||preview||d.rev<(holiday?.rev??0)||a==='read'&&d.rev===holiday?.rev)return;
-          if(d.lit&&(!holiday?.lit&&d.caught!==5))ending='play';
+          if(!holiday&&archived()&&d.lit&&d.caught===5)ending='village';else if(d.lit&&(!holiday?.lit&&d.caught!==5))ending='play';
           if(!replay)caught=d.caught||0;
           holiday=d;
         }

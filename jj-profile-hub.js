@@ -173,6 +173,7 @@
         <small>${say('Máximo 80%. Las diarias se reinician a medianoche y las semanales el lunes. Venta hasta el 31 de diciembre, hora de Reynosa.','80% maximum. Daily missions reset at midnight and weekly missions on Monday. Sale ends December 31, Reynosa time.')}</small>
         </div><button type="button" class="btn secondary" data-refresh-pass>${say('Actualizar descuento','Refresh discount')}</button>`:'')+
         (sale?'<p>'+say('Saldo','Balance')+' · '+d.balance+' JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> ':'')+
+        (sale&&d.balance<d.price?'<p>'+say('Te faltan ','You need ')+(d.price-d.balance)+say(' JXJ. Los boletos ganados se canjean gratis.',' more JXJ. Earned tickets are free to redeem.')+'</p>':'')+
         (free.length&&sectionAllowed('collection')?'<button class="btn secondary" data-use>'+say('Canjear en Álbum JJ','Redeem in JJ Album')+'</button>':'')+
         (!sale&&used.length?'<details><summary>'+say('Boletos usados','Used tickets')+' · '+used.length+'</summary>'+used.map(ticket).join('')+'</details>':'');
         box.querySelector('[data-use]')?.addEventListener('click',()=>navigate('collection'));
@@ -180,10 +181,12 @@
         if(sale)box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JXJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JXJ'))void show(crypto.randomUUID(),d.price)};
       }catch{
         if(!active())return;
+        box.hidden=false;
         box.innerHTML='<p>'+say('Actualiza para verificar el precio, tu saldo y tus boletos.','Refresh to check the price, your balance and tickets.')+'</p><button class="btn">'+say('Consultar de nuevo','Check again')+'</button>';
         box.querySelector('button').onclick=()=>show()
       }
     }
+    panel.refreshStarPass=()=>show();
     queueMicrotask(()=>show())
   }
   window.jjStarShop=grid=>ticketShop(grid,true);
@@ -303,6 +306,7 @@
     warehouse(panels.warehouse, coupons.value, !!titles?.querySelector('#profile-coupon-picker'));
     pair.replaceWith(navigation);
     function selectTab(tab) {
+      if(tab==='warehouse')panels.warehouse.refreshStarPass?.();
       selectedTabs.set(user, tab);
       for (const [id, panel] of Object.entries(panels)) panel.hidden = id !== tab;
       navigation.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.profileTab === tab)));

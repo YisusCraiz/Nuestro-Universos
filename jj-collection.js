@@ -45,22 +45,29 @@ function crop27(bounds,index){
  function bindCards(root=$('#collect-root')){root.querySelectorAll('[data-collect-card]').forEach(b=>b.onclick=()=>detail(b.dataset.collectCard));}
  let passes=[],receipt='';
  async function loadPasses(){
-  try{passes=await rpc('jj_xmas_pass');if(current()&&!busy&&!pending&&!reveal)showPasses()}catch{}
+  try{
+    const next=await rpc('jj_xmas_pass');
+    if(current()&&!busy&&!pending&&!reveal){passes=next;showPasses()}
+  }catch{if(current()){receipt=say('Actualiza para consultar boletos','Refresh to check tickets');showPasses()}}
  }
  function showPasses(){
-  const box=$('#jj-xmas-redeem');if(!data||!box||!passes.length&&!receipt)return;
+  const box=$('#jj-xmas-redeem');if(!data||!box)return;
   box.replaceChildren();
+  if(JJSections.values?.xc_archive||passes.length||receipt){
+    const reload=document.createElement('button');reload.className='btn secondary';reload.textContent=say('Actualizar boletos','Refresh tickets');reload.onclick=()=>loadPasses();box.append(reload);
+    box.style.cssText='display:block;padding:14px;background:#172b45;color:#fff1c2;border-radius:16px;margin:10px 0;max-width:100%';
+  }
   const note=document.createElement('p');note.textContent=receipt;box.append(note);
   if(!passes.length)return;
   const names={factory:['Fábrica','Workshop'],snow:['Tormenta','Storm'],forest:['Bosque','Forest'],memory:['Recuerdos','Memories'],tree:['Árbol','Tree'],stars:['Estrellas','Stars']};
-  const title=document.createElement('strong');title.textContent=say('Cupones de Navidad','Christmas vouchers')+' · '+passes.length+' · '+passes.slice(0,8).map(g=>say(...(names[g]||['Tienda navideña','Christmas shop']))).join(' / ');box.append(title);
+  const title=document.createElement('strong');title.textContent=say('Boletos de Navidad','Christmas tickets')+' · '+passes.length+' · '+passes.slice(0,8).map(g=>say(...(names[g]||['Tienda navideña','Christmas shop']))).join(' / ');box.append(title);
   const select=document.createElement('select');select.style.cssText='display:block;width:100%;padding:12px;background:#142641;color:white;margin:10px 0;border-radius:10px';
   select.add(new Option(say('Elige una carta disponible','Choose an available card'),''));
   const available=data.catalog.filter(c=>data.christmas_active||c.season!=='christmas');
   if(!data.christmas_active){const note=document.createElement('p');note.textContent=say('Las cartas navideñas están fuera de temporada. Tu boleto sirve para las otras cartas.','Christmas cards are out of season. Your ticket still works for other cards.');box.append(note)}
   if(!lookup('december3-eternal-warmth'))available.push({id:'december3-eternal-warmth',name_es:'EXE — Calidez eterna',name_en:'EXE — Eternal Warmth',number:1301});
   for(const c of available){const opt=new Option('#'+c.number+' · '+currentName(c)+' ×'+copies(c.id).length,c.id);if(c.id==='december3-eternal-warmth'&&copies(c.id).length){opt.disabled=true;opt.text+=' · '+say('Ya obtenida','Already owned')}select.add(opt)}
-  const use=document.createElement('button');use.className='btn';use.textContent=say('Canjear un cupón','Redeem one voucher');use.disabled=true;
+  const use=document.createElement('button');use.className='btn';use.textContent=say('Canjear un boleto','Redeem one ticket');use.disabled=true;
   select.onchange=()=>use.disabled=!select.value;
   use.onclick=async()=>{
    if(!current()||busy||pending||!select.value)return;
@@ -77,7 +84,7 @@ function crop27(bounds,index){
  }
  function paint(){if(!current()||!data)return;const root=$('#collect-root');root.innerHTML=`${state.profile.handle==='jesus'&&!JJSections.values?.collection?`<p class="collect-private">${bi('Preparación privada · Julissa todavía no puede abrir este apartado. Tú decides cuándo revelarlo desde Perfiles.','Private preparation · Julissa cannot open this section yet. You decide when to reveal it in Profiles.')}</p>`:''}<div class="collect-balance"><span>✦ <b>${data.coins}</b> JJ</span><span>◈ ${data.account.fragments} ${bi('fragmentos','fragments')}</span><span>${data.discoveries.length} / ${data.catalog.length} ${bi('descubiertas','discovered')}</span><button id="collect-refresh" class="text-button">${bi('Actualizar','Refresh')}</button></div><div class="collect-tabs" role="tablist">${[['machine','La máquina','The machine'],['album','Mi álbum','My album'],['crown','EXE Crown','EXE Crown'],['partner','Álbum de '+peerName,peerName+'’s album'],['rewards','Recompensas','Rewards'],['trade','Intercambios','Trades'],['history','Movimientos','History']].map(([id,es,en])=>`<button role="tab" aria-selected="${tab===id}" data-collect-tab="${id}" class="btn ${tab===id?'':'secondary'}">${bi(es,en)}${id==='trade'&&data.offers.some(o=>o.state==='pending'&&o.sender!==owner)?` <span class="collect-pending-badge">${data.offers.filter(o=>o.state==='pending'&&o.sender!==owner).length}</span>`:''}</button>`).join('')}</div><div id="jj-xmas-redeem" style="max-width:100%"></div><div id="collect-panel"></div>${pending?`<aside class="game-panel"><p>${bi('Operación pendiente. Reintentar conserva el mismo número de solicitud.','Pending operation. Retrying keeps the same request number.')}</p>${jjButton('collect-retry','Reintentar operación','Retry operation')}</aside>`:''}`;
   showPasses();
-  $('#collect-refresh').onclick=async()=>{if(busy||pending)return;try{const next=await rpc('jj_collection');if(!current())return;data=next;paint();status('Actualizado.','Refreshed.');}catch(e){status(...fail(e));}};root.querySelectorAll('[data-collect-tab]').forEach(b=>b.onclick=()=>{if(busy)return;tab=b.dataset.collectTab;paint();});if($('#collect-retry'))$('#collect-retry').onclick=()=>mutate(pending.action,pending.data,true);
+  $('#collect-refresh').onclick=async()=>{void loadPasses();if(busy||pending)return;try{const next=await rpc('jj_collection');if(!current())return;data=next;paint();status('Actualizado.','Refreshed.');}catch(e){status(...fail(e));}};root.querySelectorAll('[data-collect-tab]').forEach(b=>b.onclick=()=>{if(busy)return;tab=b.dataset.collectTab;paint();});if($('#collect-retry'))$('#collect-retry').onclick=()=>mutate(pending.action,pending.data,true);
   if(tab==='machine')machine();else if(tab==='album')album();else if(tab==='crown'){if(window.JJRoyalCards)window.JJRoyalCards.mount($('#collect-panel'),owner,v);else $('#collect-panel').textContent=say('Colección real no disponible. Actualiza la página.','Royal collection unavailable. Refresh the page.');}else if(tab==='partner')partnerAlbum();else if(tab==='rewards')rewards();else if(tab==='trade')trades();else history();disable();
  }
  function disable(){if(!current())return;$('#collect-root').querySelectorAll('button,input,select').forEach(b=>{if(busy||pending&&b.id!=='collect-retry')b.disabled=true;});}
