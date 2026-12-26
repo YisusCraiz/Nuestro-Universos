@@ -220,7 +220,10 @@
       if(!active())return;
       box.innerHTML='<p role="status">'+say('Consultando boletos…','Checking tickets…')+'</p>';
       try{
-        const d=await rpc('jj_ticket_offer26',{p_buy:key,p_quote:quote});if(!active())return;
+        const owner=state.profile?.id;
+        const d=await rpc('jj_ticket_offer26',{p_buy:key,p_quote:quote});
+        if(key)window.dispatchEvent(new CustomEvent('jj-pass-paid',{detail:{owner,balance:d.balance}}));
+        if(!active()||owner!==state.profile?.id)return;
         const free=d.tickets.filter(t=>!t.used),used=d.tickets.filter(t=>t.used);
         if(sale)panel.availability?.(d.opened);
         if(sale?!d.opened:!d.tickets.length){box.hidden=true;return}
@@ -235,11 +238,19 @@
         <p>${d.discount?'<s>2,500</s> → ':''}<b>${d.price} JXJ</b> · ${say('Ahorras','You save')} ${2500-d.price} JXJ</p>
         <small>${say('Máximo 80%. Las diarias se reinician a medianoche y las semanales el lunes. Venta hasta el 31 de diciembre, hora de Reynosa.','80% maximum. Daily missions reset at midnight and weekly missions on Monday. Sale ends December 31, Reynosa time.')}</small>
         </div><button type="button" class="btn secondary" data-refresh-pass>${say('Actualizar descuento','Refresh discount')}</button>`:'')+
-        (sale?'<p>'+say('Saldo','Balance')+' · '+d.balance+' JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> ':'')+
+        (sale?'<p>'+say('Saldo','Balance')+' · <span data-pass-balance>'+d.balance+'</span> JXJ</p><button class="btn" data-buy '+(d.balance<d.price?'disabled':'')+'>'+say('Comprar boleto','Buy ticket')+' · '+d.price+' JXJ</button> ':'')+
         (sale&&d.balance<d.price?'<p>'+say('Te faltan ','You need ')+(d.price-d.balance)+say(' JXJ. Los boletos ganados se canjean gratis.',' more JXJ. Earned tickets are free to redeem.')+'</p>':'')+
         (!sale&&used.length?'<details><summary>'+say('Boletos usados','Used tickets')+' · '+used.length+'</summary>'+used.map(ticket).join('')+'</details>':'');
         box.querySelectorAll('[data-spend]').forEach(b=>b.onclick=()=>choose(free[Number(b.dataset.spend)]));
-        if(sale)box.querySelector('[data-refresh-pass]').onclick=()=>show();
+        if(sale){
+          box.querySelector('[data-refresh-pass]').onclick=()=>show();
+          const label=box.querySelector('[data-pass-balance]');
+          if(label)label.onwallet=jxj=>{
+            if(owner!==state.profile?.id||jxj===d.balance||!active())return;
+            if((jxj<d.price)!==(d.balance<d.price)){void show();return}
+            d.balance=jxj;label.textContent=String(jxj);
+          };
+        }
         if(sale)box.querySelector('[data-buy]').onclick=()=>{if(active()&&confirm(say('¿Comprar un boleto por ','Buy one ticket for ')+d.price+' JXJ? '+say('Saldo restante','Remaining balance')+' · '+(d.balance-d.price)+' JXJ'))void show(crypto.randomUUID(),d.price)};
       }catch{
         if(!active())return;
@@ -431,3 +442,7 @@
     paint(data);
   };
 })();
+
+window.addEventListener('jj-chip-synced',({detail})=>{
+ if(detail?.owner===state.profile?.id)document.querySelectorAll('[data-pass-balance]').forEach(el=>el.onwallet?.(detail.jxj));
+});
