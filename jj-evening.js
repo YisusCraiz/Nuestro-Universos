@@ -76,6 +76,13 @@ truthPage=async function(v){
  if(single){p.innerHTML=duo?L('Respondan uno después del otro en este celular. La misma carta se queda hasta que ambos terminen.','Take turns on this phone. The card stays until both of you finish.'):L('Una respuesta por carta. Pásense el celular al cambiar de turno.','One answer per card. Pass the phone each turn.');return}
  p.innerHTML=duo?L('Una carta, dos respuestas. Cada quien confirma en su teléfono.','One card, two answers. Each of you confirms on your phone.'):L('Una persona por carta. Empieza quien crea la sala.','One person per card. The host goes first.');
  }
+ function syncChoices(){
+  const status=box.querySelector('#evStatus');
+  if(!status)return;
+  const yes=box.querySelector('#evFlirt').checked,ok=box.querySelector('#evAgree').checked;
+  status.innerHTML=yes&&ok?L('2/2 · Suaves y coquetas','2/2 · Gentle and flirty'):yes||ok?L('1/2 · Por ahora solo suaves. Falta ','1/2 · Gentle only for now. Waiting for ')+(yes?'Julie':'Yisus'):L('0/2 · Solo suaves. Para incluir coquetas, marquen las dos casillas.','0/2 · Gentle only. Check both boxes to include flirty cards.');
+  box.querySelector('[data-ev="shared"]').innerHTML=yes&&ok?L('Empezar sin código','Start without a code'):L('Empezar solo con suaves','Start with gentle cards only');
+ }
  function render(){
  const drinkMenu='<label class="evDrinkBox">'+L('Brindis final · solo en tu pantalla','Closing toast · only on your screen')+'<select id="evDrink">'+['off','soft','wine'].map((value,i)=>'<option value="'+value+'" '+(drink===value?'selected':'')+'>'+say(['Sin brindis','Sin alcohol','Con alcohol · opcional'][i],['No toast','Alcohol-free','With alcohol · optional'][i])+'</option>').join('')+'</select></label>';
  const r=room,joined=r?.code,mine=joined&&r.host===(r.pos%2===0),me=state.profile.handle==='julisa'?1:0;
@@ -85,13 +92,16 @@ truthPage=async function(v){
  if(!joined){
  if(r?.occupied){box.innerHTML='<p>'+L('Hay una partida en un solo celular. Continúen desde el perfil que la inició.','A shared-phone game is active. Continue from the profile that started it.')+'</p>';return}
  box.innerHTML=`${r?.waiting?info(r):'<div class="evModes">'+['Un solo celular','Dos celulares'].map((label,i)=>'<button type="button" data-device="'+i+'" aria-pressed="'+(single===(i===0))+'">'+L(label,i?'Two phones':'One phone')+'</button>').join('')+'</div>'+options()}
- <label><input type="checkbox" id="evFlirt">${L('Incluir preguntas coquetas si ambos aceptamos.','Include flirty questions if we both agree.')}</label>
+ ${single&&!r?.waiting?`<div class="evOpts"><small>${L('Preguntas coquetas','Flirty questions')}</small>
+ <label for="evFlirt"><input type="checkbox" id="evFlirt">Yisus · ${L('Acepto','I agree')}</label>
+ <label for="evAgree"><input type="checkbox" id="evAgree">Julie · ${L('Acepto','I agree')}</label>
+ <p id="evStatus" role="status"></p></div>`:`<label><input type="checkbox" id="evFlirt">${L('Incluir preguntas coquetas si ambos aceptamos.','Include flirty questions if we both agree.')}</label>`}
  <p class="evInfo">${L('215 suaves · 430 con coquetas. Al agotar un grupo, se vuelve a barajar.','215 gentle · 430 with flirty cards. Each group reshuffles when used up.')}</p>
- ${single&&!r?.waiting?'<label hidden><input type="checkbox" id="evAgree">'+L('La segunda persona también acepta las coquetas.','The second player agrees to flirty cards too.')+'</label>':''}
+
  ${drinkMenu}${single&&!r?.waiting?btn('shared','Empezar sin código','Start without a code','main'):r?.waiting?'<p>'+L('Hay una sala abierta. Pide el código a tu pareja.','A room is open. Ask your partner for the code.')+'</p>':btn('create','Crear sala','Create room','main')}
  <form ${single&&!r?.waiting?'hidden':''}><input aria-label="${say('Código','Code')}" autocomplete="off" placeholder="${say('Código','Code')}" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>${L('Unirme','Join')}</button></form>
  ${btn('classic','Jugar Verdad o reto clásico →','Play classic Truth or dare →','link')}`;
- tip();box.querySelector('form').onsubmit=e=>{e.preventDefault();act('join',e.target.elements[0].value.toUpperCase())};
+ tip();syncChoices();box.querySelector('form').onsubmit=e=>{e.preventDefault();act('join',e.target.elements[0].value.toUpperCase())};
  }else if(!r.ready){
  box.innerHTML=`${info(r)}<p>${L('Comparte este código con tu pareja','Share this code with your partner')}</p><article style="letter-spacing:5px">${esc(r.code)}</article>
  ${btn('copy','Copiar código','Copy code','main')}<p>${L('Esperando… En el otro teléfono, abre este juego, escribe el código y toca Unirme.','Waiting… On the other phone, open this game, enter the code and tap Join.')}</p>${leave}`;
@@ -110,7 +120,7 @@ truthPage=async function(v){
  function cleanup(){stop=true;clearInterval(timer)}
  JJ.cleanups.push(cleanup);
  box.oninput=e=>{if(e.target.id==='evNumber')custom=e.target.value};
- box.onchange=e=>{if(e.target.id==='evFlirt'&&$('#evAgree')){$('#evAgree').parentElement.hidden=!e.target.checked;$('#evAgree').checked=false}if(e.target.id==='evDrink'){drink=e.target.value;if(room?.finished)render()}};
+ box.onchange=e=>{if(['evFlirt','evAgree'].includes(e.target.id))syncChoices();if(e.target.id==='evDrink'){drink=e.target.value;if(room?.finished)render()}};
  box.onclick=async e=>{
  const dev=e.target.closest('[data-device]');
  if(dev&&!busy){single=dev.dataset.device==='0';render();msg.textContent='';return}
@@ -125,7 +135,7 @@ truthPage=async function(v){
  const a=e.target.closest('[data-ev]')?.dataset.ev;if(!a||busy)return;
  if(room?.shared&&['done','second','skip'].includes(a)){if(Date.now()-lastTap<450)return;lastTap=Date.now()}
  if((a==='shared'||a==='create')&&duration==='custom'&&!$('#evNumber').reportValidity())return;
- if(a==='shared'&&$('#evFlirt').checked&&!$('#evAgree').checked){msg.textContent=say('Confirmen los dos o desmarquen las coquetas para jugar solo con suaves.','Both must agree, or uncheck flirty cards to play with gentle cards only.');return}
+
  if(a==='finish'&&!confirm(say('¿Terminar para ambos? La carta actual no contará.','Finish for both? This card will not count.')))return;
  if(a==='classic'){cleanup();return classic(v)}
  if(a==='copy'){try{await navigator.clipboard.writeText(room.code);msg.textContent=say('Copiado','Copied')}catch{msg.textContent=room.code}return}
@@ -138,10 +148,10 @@ truthPage=async function(v){
  if(ping)polling=true;else busy=true;
  const id=++seq;
  try{
- const result=await rpc('jxj_evening_rounds',{a,amount:(a==='create'||a==='shared')?(duration==='custom'?Number(custom):Number(duration)):10,together:duo,c:c||room?.code||'',n:room?.pos||0,f:!!$('#evFlirt')?.checked&&(a!=='shared'||!!$('#evAgree')?.checked)});
+ const result=await rpc('jxj_evening_rounds',{a,amount:(a==='create'||a==='shared')?(duration==='custom'?Number(custom):Number(duration)):10,together:duo,c:c||room?.code||'',n:room?.pos||0,f:!!box.querySelector('#evFlirt')?.checked&&(a!=='shared'||!!box.querySelector('#evAgree')?.checked)});
  if(stop||id!==seq||v!==state.version)return;
  const key=JSON.stringify(result);
- if(prev!==key){const keep=!room?.code&&!result?.code,choice=$('#evFlirt')?.checked,code=box.querySelector('form input')?.value;room=result;prev=key;render();if(keep&&$('#evFlirt')){$('#evFlirt').checked=!!choice;box.querySelector('form input').value=code||''}}
+ if(prev!==key){const keep=!room?.code&&!result?.code,agree=box.querySelector('#evAgree')?.checked,choice=box.querySelector('#evFlirt')?.checked,code=box.querySelector('form input')?.value;room=result;prev=key;render();if(keep&&$('#evFlirt')){box.querySelector('#evFlirt').checked=!!choice;if(box.querySelector('#evAgree'))box.querySelector('#evAgree').checked=!!agree;syncChoices();box.querySelector('form input').value=code||''}}
  if(a!=='ping'||msg.dataset.retry)msg.textContent='';
  delete msg.dataset.retry;
  if(a==='join'&&!result)msg.textContent=say('La sala ya cerró.','Room closed.');
