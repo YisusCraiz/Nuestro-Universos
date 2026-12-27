@@ -5,7 +5,7 @@ const entry=VsItems.find(x=>x[0]==='truth');
 if(entry)entry.splice(1,3,'♡','Entre tú y yo · Verdad o reto','Just us · Truth or dare');
 truthPage=async function(v){
  const root=$('#main'),L=bi;
- let duration='10',custom='20',duo=false,drink='off',room=null,stop=false,busy=false,polling=false,seq=0,prev='null',timer;
+ let single=false,lastTap=0,duration='10',custom='20',duo=false,drink='off',room=null,stop=false,busy=false,polling=false,seq=0,prev='null',timer;
  root.innerHTML=`<style>
  #evening{box-sizing:border-box;margin:10px auto 40px;width:min(100%,510px);text-align:center;border-radius:28px;padding:clamp(12px,4vw,26px);background:radial-gradient(ellipse at top,#74334d,transparent 57%),#19182e;color:#fff0dc;border:1px solid #b98974;box-shadow:0 16px 42px #0b071a35}
  #evening *{box-sizing:border-box}
@@ -73,19 +73,23 @@ truthPage=async function(v){
  }
  function tip(){
  const p=$('#evTip');if(!p)return;
+ if(single){p.innerHTML=duo?L('Respondan uno después del otro en este celular. La misma carta se queda hasta que ambos terminen.','Take turns on this phone. The card stays until both of you finish.'):L('Una respuesta por carta. Pásense el celular al cambiar de turno.','One answer per card. Pass the phone each turn.');return}
  p.innerHTML=duo?L('Una carta, dos respuestas. Cada quien confirma en su teléfono.','One card, two answers. Each of you confirms on your phone.'):L('Una persona por carta. Empieza quien crea la sala.','One person per card. The host goes first.');
  }
  function render(){
  const drinkMenu='<label class="evDrinkBox">'+L('Brindis final · solo en tu pantalla','Closing toast · only on your screen')+'<select id="evDrink">'+['off','soft','wine'].map((value,i)=>'<option value="'+value+'" '+(drink===value?'selected':'')+'>'+say(['Sin brindis','Sin alcohol','Con alcohol · opcional'][i],['No toast','Alcohol-free','With alcohol · optional'][i])+'</option>').join('')+'</select></label>';
  const r=room,joined=r?.code,mine=joined&&r.host===(r.pos%2===0),me=state.profile.handle==='julisa'?1:0;
- art.forEach((el,i)=>el.classList.toggle('on',!!r?.ready&&!r.finished&&(r.duo?(i===me?!r.mine:!r.other):i===(mine?me:1-me))));
+ const turn=(me+(r?.pos||0)+(r?.duo&&r?.mine?1:0))%2,player=turn?'Julie':'Yisus';
+ art.forEach((el,i)=>el.classList.toggle('on',!!r?.ready&&!r.finished&&(r.shared?i===turn:r.duo?(i===me?!r.mine:!r.other):i===(mine?me:1-me))));
  const leave=btn('leave','Cerrar sala para ambos','Close room for both','link');
  if(!joined){
- box.innerHTML=`${r?.waiting?info(r):options()}
+ if(r?.occupied){box.innerHTML='<p>'+L('Hay una partida en un solo celular. Continúen desde el perfil que la inició.','A shared-phone game is active. Continue from the profile that started it.')+'</p>';return}
+ box.innerHTML=`${r?.waiting?info(r):'<div class="evModes">'+['Un solo celular','Dos celulares'].map((label,i)=>'<button type="button" data-device="'+i+'" aria-pressed="'+(single===(i===0))+'">'+L(label,i?'Two phones':'One phone')+'</button>').join('')+'</div>'+options()}
  <label><input type="checkbox" id="evFlirt">${L('Incluir preguntas coquetas si ambos aceptamos.','Include flirty questions if we both agree.')}</label>
  <p class="evInfo">${L('215 suaves · 430 con coquetas. Al agotar un grupo, se vuelve a barajar.','215 gentle · 430 with flirty cards. Each group reshuffles when used up.')}</p>
- ${drinkMenu}${r?.waiting?'<p>'+L('Hay una sala abierta. Pide el código a tu pareja.','A room is open. Ask your partner for the code.')+'</p>':btn('create','Crear sala','Create room','main')}
- <form><input aria-label="${say('Código','Code')}" autocomplete="off" placeholder="${say('Código','Code')}" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>${L('Unirme','Join')}</button></form>
+ ${single&&!r?.waiting?'<label hidden><input type="checkbox" id="evAgree">'+L('La segunda persona también acepta las coquetas.','The second player agrees to flirty cards too.')+'</label>':''}
+ ${drinkMenu}${single&&!r?.waiting?btn('shared','Empezar sin código','Start without a code','main'):r?.waiting?'<p>'+L('Hay una sala abierta. Pide el código a tu pareja.','A room is open. Ask your partner for the code.')+'</p>':btn('create','Crear sala','Create room','main')}
+ <form ${single&&!r?.waiting?'hidden':''}><input aria-label="${say('Código','Code')}" autocomplete="off" placeholder="${say('Código','Code')}" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>${L('Unirme','Join')}</button></form>
  ${btn('classic','Jugar Verdad o reto clásico →','Play classic Truth or dare →','link')}`;
  tip();box.querySelector('form').onsubmit=e=>{e.preventDefault();act('join',e.target.elements[0].value.toUpperCase())};
  }else if(!r.ready){
@@ -95,19 +99,21 @@ truthPage=async function(v){
  box.innerHTML=`<article>${L('Resumen de la cita','Date recap')}<br>${r.pos-r.passed} ${L('respondidas','answered')} · ${r.passed} ${L('omitidas','skipped')}</article>${drinkMenu}${drink==='off'?'':'<p>'+L('Por las veces que cinco minutos más se volvieron toda la noche.','To all the times five more minutes turned into the whole night.')+'</p><small>'+ (drink==='wine'?L('Con alcohol · si te apetece','With alcohol · if you wish'):L('Sin alcohol','Alcohol-free'))+'</small>'}<p>${L('¿Cuál respuesta te hizo sonreír más?','Which answer made you smile the most?')}</p>${btn('leave','Volver al inicio del juego','Back to the lobby','main')}`;
  }else{
  const name=me?'Yisus':'Julie';
- box.innerHTML=`<small>${r.pos+1} / ${r.goal||'∞'} · ${r.duo?modeText(true):mine?L('Te toca','Your turn'):L('Responde ','Answering · ')+name}</small>
+ box.innerHTML=`<small>${r.pos+1} / ${r.goal||'∞'} · ${r.shared?L('Responde ','Answering · ')+player+(r.duo?(r.mine?' · 2/2':' · 1/2'):''):r.duo?modeText(true):mine?L('Te toca','Your turn'):L('Responde ','Answering · ')+name}</small>
  ${r.goal?'<progress max="'+r.goal+'" value="'+(r.pos+1)+'"></progress>':''}
  <div class="evDeck"><article class="evFace" style="--ink:${(r.card.hot?['#a42646','#723578']:['#165585','#106458','#87410e'])[r.pos%(r.card.hot?2:3)]}">
- <b aria-hidden="true">${r.pos+1} ♡</b><section><small>${r.card.hot?L('♡ Con sonrojo','♡ Make me blush'):L('✧ En confianza','✧ Just between us')}</small>${L(esc(r.card.es),esc(r.card.en))}</section><b aria-hidden="true">${r.pos+1} ♡</b></article></div>
- ${r.duo?(r.mine?'<p class="evWaiting">'+L('Listo. Falta ','Done. Waiting for ')+name+'…</p>':(r.other?'<p>'+name+L(' ya respondió. ¡Te toca!',' answered. Your turn!')+'</p>':'')+btn('done','Ya respondí','I answered','main')):mine?btn('done','Ya respondí · Siguiente →','I answered · Next →','main'):'<p>'+L('Escucha a tu pareja. Avanzará al responder.','Listen to your partner. They’ll advance after answering.')+'</p>'}
+ <b aria-hidden="true">${r.pos+1} ♡</b><section><small>${r.card.hot?L('♡ Con sonrojo','♡ Make me blush'):L('✧ En confianza','✧ Just between us')}</small>${r.shared?'<div lang="es">'+esc(r.card.es)+'</div><div lang="en" style="border-top:1px solid #a7797155;padding-top:8px;margin-top:8px;font-size:.86em">'+esc(r.card.en)+'</div>':L(esc(r.card.es),esc(r.card.en))}</section><b aria-hidden="true">${r.pos+1} ♡</b></article></div>
+ ${r.shared?btn(r.duo&&r.mine?'second':'done',player+' ya respondió →',player+' answered →','main'):r.duo?(r.mine?'<p class="evWaiting">'+L('Listo. Falta ','Done. Waiting for ')+name+'…</p>':(r.other?'<p>'+name+L(' ya respondió. ¡Te toca!',' answered. Your turn!')+'</p>':'')+btn('done','Ya respondí','I answered','main')):mine?btn('done','Ya respondí · Siguiente →','I answered · Next →','main'):'<p>'+L('Escucha a tu pareja. Avanzará al responder.','Listen to your partner. They’ll advance after answering.')+'</p>'}
  ${btn('skip','Pasar para ambos','Skip for both')}${btn('finish','Terminar y ver resumen','Finish and see recap','link')}`;
  }
  }
  function cleanup(){stop=true;clearInterval(timer)}
  JJ.cleanups.push(cleanup);
  box.oninput=e=>{if(e.target.id==='evNumber')custom=e.target.value};
- box.onchange=e=>{if(e.target.id==='evDrink'){drink=e.target.value;if(room?.finished)render()}};
+ box.onchange=e=>{if(e.target.id==='evFlirt'&&$('#evAgree')){$('#evAgree').parentElement.hidden=!e.target.checked;$('#evAgree').checked=false}if(e.target.id==='evDrink'){drink=e.target.value;if(room?.finished)render()}};
  box.onclick=async e=>{
+ const dev=e.target.closest('[data-device]');
+ if(dev&&!busy){single=dev.dataset.device==='0';render();msg.textContent='';return}
  const pick=e.target.closest('[data-length],[data-mode]');
  if(pick&&!busy){
   const k=pick.hasAttribute('data-length')?'length':'mode';
@@ -117,7 +123,9 @@ truthPage=async function(v){
   tip();return;
  }
  const a=e.target.closest('[data-ev]')?.dataset.ev;if(!a||busy)return;
- if(a==='create'&&duration==='custom'&&!$('#evNumber').reportValidity())return;
+ if(room?.shared&&['done','second','skip'].includes(a)){if(Date.now()-lastTap<450)return;lastTap=Date.now()}
+ if((a==='shared'||a==='create')&&duration==='custom'&&!$('#evNumber').reportValidity())return;
+ if(a==='shared'&&$('#evFlirt').checked&&!$('#evAgree').checked){msg.textContent=say('Confirmen los dos o desmarquen las coquetas para jugar solo con suaves.','Both must agree, or uncheck flirty cards to play with gentle cards only.');return}
  if(a==='finish'&&!confirm(say('¿Terminar para ambos? La carta actual no contará.','Finish for both? This card will not count.')))return;
  if(a==='classic'){cleanup();return classic(v)}
  if(a==='copy'){try{await navigator.clipboard.writeText(room.code);msg.textContent=say('Copiado','Copied')}catch{msg.textContent=room.code}return}
@@ -125,16 +133,16 @@ truthPage=async function(v){
  act(a)
  };
  async function act(a,c){
- const ping=a==='ping';
+ const ping=a==='ping'||a==='resume';
  if(stop||busy||ping&&polling||v!==state.version)return;
  if(ping)polling=true;else busy=true;
  const id=++seq;
  try{
- const result=await rpc('jxj_evening_rounds',{a,amount:a==='create'?(duration==='custom'?Number(custom):Number(duration)):10,together:duo,c:c||room?.code||'',n:room?.pos||0,f:!!$('#evFlirt')?.checked});
+ const result=await rpc('jxj_evening_rounds',{a,amount:(a==='create'||a==='shared')?(duration==='custom'?Number(custom):Number(duration)):10,together:duo,c:c||room?.code||'',n:room?.pos||0,f:!!$('#evFlirt')?.checked&&(a!=='shared'||!!$('#evAgree')?.checked)});
  if(stop||id!==seq||v!==state.version)return;
  const key=JSON.stringify(result);
- if(prev!==key){const keep=!room?.code&&!result?.code,choice=$('#evFlirt')?.checked,code=box.querySelector('form input')?.value;room=result;prev=key;render();if(keep){$('#evFlirt').checked=!!choice;box.querySelector('form input').value=code||''}}
- if(!ping||msg.dataset.retry)msg.textContent='';
+ if(prev!==key){const keep=!room?.code&&!result?.code,choice=$('#evFlirt')?.checked,code=box.querySelector('form input')?.value;room=result;prev=key;render();if(keep&&$('#evFlirt')){$('#evFlirt').checked=!!choice;box.querySelector('form input').value=code||''}}
+ if(a!=='ping'||msg.dataset.retry)msg.textContent='';
  delete msg.dataset.retry;
  if(a==='join'&&!result)msg.textContent=say('La sala ya cerró.','Room closed.');
  }catch(err){
@@ -144,7 +152,7 @@ truthPage=async function(v){
  }finally{if(ping)polling=false;else busy=false}
  }
  render();if(state.demo){msg.textContent=say('Inicia sesión para jugar en pareja.','Sign in to play together.');box.querySelectorAll('button').forEach(b=>b.disabled=true);return}
- timer=setInterval(()=>{if(!document.hidden){if(room?.code)act('ping');else if(msg.dataset.retry||room?.waiting||!box.contains(document.activeElement))act('resume')}},2400);
+ timer=setInterval(()=>{if(!document.hidden){if(room?.code){if(!room.shared||msg.dataset.retry)act('ping')}else if(msg.dataset.retry||room?.waiting||!box.contains(document.activeElement))act('resume')}},2400);
  await act('resume');
 };
 })();
