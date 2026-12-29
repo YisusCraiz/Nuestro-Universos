@@ -9,7 +9,7 @@
  if(!sectionAllowed(id))return
  const view=document.createElement('iframe')
  view.title=english()?'Little gifts':'Pequeños regalos'
- view.src='jardin/index.html?v=3&lang='+(english()?'en':'es')
+ view.src='jardin/index.html?v=4&lang='+(english()?'en':'es')
  view.style.cssText='display:block;width:100%;height:82dvh;border:0;border-radius:20px'
  document.getElementById('main').replaceChildren(view)
  }
