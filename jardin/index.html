@@ -1,0 +1,133 @@
+<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>J×J · Pequeños regalos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100f1b;color:#fff5e9;font:15px system-ui}main{max-width:1080px;margin:auto;padding:16px}header{border-radius:24px;overflow:hidden;background:linear-gradient(90deg,#351e28 10%,#351e28dc 37%,transparent 77%),url(cafe.webp) right 34% / 62% auto no-repeat,#351e28;padding:clamp(22px,5vw,60px)}h1,h2{font:normal clamp(34px,5vw,64px)/1.03 Georgia;margin:16px 0}i,small{color:#ffceaa}small{font:600 11px system-ui;letter-spacing:2px}p{line-height:1.6;color:#ead3ce;max-width:45%}nav,footer,article{display:flex;align-items:center;justify-content:space-between;gap:8px}nav{margin:8px 0 20px}nav img{width:70px;vertical-align:middle;margin-right:10px}button,a{font:inherit;color:inherit;background:#ffffff0b;border:1px solid #ffffff29;border-radius:30px;padding:10px 16px;cursor:pointer;text-decoration:none}button:hover,a:hover{border-color:#ffbf99;background:#ffffff18}section{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}section a{overflow:hidden;border-radius:20px;padding:0 0 18px;transition:.3s}section a:hover{transform:translateY(-4px)}section canvas{width:100%;display:block;margin-bottom:16px}article{padding:0 16px;font:22px Georgia}b{color:#ffc9a4;font:20px system-ui}h2{font-size:28px;margin:30px 0 18px}aside{border-radius:20px;background:url(par.webp) center 15%/cover;min-height:220px}
+#show{height:100dvh;display:flex;flex-direction:column;align-items:center;background:#070712;padding:12px;gap:10px}#show nav,footer{width:min(100%,680px);margin:0}#show canvas{min-height:0;flex:1;width:100%;object-fit:contain;touch-action:manipulation}output{font:italic clamp(18px,3vw,25px) Georgia;text-align:center;max-width:620px}progress{width:min(100%,680px);height:4px;accent-color:#f6bda5}footer button{font-size:14px;padding:11px}
+@media(max-width:760px){section{grid-template-columns:1fr 1fr;gap:10px}article{font-size:18px;padding:0 9px}header{background-size:auto,78% auto;background-position:center,160% 30%}h1{max-width:50%}p{font-size:13px;max-width:54%}nav img{width:48px}aside{min-height:160px}}
+</style><body><script>
+const en=new URLSearchParams(location.search).get('lang')==='en',L=(a,b)=>en?b:a
+document.documentElement.lang=en?'en':'es'
+const title=L('Pequeños regalos','Little gifts'),names=L(['Once tulipanes','Versos de luz','Lago de cristal','Hanabi','En 60 idiomas'],['Eleven tulips','Verses of light','Crystal lake','Hanabi','In 60 languages'])
+const notes=L(['Julie, estos sí te van a durar. Y si se marchitan, pícales otra vez.','Si me trabo al hablar, aquí te lo escribo, pétalo por pétalo.','Guardé un pedacito de tu azul favorito para nosotros.','Mi deseo sigue siendo el mismo. Cinco minutos más contigo.','Aprendí 60 maneras de decirlo y sigo prefiriendo decírtelo al oído. Te amo, Julie.'],['Julie, these will last. And if they wilt, just tap them again.','When I stumble over my words, I can write them petal by petal.','I saved a little of your favorite blue for us.','My wish is still the same. Five more minutes with you.','Sixty ways to say it, and I still prefer to whisper it in your ear. I love you, Julie.'])
+let photo=new Image(),portrait,raf,seed,c
+const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pi=Math.PI,s=Math.sin,k=Math.cos,cl=x=>Math.max(0,Math.min(1,x)),ease=x=>cl(x)**2*(3-2*cl(x))
+function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*pi);c.fill()}
+function glow(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');dot(x,y,r,g)}
+function line(x,y,X,Y,col,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
+function path(d,col,stroke,w=1){let p=new Path2D(d);if(col){c.fillStyle=col;c.fill(p)}if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke(p)}}
+function grad(y,Y,...colors){let g=c.createLinearGradient(0,y,0,Y);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+function local(x,y,r,f){c.save();c.translate(x,y);c.scale(r,r);f();c.restore()}
+function flowers(t,light){
+glow(300,290,390,light?'#ac17644d':'#bf6c393d')
+let paper=grad(110,695,'#ffdfad','#926347','#f1c594','#714337')
+if(!light)local(300,551,ease(t/2),()=>path('M0 20L-243 -368Q-50 -490 233 -385L0 20',paper))
+for(let j=0;j<40;j++){
+let x=56+R()*480,y=127+R()*246,a=ease((t-j*.032)/2)
+line(300+(x-300)*-.26,695,300+(x-300)*(1.26*a-.26),695+(y-695)*a,light?'#ffe6f448':'#709451',light?1:4)
+if(!light)local(300,550,a,()=>{c.rotate((x-300)/380);path('M0 0Q-40 -118 5 -260Q34 -139 0 0',grad(-260,0,'#c2dc7e','#204627'),'#91a858')})
+}
+let points=light?[[290,145],[431,194],[165,236],[93,310],[491,304],[220,378],[384,376],[300,265]]:[[290,115],[165,165],[418,155],[238,212],[355,222],[112,270],[481,260],[186,318],[394,326],[307,297],[282,380]]
+points.forEach(([x,y],j)=>local(x,y,ease((t-1.45-j*.43)/1.85),()=>{
+c.rotate((x-300)/500+.04*s(t+j))
+if(light){
+let color=['#ffda96','#fff2ff','#ff245e','#bd99ff','#ff305d','#a278ff','#ffdfab','#ff489b'][j]
+glow(0,0,128,color+'aa');c.font='7px monospace';c.fillStyle=color
+for(let i=0;i<95;i++){c.rotate(2.4+.0005*s(t));let r=(j===1?74+29*k(i*2.4*5):44+R()*65)
+c.save();c.translate(0,-r);c.rotate(j===7?1.24:.27);c.globalAlpha=.35+.6*R();c.fillText(['Julie','te amo','J×J','love'][i%4],0,0);line(0,0,7,r*.75,color+'77');c.restore()}
+glow(0,0,44,'#ffedd6aa')
+}else{
+path('M0 51Q-75 31 -39 -44L-16 -33Q-2 -80 23 -40L42 -48Q64 38 0 51',grad(-55,52,'#ffc7bf','#fa6978','#9d173c'),'#ffb3ae',2)
+path('M-40 -44Q21 -10 11 46Q-54 40 -40 -44',grad(-44,46,'#ffd2be','#dc3357'))
+path('M42 -48Q-14 -11 -18 42Q57 58 42 -48',grad(-48,43,'#ffaaaa','#b51c46'),'#ff9594')
+}
+}))
+if(!light)local(300,550,ease((t-5)/1.5),()=>{
+path('M-243 -367Q-105 -204 78 -142L-78 125Q0 160 88 122L-12 -75Q-187 -164 -243 -367',paper,'#ffd6a2',5)
+path('M233 -384Q173 -175 -54 -104L0 8Q165 -194 233 -384',paper,'#fbd39f',5)
+})
+local(300,548,ease((t-6.4)/1.3),()=>{c.rotate(-.19);path('M0 0C-158 -103 -119 80 0 0C153 -104 132 67 0 0M0 0Q-13 75 -81 151M0 0Q10 99 74 142',null,'#c34f63',19);path('M0 0C-158 -103 -119 80 0 0C153 -104 132 67 0 0',null,'#ffbaa3',4);dot(0,0,16,'#ff9d96')})
+if(!light){c.fillStyle='#190d184d';for(let i=0;i<760;i+=5){c.fillRect(0,i,600,1);c.fillRect(i,0,1,760)}}
+}
+function lake(t,fire){
+if(!fire)for(let i=0;i<300;i++){
+let x=i*2,y=175+55*s(x*.013+t*.46)+16*s(x*.048+t)
+c.fillStyle=grad(y-195,y,'#16dbd500','#36ebbb69','#5bffc600');c.fillRect(x,y-195,2,195)
+}
+for(let j=0;j<2;j++){
+let y=0
+for(let x=0;x<600;x+=2){y=y*.92+(R()-.5)*13;let h=300+j*59+34*s(x*.026+j)+y+35*s(x*.061)*s(x*.011)
+c.fillStyle=grad(h,427,j?'#173254':'#6295bb','#071328');c.fillRect(x,h,2,430-h)
+if(j&&x%10===0)path('M'+x+' 426l5 -'+(14+R()*30)+' 5 45','#030d21')
+}}
+c.fillStyle=grad(427,760,'#23466a','#081835','#040817');c.fillRect(0,427,600,333)
+for(let i=0;i<640;i++){let x=600*R(),y=430+325*R();line(x+4*s(t+i),y,x+R()*35,y,'#a3ddff26')}
+if(fire){
+for(let j=0;j<8;j++){
+let a=(t-j*1.32)%10.56,x=[300,105,481,240,400,135,455,300][j],y=[162,260,212,118,255,172,140,195][j],col=['#87ceff','#ffb59e','#f7d2ff','#ffeea6'][j%4]
+if(a<0||a>4)continue
+if(a<1){line(x,425-(425-y)*a,x,453-(425-y)*a,'#fff3bf',3);continue}
+a--;let r=(j%7?109:160)*(1-Math.exp(-2*a))
+c.save();c.globalAlpha=cl((3-a)/1.6);glow(x,y,175,col+'44')
+for(let i=0;i<230;i++){let u=i*2.4,d=r*(.28+.72*R()**.4),X=x+d*k(u),Y=y+d*s(u)+17*a*a
+line(X,Y,X-9*k(u),Y-9*s(u)-3*a,col+'99');dot(X,Y,1.6,col)
+if(i%3===0)line(X,450+i,X+R()*17,450+i,col+'aa',2)}
+c.restore()}
+}else{
+for(let j=0;j<55;j++){
+let d=(j/55)**2,x=600*R(),y=437+d*190
+lotus(x,y,(.08+.25*d)*ease((t-j*.08)/2))
+}
+lotus(300,599,ease((t-4)/3.6))
+}
+}
+function lotus(x,y,r){if(!r)return
+local(x,y,r,()=>{glow(0,-46,180,'#75ccff88')
+for(let m of [-1,1]){c.save();c.scale(1,m===1?1:-.62);if(m<0)c.globalAlpha=.32
+for(let i=0;i<15;i++){c.save();c.rotate((i%2?-1:1)*i*.097);let l=125+26*k(i*4)
+path('M0 0L-40 -85L0 -'+l+'L40 -85Z',grad(-l,0,'#ceffffde','#529ee7ad','#ffd9e4cc'),'#adf4ff',1.4)
+line(0,-l,15,-68,'#ffffffaa');line(15,-68,0,0,'#ffffffaa');c.restore()}
+glow(0,-28,65,'#fff5de');c.restore()}
+})}
+function mosaic(){
+let p=document.createElement('canvas');p.width=2400;p.height=3040
+let q=p.getContext('2d');q.drawImage(photo,493,194,528,669,0,0,2400,3040)
+let data=q.getImageData(0,0,2400,3040).data
+q.fillStyle='#120909';q.fillRect(0,0,2400,3040)
+let words='Te amo|I love you|Je t’aime|Ti amo|Eu te amo|Ich liebe dich|愛してる|사랑해|我爱你|Я тебя люблю|Ik hou van jou|Jag älskar dig|Jeg elsker deg|Jeg elsker dig|Rakastan sinua|Kocham cię|Miluji tě|Ľúbim ťa|Szeretlek|Te iubesc|Σ’ αγαπώ|Seni seviyorum|أحبك|دوستت دارم|मैं तुमसे प्यार करता हूँ|আমি তোমাকে ভালোবাসি|Aku cinta kamu|Saya cinta padamu|Mahal kita|Anh yêu em|Nakupenda|Ngiyakuthanda|Aloha wau iā ʻoe|T’estimo|Maite zaitut|Quérote|Tá grá agam duit|Rwy’n dy garu di|Ég elska þig|Ma armastan sind|Es tevi mīlu|Aš tave myliu|Я тебе кохаю|Обичам те|Volim te|Ljubim te|Те сакам|Të dua|Ես քեզ սիրում եմ|მიყვარხარ|Би чамд хайртай|Мен сені сүйемін|Men seni sevaman|Mən səni sevirəm|אני אוהב אותך|ฉันรักคุณ|நான் உன்னை காதலிக்கிறேன்|Mi amas vin|Te amo, mea cara|Inħobbok'.split('|')
+q.font='12px Georgia';let j=0
+for(let y=14;y<3040;y+=14)for(let x=0;x<2400;){
+let w=words[j++%words.length],a=q.measureText(w).width+5,v=data[4*((y-7)*2400+Math.min(2399,x+(a>>1)))]
+q.fillStyle='rgb('+v+','+v*.85+','+v*.69+')';q.fillText(w,x,y);x+=a}
+return p}
+function draw(el,id,t){
+seed=472;c=el.getContext('2d');c.setTransform(el.width/600,0,0,el.height/760,0,0)
+c.fillStyle=grad(0,760,'#080613',id===2?'#173b64':'#1c0f1b','#070712');c.fillRect(0,0,600,760)
+for(let i=0;i<220;i++)dot(R()*600,R()*760,R()*1.6,'#fff6dd88')
+if(id<2)flowers(t,id)
+else if(id<4)lake(t,id===3)
+else{portrait??=mosaic();local(300,380,Math.pow(23,1-ease((t-1)/9)),()=>c.drawImage(portrait,-300,-380,600,760))
+c.globalAlpha=1-ease((t-10)/2);c.fillStyle='#100708';c.fillRect(0,0,600,760*cl(1-t/1.5));c.globalAlpha=1}
+for(let i=0;i<52;i++){let x=600*R()+10*s(i+t),y=(760*R()+t*26)%760;dot(x,y,R()*2.6,id===0?'#ff9d98':'#ffefda99')}
+}
+let ids=['tulipanes','versos','cristal','hanabi','julie']
+function render(){
+cancelAnimationFrame(raf)
+let id=ids.indexOf(location.hash.slice(1)),lang='<a href="?lang='+(en?'es':'en')+location.hash+'">'+(en?'ES':'EN')+'</a>'
+if(id<0){
+document.body.innerHTML='<main><nav><small><img src="chibi.png" alt=""> J × J</small>'+lang+'</nav><header><small>YISUS × JULIE</small><h1>'+title.split(' ')[0]+' <i>'+title.split(' ')[1]+'</i></h1><p>'+L('Para cuando quieras flores y me quede un poquito lejos.','For the days you want flowers and I’m a little too far away.')+'</p></header><h2>'+L('Elige un regalo','Pick a gift')+'</h2><section>'+names.map((n,i)=>'<a href="#'+ids[i]+'"><canvas width="480" height="608"></canvas><article>'+n+' <b>↗</b></article></a>').join('')+'<aside></aside></section></main>'
+document.querySelectorAll('canvas').forEach((e,i)=>draw(e,i,i===3?3.11:12));return}
+document.body.innerHTML='<div id="show"><nav><a href="#">‹ '+L('Volver','Back')+'</a><em>'+names[id]+'</em>'+lang+'</nav><canvas width="900" height="1140"></canvas><output></output><progress max="12"></progress><footer><button id="pause"></button><button id="again">↻ '+L('Repetir','Replay')+'</button><button id="next">'+L('Siguiente','Next')+' ›</button></footer></div>'
+let $=x=>document.querySelector(x),paused=matchMedia('(prefers-reduced-motion: reduce)').matches,t=paused?12:0,last=0
+function frame(now){
+if(!paused)raf=requestAnimationFrame(frame)
+if(last&&now-last<32&&!paused)return
+if(!paused&&last)t+=Math.min(.12,(now-last)/1000)
+last=now;draw($('canvas'),id,t)
+$('progress').value=Math.min(12,t);$('output').textContent=t>=10?notes[id]:['Tulipa × 11','J × J','Aurora','花火','Te amo · I love you'][id]
+$('#pause').textContent=paused?L('Continuar','Resume'):L('Pausa','Pause')}
+function run(){cancelAnimationFrame(raf);last=0;frame(performance.now())}
+$('#pause').onclick=()=>{paused=!paused;run()}
+$('#again').onclick=()=>{paused=false;t=0;run()}
+$('#next').onclick=()=>location.hash=ids[(id+1)%5]
+run()}
+photo.onload=()=>{onhashchange=render;render()};photo.src='cafe.webp'
+</script></body></html>
