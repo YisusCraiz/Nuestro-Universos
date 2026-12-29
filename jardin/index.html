@@ -152,10 +152,14 @@ else if(id<4)lake(t,id===3)
 else{
 portrait??=mosaic()
 let reveal=ease((t-6.2)/3.8),zoom=1+15*(1-ease((t-.5)/8.5))
-local(300,380,zoom,()=>{
-c.globalAlpha=.08+.86*reveal;c.drawImage(photo,-300,-380,600,760)
-c.globalAlpha=1-.83*reveal;c.drawImage(portrait,-300,-380,600,760)
-})
+function crop(img,alpha){
+let w=img.width/zoom,h=img.height/zoom
+c.globalAlpha=alpha
+c.drawImage(img,(img.width-w)/2,(img.height-h)/2,w,h,0,0,600,760)
+}
+crop(photo,.08+.86*reveal)
+crop(portrait,1-.83*reveal)
+c.globalAlpha=1
 c.save();c.globalAlpha=1-ease((t-1)/2);c.fillStyle='#0c0c1cbb';c.fillRect(0,0,600,760)
 c.textAlign='center';c.fillStyle='#ffdfae';c.font='italic 60px Georgia';c.fillText('Te amo'.slice(0,Math.floor(t*7)),300,390);c.restore()
 if(reveal){c.save();c.globalAlpha=reveal;c.fillStyle=grad(590,760,'#07091600','#070916ed');c.fillRect(0,590,600,170);c.textAlign='center';c.font='italic 54px Georgia';c.fillStyle='#ffe3ae';c.fillText('Julissa',300,711);c.restore()}
@@ -172,12 +176,12 @@ document.querySelectorAll('canvas').forEach((e,i)=>draw(e,i,i===3?3.11:12));retu
 document.body.innerHTML='<div id="show"><nav><a href="#">‹ '+L('Volver','Back')+'</a><em>'+names[id]+'</em>'+lang+'</nav><canvas width="900" height="1140"></canvas><output></output><progress max="12"></progress><footer><button id="pause"></button><button id="again">↻ '+L('Repetir','Replay')+'</button><button id="next">'+L('Siguiente','Next')+' ›</button></footer></div>'
 let $=x=>document.querySelector(x),paused=matchMedia('(prefers-reduced-motion: reduce)').matches,t=paused?12:0,last=0
 function frame(now){
-if(!paused)raf=requestAnimationFrame(frame)
+if(!paused&&(id!==4||t<12))raf=requestAnimationFrame(frame)
 if(last&&now-last<32&&!paused)return
-if(!paused&&last)t+=Math.min(.12,(now-last)/1000)
+if(!paused&&last)t+=(now-last)/1000
 last=now;draw($('canvas'),id,t)
 $('progress').value=Math.min(12,t);$('output').textContent=t>=10?notes[id]:['Tulipa × 11','J × J','Aurora','花火','Te amo · I love you'][id]
-$('#pause').textContent=paused?L('Continuar','Resume'):L('Pausa','Pause')}
+$('#pause').disabled=id===4&&t>=12;$('#pause').textContent=paused?L('Continuar','Resume'):L('Pausa','Pause')}
 function run(){cancelAnimationFrame(raf);last=0;frame(performance.now())}
 $('#pause').onclick=()=>{paused=!paused;run()}
 $('#again').onclick=()=>{paused=false;t=0;run()}
