@@ -21,6 +21,14 @@ section{grid-template-columns:repeat(2,minmax(0,1fr))}section a:nth-child(n){gri
 section a:last-child canvas{width:49%;margin:0}section a:last-child article{flex:1;flex-wrap:wrap;font-size:21px}
 nav{margin-bottom:10px}h2{font-size:24px;margin:19px 0 13px}
 }
+section a:nth-child(n){grid-column:span 2}
+section a:first-child{grid-column:1/-1;display:flex;align-items:center;padding:0;background:linear-gradient(120deg,#0d152e,#182f58)}
+section a:first-child canvas{width:43%;max-width:300px;margin:0}
+section a:first-child article{flex:1;display:block;text-align:center;font-size:clamp(22px,4vw,46px);font-style:italic}
+section a:first-child article:before{content:'J × J  ·  11';display:block;color:#c9ddff;font:12px system-ui;letter-spacing:3px;margin-bottom:12px}
+section a:last-child{display:block;padding-bottom:18px}
+section a:last-child canvas{width:100%;margin-bottom:16px}
+@media(max-width:760px){section a:nth-child(n+2){grid-column:span 1}section a:last-child article{font-size:16px}article{overflow-wrap:anywhere}#show nav{font-size:13px}#show nav a{padding:9px}}
 </style><body><script>
 const en=new URLSearchParams(location.search).get('lang')==='en',L=(a,b)=>en?b:a
 document.documentElement.lang=en?'en':'es'
@@ -135,7 +143,7 @@ glow(0,-28,65,'#fff5de');c.restore()}
 function mosaic(){
 let p=document.createElement('canvas');p.width=1800;p.height=2280
 let q=p.getContext('2d')
-let words='Te amo|I love you|Je t’aime|Ti amo|Eu te amo|Ich liebe dich|愛してる|사랑해|我爱你|Я тебя люблю|Ik hou van jou|Jag älskar dig|Jeg elsker deg|Jeg elsker dig|Rakastan sinua|Kocham cię|Miluji tě|Ľúbim ťa|Szeretlek|Te iubesc|Σ’ αγαπώ|Seni seviyorum|أحبك|دوستت دارم|मैं तुमसे प्यार करता हूँ|আমি তোমাকে ভালোবাসি|Aku cinta kamu|Saya cinta padamu|Mahal kita|Anh yêu em|Nakupenda|Ngiyakuthanda|Aloha wau iā ʻoe|T’estimo|Maite zaitut|Quérote|Tá grá agam duit|Rwy’n dy garu di|Ég elska þig|Ma armastan sind|Es tevi mīlu|Aš tave myliu|Я тебе кохаю|Обичам те|Volim te|Ljubim te|Те сакам|Të dua|Ես քեզ սիրում եմ|მიყვარხარ|Би чамд хайртай|Мен сені сүйемін|Men seni sevaman|Mən səni sevirəm|אני אוהב אותך|ฉันรักคุณ|நான் உன்னை காதலிக்கிறேன்|Mi amas vin|Te amo, mea cara|Inħobbok'.split('|')
+let words=phrases.slice(0,60)
 q.font='15px Georgia';q.fillStyle='#fff';let j=0
 for(let y=15;y<p.height+16;y+=16)for(let x=-(y%37);x<p.width;){
 let w=words[j++%words.length];q.fillText(w,x,y);x+=q.measureText(w).width+5}
@@ -147,7 +155,8 @@ function draw(el,id,t){
 seed=472;c=el.getContext('2d');c.setTransform(el.width/600,0,0,el.height/760,0,0)
 c.fillStyle=grad(0,760,'#080613',id===2?'#173b64':'#1c0f1b','#070712');c.fillRect(0,0,600,760)
 for(let i=0;i<220;i++)dot(R()*600,R()*760,R()*1.6,'#fff6dd88')
-if(id<2)flowers(t,id)
+if(id>=5)chapter(id,t)
+else if(id<2)flowers(t,id)
 else if(id<4)lake(t,id===3)
 else{
 portrait??=mosaic()
@@ -167,12 +176,137 @@ if(reveal){c.save();c.globalAlpha=reveal;c.fillStyle=grad(590,760,'#07091600','#
 for(let i=0;i<52;i++){let x=600*R()+10*s(i+t),y=(760*R()+t*26)%760;dot(x,y,R()*2.6,id===0?'#ff9d98':'#ffefda99')}
 }
 let ids=['tulipanes','versos','cristal','hanabi','julie']
+const phrases='Te amo|I love you|Je t’aime|Ti amo|Eu te amo|Ich liebe dich|愛してる|사랑해|我爱你|Я тебя люблю|Ik hou van jou|Jag älskar dig|Jeg elsker deg|Jeg elsker dig|Rakastan sinua|Kocham cię|Miluji tě|Ľúbim ťa|Szeretlek|Te iubesc|Σ’ αγαπώ|Seni seviyorum|أحبك|دوستت دارم|मैं तुमसे प्यार करता हूँ|আমি তোমাকে ভালোবাসি|Aku cinta kamu|Saya cinta padamu|Mahal kita|Anh yêu em|Nakupenda|Ngiyakuthanda|Aloha wau iā ʻoe|T’estimo|Maite zaitut|Quérote|Tá grá agam duit|Rwy’n dy garu di|Ég elska þig|Ma armastan sind|Es tevi mīlu|Aš tave myliu|Я тебе кохаю|Обичам те|Volim te|Ljubim te|Те сакам|Të dua|Ես քեզ սիրում եմ|მიყვარხარ|Би чамд хайртай|Мен сені сүйемін|Men seni sevaman|Mən səni sevirəm|אני אוהב אותך|ฉันรักคุณ|நான் உன்னை காதலிக்கிறேன்|Mi amas vin|Te amo, mea cara|Inħobbok|Ek is lief vir jou|T’estimu|Ke a go rata|Ndiyakuthanda|Mo nifẹ rẹ|A hụrụ m gị n’anya|Ndagukunda|Ndinokuda|Aroha ahau ki a koe|Ou te alofa ia te oe|Я кахаю цябе|Мен сени сүйөм|હું તને પ્રેમ કરું છું|എനിക്ക് നിന്നെ ഇഷ്ടമാണ്|زه تا سره مینه لرم'.split('|')
+const additions=[
+['anillo','Tu corazón azul','Your blue heart','Julie, cuando te veo con el anillo que te regalé, me vuelvo a emocionar como el día que lo escogí.','Julie, every time I see you wearing that ring, I get as excited as the day I picked it out.'],
+['mariposa','Alas de medianoche','Midnight wings','Le pedí a una mariposa que te llevara flores. Se quedó contigo. La entiendo.','I asked a butterfly to bring you flowers. It stayed with you. I get it.'],
+['torre','La torre de los deseos','The wishing tower','Si ves dos luces que suben juntas, somos tú y yo.','If you see two lights floating up together, that’s us.'],
+['lirios','Lirios de luna','Moon lilies','Uno por tu sonrisa, otro por tu mirada y el último para mañana.','One for your smile, one for your eyes, and the last one for tomorrow.'],
+['latido','75 maneras','75 ways','Podría decirlo en 75 idiomas y tú igual me dirías «no, no, no» con esa sonrisa.','I could say it in 75 languages and you’d still smile and say “no, no, no.”'],
+['sakura','Cerezos bajo la luna','Moonlit blossoms','Algún día, Julie, quiero caminar contigo bajo los cerezos de Japón.','Someday, Julie, I want to walk under the cherry blossoms in Japan with you.'],
+['palabras','Un corazón de palabras','A heart of words','Hasta cuando me faltan las palabras, me sobra amor por ti.','Even when I run out of words, I never run out of love for you.'],
+['perlas','Perlas y mariposas','Pearls and butterflies','Como guardas hasta las flores marchitas, te hice unas que se quedan así para siempre.','You even keep the wilted flowers, so I made you some that will stay like this forever.']]
+for(let a of additions){ids.push(a[0]);names.push(a[en?2:1]);notes.push(a[en?4:3])}
+function star(x,y,r){local(x,y,r,()=>{glow(0,0,1.7,'#cdeaffaa');path('M0 -1L.12 -.12L.85 0L.12 .12L0 1L-.12 .12L-.85 0L-.12 -.12Z','#fffde5')})}
+function ring(t){
+glow(300,310,310,'#1550b060')
+local(300,417,1,()=>{
+c.scale(.91+.085*k(t*1.3),1)
+let metal=grad(-210,220,'#719ac7','#faffff','#8190b8','#26375c','#ffffff','#90afdc','#f3fbff')
+for(let d of [-1,1]){
+c.save();c.scale(d,1)
+for(let [r,w,color] of [[183,38,'#273352'],[185,32,metal],[196,3,'#edfaff'],[174,3,'#d4ebff']]){
+c.beginPath();c.arc(0,0,r,pi/2-pi*ease(t/4),pi/2);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+for(let j=0;j<38;j++){let a=pi/2-j*pi/38;if(t>j*.105){let x=185*k(a),y=185*s(a);dot(x,y,6,'#495985');dot(x,y,4,'#eefcff');if(j<18&&j%3===0)star(x,y,12*cl(s(t*3-j)))}}
+c.restore()}
+local(0,-186,ease((t-3.4)/2.7),()=>{
+let heart='M0 105C-34 68 -135 9 -107 -62C-90 -108 -32 -106 0 -65C32 -106 90 -108 107 -62C135 9 34 68 0 105Z'
+path(heart,'#122964',metal,26)
+c.save();c.clip(new Path2D(heart))
+for(let j=0;j<26;j++){let a=j*pi/13
+path('M0 4L'+155*k(a)+' '+155*s(a)+'L'+155*k(a+.25)+' '+155*s(a+.25)+'Z','hsl('+(214+10*k(j))+' 84% '+(34+17*s(j*7+t)+9*k(j*3))+'%)','#91e4ff70')}
+local(0,-3,.66,()=>path(heart,grad(-110,100,'#57ddff','#144fa4','#061246','#316ecf'),'#bddaff',2))
+c.restore()
+for(let j=0;j<48;j++){let a=j*pi/24,x=7.15*s(a)**3*16,y=-6.46*(13*k(a)-5*k(2*a)-2*k(3*a)-k(4*a))
+dot(x,y,4.5,'#edfbff');dot(x-1,y+1,2,'#98bae4')}
+star(67,-78,23+14*s(t*4));star(-91,18,16+8*k(t*4))
+})})
+c.save();c.globalAlpha=ease((t-6)/2);c.textAlign='center';c.fillStyle='#c5dcff';c.font='italic 36px Georgia';c.fillText('J × J',300,437);c.restore()
+}
+function butterfly(x,y,r,t){local(x,y,r,()=>{
+c.rotate(.28*s(t));for(let d of [-1,1]){c.save();c.scale(d*(.23+.77*Math.abs(k(t*4))),1)
+path('M0 0Q-6 -58 68 -64Q76 -20 32 1Q75 47 29 49Q8 48 0 0',grad(-64,50,'#d4fdff','#2982ed','#0c2260','#7ccfff'),'#e1faff',2)
+for(let i=0;i<6;i++){line(0,0,61-i*5,-59+10*i,'#d0faff99');dot(58-i*5,-54+i*9,2,'white')}
+line(0,0,12,-31,'#fff7e0',2);c.restore()}line(0,-14,0,22,'#ffe0a3',5)})}
+function bloom(x,y,r,type,angle){
+if(!r)return
+local(x,y,r,()=>{
+c.rotate(angle)
+let big=type<2,count=big?6:5
+for(let n=0;n<count;n++){
+c.rotate(2*pi/count);c.save();if(n%2)c.scale(.89,.87)
+let color=[['#87bcff','#183b81','#07163e','#a5daff'],['#ffffff','#d4e2ff','#98b7ea','#fff3be'],['#fff4fb','#ffb1ca','#d65884','#992742'],['#fffffa','#fff6db','#dbc498','#fff']][type]
+path(big?'M0 4C-23 -24 -54 -75 -5 -106C27 -79 49 -45 0 4':'M0 0C-75 -62 -34 -119 0 -86C44 -120 60 -42 0 0',grad(-105,0,...color),'#fcfeffcb',1.7)
+for(let j=-2;j<=2;j++)path('M0 0Q'+j*17+' -47 -4 -92',null,'#ffffff55',1.4)
+if(big)for(let j=0;j<14;j++)dot(27*s(j*7)*R(),-16-R()*41,1.4,'#fff6ceaf')
+c.restore()}
+for(let j=0;j<9;j++){let a=j*2.4;line(0,0,20*k(a),25*s(a),'#fff4c1',2);dot(20*k(a),25*s(a),3.6,'#ecac59')}
+glow(0,0,34,'#fff1a4aa')
+})}
+function garden(id,t){
+let solo=id===8,pink=id===10,pearl=id===12,n=solo?3:pink?26:pearl?74:8
+glow(295,285,342,pink?'#e1619066':pearl?'#db9b4e48':'#294b9d73')
+if(pink){glow(182,178,196,'#ffccd780');dot(182,178,109,grad(74,290,'#fff6e5','#bd819c'));for(let j=0;j<19;j++)local(R()*600,(R()*760+t*29)%760,.055,()=>{c.rotate(j+t);path('M0 0Q-86 -111 0 -141Q77 -63 0 0','#ffcede')})}
+let pts=[]
+for(let i=0;i<n;i++){
+let u=i*2.4,r=Math.sqrt((i+.3)/n),x=300+202*r*k(u),y=280+161*r*s(u)
+if(solo)[x,y]=[[296,196],[154,413],[452,453]][i]
+let size=solo?[1.49,1.07,.89][i]:pink?.36+.17*R():pearl?.14+.13*R():.85
+let a=ease((t-i/n*3)/2.3),X=300+(x-300)*a,Y=690+(y-690)*a
+line(300-(x-300)*.18,691,300,545,'#547968',solo?8:2)
+line(300,545,X,Y,'#83aa88',solo?8:2)
+if(i<14)local(300,solo?671:526,a,()=>{c.rotate((i%2?1:-1)*(.17+i*.07));path('M0 0Q-36 -97 4 -238Q46 -120 0 0',grad(-238,0,'#79b39e','#103a3a'),'#77ae8d')})
+pts.push([x,y,size*ease((t-2-i/n*4.8)/2),pink?2:pearl?3:i%2,u])}
+if(!solo){
+local(300,548,ease((t-1)/2),()=>{
+if(!pearl)path('M-266 -291Q0 -165 266 -291L51 2L88 124L-74 132L-47 0Z',grad(-300,136,'#a6c8fa58','#274271ee','#132552','#7183ab'),'#ffefd7',3)
+for(let j=-11;j<=11;j++)line(j*3,0,j*22,-245-Math.abs(j)*3,'#fbdfb67a')
+})}
+pts.sort((a,b)=>a[1]-b[1]).forEach(p=>bloom(...p))
+if(!solo)local(300,551,ease((t-6)/1.6),()=>{
+let satin=grad(-55,148,'#fff8e8',pearl?'#dbb475':'#7795ea','#fff8ea','#55528a')
+path('M0 0C-133 -133 -157 74 0 0C155 -135 152 78 0 0M0 0Q-92 75 -37 138M0 0Q82 75 51 156',null,satin,23);dot(0,0,19,satin);star(3,-6,17)})
+if(id===6||pearl)for(let i=0;i<(pearl?4:1);i++)butterfly(300+213*s(t*.65+i*1.65),128+i*83+43*k(t+i),ease((t-5-i*.4)/2)*(pearl?.6:.92),t+i)
+}
+function tower(t){
+glow(300,340,364,'#6640a588')
+let gold='#ffd597',stone=grad(85,650,'#525578','#1d1a30','#64465a')
+for(let j=0;j<30;j++){let x=R()*600,y=755-(R()*760+t*(20+R()*23))%760
+local(x,y,(.2+.6*R())*ease((t-j*.18)/2),()=>{glow(0,0,78,'#ff8938b0');path('M-17 -23H17L13 19H-13Z',grad(-23,19,'#c23b1d','#ffae49','#ffef94'),gold);line(-13,16,13,16,'#9f4721',3)})}
+local(300,673,ease(t/2),()=>{for(let d of [-1,1]){c.save();c.scale(d,1);path('M0 1Q103 -75 260 -21V28Q89 9 0 47Z',grad(-55,49,'#ffefb4','#b16c44','#392549'),gold,3);for(let j=0;j<6;j++)path('M0 '+(j*6)+'q107 -59 259 -19',null,'#ffda9180');c.restore()}})
+local(300,650,ease((t-1)/3),()=>{
+path('M-90 0L-70 -268L-127 -318V-471H127V-318L70 -268L90 0Z',stone,gold,3)
+for(let y=0;y<260;y+=22)line(-70,-y,70,-y,'#99819166')
+for(let i=-3;i<3;i++)path('M'+(i*43)+' -467Q'+(i*17)+' -530 0 -620Q'+((i+1)*17)+' -530 '+((i+1)*43)+' -467Z',grad(-620,-467,'#839aca','#25295b'),gold)
+star(0,-619,18);glow(0,-365,131,'#ffb447cb')
+path('M-58 -315V-387A58 58 0 0 1 58 -387V-315Z',grad(-445,-315,'#fff7b2','#ff9c36'),gold,6)
+for(let d of [-1,1]){dot(d*16,-372,13,'#301933');path('M'+(d*36)+' -316Q'+(d*30)+' -410 0 -339V-316Z','#301933')}
+for(let i=0;i<160;i++){let x=(i%2?1:-1)*(75+R()*21+12*k(i*.1)),y=-R()*323;dot(x,y,9,'#215245');if(i%4===0)bloom(x,y,.084,2,i)}
+for(let j=0;j<32;j++){
+c.save();c.setLineDash([330*ease((t-4)/4),600]);path('M'+(j-16)+' -315C-143 -185 131 -154 '+(j-28)+' 1',null,j%2?gold:'#c38941',2);c.restore()}
+})}
+function love(t,solid){
+glow(300,358,295,solid?'#b0367855':'#ea293736')
+let pulse=1+.035*Math.max(0,s(t*4))**6
+local(300,365,pulse,()=>{
+c.textAlign='center'
+for(let i=0;i<(solid?340:75);i++){
+let a=i*2.4,r=solid?Math.sqrt(R()):.74+.24*R(),u=solid?a:2*pi*i/75
+let f=ease((t-i/(solid?49:11))/2.2)
+if(!f)continue
+let x=14*r*16*s(u)**3,y=-14*r*(13*k(u)-5*k(2*u)-2*k(3*u)-k(4*u))
+c.globalAlpha=f*(solid?.55+.43*k(i+t):1)
+c.fillStyle=solid?['#ffadcf','#ffeaf4','#ff82b6'][i%3]:['#ff6678','#ffb399','#ff414e'][i%3]
+c.font=(solid?14:13)+'px Georgia'
+c.fillText(phrases[i%75],x*f+425*k(a)*(1-f),y*f+440*s(a)*(1-f),solid?81:67)
+}
+c.globalAlpha=1
+if(!solid){c.fillStyle='#ffe5cb';c.font='italic 38px Georgia';c.fillText('Julissa'.slice(0,Math.max(0,Math.floor((t-7)*4))),0,16)}
+for(let i=0;i<20;i++)star(255*k(i*2.4),228*s(i*2.4),11*cl(s(t*2+i)))
+})}
+function chapter(id,t){
+if(id===5)ring(t)
+else if(id===7)tower(t)
+else if(id===9||id===11)love(t,id===11)
+else garden(id,t)
+}
+
 function render(){
 cancelAnimationFrame(raf)
 let id=ids.indexOf(location.hash.slice(1)),lang='<a href="?lang='+(en?'es':'en')+location.hash+'">'+(en?'ES':'EN')+'</a>'
 if(id<0){
-document.body.innerHTML='<main><nav><small><img src="chibi.png" alt=""> J × J</small>'+lang+'</nav><header><div><small>YISUS × JULIE</small><h1>'+title.split(' ')[0]+' <i>'+title.split(' ')[1]+'</i></h1><p>'+L('Para cuando quieras flores y me quede un poquito lejos.','For the days you want flowers and I’m a little too far away.')+'</p></div><img src="duo.webp" alt="Yisus × Julie"></header><h2>'+L('Elige un regalo','Pick a gift')+'</h2><section>'+names.map((n,i)=>'<a href="#'+ids[i]+'"><canvas width="480" height="608"></canvas><article>'+n+' <b>↗</b></article></a>').join('')+'</section></main>'
-document.querySelectorAll('canvas').forEach((e,i)=>draw(e,i,i===3?3.11:12));return}
+document.body.innerHTML='<main><nav><small><img src="chibi.png" alt=""> J × J</small>'+lang+'</nav><header><div><small>YISUS × JULIE</small><h1>'+title.split(' ')[0]+' <i>'+title.split(' ')[1]+'</i></h1><p>'+L('Para cuando quieras flores y me quede un poquito lejos.','For the days you want flowers and I’m a little too far away.')+'</p></div><img src="duo.webp" alt="Yisus × Julie"></header><h2>'+L('Elige un regalo','Pick a gift')+'</h2><section>'+[5,6,7,8,9,10,11,12,0,1,2,3,4].map(i=>'<a data-id="'+i+'" href="#'+ids[i]+'"><canvas width="480" height="608"></canvas><article>'+names[i]+' <b>↗</b></article></a>').join('')+'</section></main>'
+document.querySelectorAll('canvas').forEach(e=>{let i=+e.parentNode.dataset.id;draw(e,i,i===3?3.11:12)});return}
 document.body.innerHTML='<div id="show"><nav><a href="#">‹ '+L('Volver','Back')+'</a><em>'+names[id]+'</em>'+lang+'</nav><canvas width="900" height="1140"></canvas><output></output><progress max="12"></progress><footer><button id="pause"></button><button id="again">↻ '+L('Repetir','Replay')+'</button><button id="next">'+L('Siguiente','Next')+' ›</button></footer></div>'
 let $=x=>document.querySelector(x),paused=matchMedia('(prefers-reduced-motion: reduce)').matches,t=paused?12:0,last=0
 function frame(now){
@@ -180,12 +314,12 @@ if(!paused&&(id!==4||t<12))raf=requestAnimationFrame(frame)
 if(last&&now-last<32&&!paused)return
 if(!paused&&last)t+=(now-last)/1000
 last=now;draw($('canvas'),id,t)
-$('progress').value=Math.min(12,t);$('output').textContent=t>=10?notes[id]:['Tulipa × 11','J × J','Aurora','花火','Te amo · I love you'][id]
+$('progress').value=Math.min(12,t);$('output').textContent=t>=10?notes[id]:['Tulipa × 11','J × J','Aurora','花火','Te amo · I love you'][id]||names[id]
 $('#pause').disabled=id===4&&t>=12;$('#pause').textContent=paused?L('Continuar','Resume'):L('Pausa','Pause')}
 function run(){cancelAnimationFrame(raf);last=0;frame(performance.now())}
 $('#pause').onclick=()=>{paused=!paused;run()}
 $('#again').onclick=()=>{paused=false;t=0;run()}
-$('#next').onclick=()=>location.hash=ids[(id+1)%5]
+$('#next').onclick=()=>location.hash=ids[(id+1)%ids.length]
 run()}
 photo.onerror=()=>{photo.onerror=null;photo.src='cafe.webp'};photo.onload=()=>{onhashchange=render;render()};photo.src='julie.webp'
 </script></body></html>
