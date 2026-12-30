@@ -378,10 +378,10 @@ c.restore()
 
 function render(){
 cancelAnimationFrame(raf)
-let id=ids.indexOf(location.hash.slice(1)),lang='<a href="?v=5&lang='+(en?'es':'en')+location.hash+'">'+(en?'ES':'EN')+'</a>'
+let id=ids.indexOf(location.hash.slice(1)),lang='<a href="?v=7&lang='+(en?'es':'en')+location.hash+'">'+(en?'ES':'EN')+'</a>'
 if(id<0){
 document.body.innerHTML='<main><nav><small><img src="chibi.png" alt=""> J × J</small>'+lang+'</nav><header><div><small>YISUS × JULIE</small><h1>'+title.split(' ')[0]+' <i>'+title.split(' ')[1]+'</i></h1><p>'+L('Para cuando quieras flores y me quede un poquito lejos.','For the days you want flowers and I’m a little too far away.')+'</p></div><img src="duo.webp" alt="Yisus × Julie"></header><h2>'+L('Elige un regalo','Pick a gift')+'</h2><section>'+order.map(i=>'<a data-id="'+i+'" href="#'+ids[i]+'"><canvas width="480" height="608"></canvas><article>'+names[i]+' <b>↗</b></article></a>').join('')+'</section></main>'
-document.querySelectorAll('canvas').forEach(e=>{let i=+e.parentNode.dataset.id;draw(e,i,i===3?3.11:12)});return}
+document.querySelectorAll('canvas').forEach(e=>{let i=+e.parentNode.dataset.id;draw(e,i,i===3?3.11:12)});window.dispatchEvent(new Event('garden-ready'));return}
 document.body.innerHTML='<div id="show"><nav><a href="#">‹ '+L('Volver','Back')+'</a><em>'+names[id]+'</em>'+lang+'</nav><canvas width="900" height="1140"></canvas><output></output><progress max="12"></progress><footer><button id="pause"></button><button id="again">↻ '+L('Repetir','Replay')+'</button><button id="next">'+L('Siguiente','Next')+' ›</button></footer></div>'
 let $=x=>document.querySelector(x),paused=matchMedia('(prefers-reduced-motion: reduce)').matches,t=paused?12:0,last=0
 function frame(now){

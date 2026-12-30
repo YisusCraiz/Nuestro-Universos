@@ -1,6 +1,6 @@
 'use strict'
 const titles=[
-['La luz de mi universo','The light of my universe'],['Pulsera de estrellas','Bracelet of stars'],['Nuestro otoño','Our autumn'],['Rosas para siempre','Forever roses'],['El universo en tus ojos','A universe in your eyes'],['Dibujándote','Drawing you'],['Mi obra de arte','My work of art'],['Love.exe','Love.exe'],['Nuestro hilo rojo','Our red thread'],['Constelación Julissa','Constellation Julissa'],['11,111 partículas','11,111 particles'],['Entre dos mundos','Between two worlds']]
+['La luz de mi universo','The light of my universe'],['Pulsera de estrellas','Bracelet of stars'],['Nuestro otoño','Our autumn'],['Rosas para siempre','Forever roses'],['El universo en tus ojos','A universe in your eyes'],['Dibujándote','Drawing you'],['Mi obra de arte','My work of art'],['Love.exe','Love.exe'],['Un beso en papel','A kiss on paper'],['Nuestra constelación','Our constellation'],['11,111 partículas','11,111 particles'],['Entre dos mundos','Between two worlds']]
 const lines=[
 ['Toca el lirio para encenderlo.','Tap the lily to light it up.','Julie, hasta en mis noches más oscuras eres mi luz.','Julie, even on my darkest nights, you’re my light.'],
 ['Toca cada cuenta. Escondí 32 razones.','Tap each bead. I hid 32 reasons.','Elegí cada cuenta pensando en ti. Toca una.','I picked each bead thinking of you. Tap one.'],
@@ -10,7 +10,7 @@ const lines=[
 ['Trazo a trazo…','Stroke by stroke…','Si me dejas, te dibujo en todos mis cuadernos.','I’d draw you in every notebook I own.'],
 ['Mantén pulsado para ver cada corazón.','Press and hold to see each heart.','¿Ves esos corazones? Todos son tuyos.','See those hearts? Every one is yours.'],
 ['Ejecutando love.exe…','Running love.exe…','Resultado para siempre. Te amo, Julie.','Result saved forever. I love you, Julie.'],
-['Un solo trazo para los dos.','One continuous line for two.','No importa la distancia, siempre encuentro el camino a ti.','No matter the distance, I always find my way to you.'],
+['Toca para soltar corazones.','Tap to scatter hearts.','Si pudiera, me quedaría cinco minutos más en ese beso.','I’d stay in that kiss for five more minutes.'],
 ['Uniendo estrellas…','Connecting stars…','Si me pierdo, ya sé qué constelación buscar.','If I get lost, I know which constellation to look for.'],
 ['11,111 puntos de luz.','11,111 points of light.','Desde aquel 11, mi número favorito tiene tu sonrisa.','Ever since that 11th, my favorite number has your smile.'],
 ['Mitad píxeles, mitad lápiz.','Half pixels, half pencil.','En cualquier versión de mi mundo te elegiría a ti.','In every version of my world, I’d choose you.']]
@@ -29,7 +29,9 @@ return pending[key]}
 function reset(i){
 active=i;cancelAnimationFrame(frame);turn++;root.replaceChildren();root.id=i<0?'gallery':'stage';root.className='';root.style.cssText=i<0?'':'max-width:none'
 document.documentElement.lang=en?'en':'es';touch={x:240,y:290,held:false,time:-20};window.scrollTo(0,0);return turn}
+let returnMain
 function gallery(){
+if(returnMain){reset(-1);return returnMain()}
 let token=reset(-1)
 root.innerHTML='<nav><small>J × J  /  12</small></nav><h1>'+L('Programé mis <i>recuerdos contigo</i>','I coded <i>our memories</i>')+'</h1><p>'+L('Para Julie, de tu programador favorito.','For Julie, from your favorite programmer.')+'</p><section></section>'
 $('nav').append(make('button',en?'ES':'EN',()=>{en=!en;gallery()}))
@@ -48,7 +50,7 @@ try{await prepare(i)}catch{if(turn!==token)return;out.textContent=L('Abre este r
 if(turn!==token)return
 let pause=make('button','',()=>{paused=!paused;run()})
 $('footer').append(pause,make('button',L('Repetir','Replay'),()=>{at=0;paused=false;touch.time=-20;run()}),make('button','</>',()=>{pre.hidden=!pre.hidden}),make('button',L('Siguiente ›','Next ›'),()=>play((i+1)%12)))
-pre.textContent=(i===6||i===7||i>=10?portrait:scenes[i]).toString()
+pre.textContent=(i===7?binary:i===6||i>=10?portrait:scenes[i]).toString()
 pre.style.tabSize=2
 $('footer').children[2].setAttribute('aria-label',L('Ver cómo te programé','See how I coded you'))
 function loop(now){
@@ -70,3 +72,17 @@ document.onkeydown=e=>{if(e.key==='Escape')root.classList.remove('full')}
 run()}
 window.startPixels=read=>{loader=read;gallery()}
 if(parent===window)gallery()
+
+window.connectGallery=(read,back)=>{
+loader=read;returnMain=back
+return (list,english,open)=>{
+en=english
+titles.forEach((pair,i)=>{
+let a=document.createElement('a'),el=document.createElement('canvas')
+a.href='#memory-'+i;a.className='memory';el.width=384;el.height=480
+let name=make('article',pair[+en]);name.append(make('b','↗'));a.append(el,name);list.append(a)
+a.onclick=e=>{e.preventDefault();open();play(i)}
+prepare(i).then(()=>{if(el.isConnected){let old=touch;touch={time:-20,held:false};try{draw(el,i,22)}finally{touch=old}}}).catch(()=>{el.remove();name.title=L('Toca para volver a cargar','Tap to reload')})
+})
+}
+}
