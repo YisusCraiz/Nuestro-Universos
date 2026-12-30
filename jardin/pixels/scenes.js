@@ -40,7 +40,7 @@ if(touch.time>=0){let i=Math.round((Math.atan2(touch.y-243,touch.x-240)/TAU+.75)
 label(L(reasons[i][0],reasons[i][1]),240,244,17)}
 }
 const reasons='Tus ojos/Your eyes|Tu risa/Your laugh|Tu paciencia/Your patience|Tu voz/Your voice|Tus abrazos/Your hugs|Tu ternura/Your tenderness|Tu sentido del humor/Your humor|Tus ocurrencias/Your little surprises|Tu honestidad/Your honesty|Tus mensajes/Your texts|Tus besos/Your kisses|Tu curiosidad/Your curiosity|Tu mirada/Your gaze|Tu confianza/Your trust|Tu forma de bailar/The way you dance|Tu compañía/Your company|Tus bromas/Your jokes|Cómo me escuchas/How you listen|Tu valentía/Your courage|Tus buenos días/Your good mornings|Cómo me cuidas/How you care for me|Tus detalles/Your thoughtfulness|Tu pelo/Your hair|Tu sonrisa/Your smile|Nuestras llamadas/Our calls|Tus sueños/Your dreams|Tu «no, no, no»/Your “no, no, no”|Cómo tomas mi mano/How you hold my hand|Tus historias/Your stories|Tu dulzura/Your sweetness|Tu manera de querer/How you love|Ser tú/Being you'.split('|').map(v=>v.split('/'))
-const rects={kiss:[0,0,1229,1536],close:[67,30,1100,1375],homekiss:[183,199,900,1125],hug:[227,253,870,1088],fall:[0,307,691,921],rose:[0,307,691,920],smile:[0,423,691,690],ink:[0,0,1536,1152],eyes:[14,387,653,234]}
+const rects={kiss:[0,0,1229,1536],close:[67,30,1100,1375],homekiss:[183,199,900,1125],hug:[242,258,848,1060],fall:[0,307,691,921],rose:[0,307,691,920],smile:[0,423,691,690],ink:[0,0,1536,1152],eyes:[14,387,653,234]}
 function sample(key,w,h,band=0){
 let id=[key,w,h,band].join()
 if(!maps.has(id)){
@@ -94,68 +94,119 @@ stroke(x,y,x+f*3,y-f*(1+3*p.v),'rgba(48,29,28,'+(1-p.light)*f+')',.7+1.3*(1-p.li
 star(248,270,4+4*S(t));label('Yisus × Julie'.slice(0,Math.floor(13*ease((t-17)/3))),330,511,21,'#583329')
 }
 function heart(col){shape('M0 8C-20 -5 -4 -12 0 -5C5 -12 19 -5 0 8',col)}
-function portrait(mode){
-if(mode===7)return binary()
-let particles=mode===10,zoom=touch.held?1.48:1
-let w=particles?101:mode===6?68:180,h=particles?110:mode===6?w:225
-let data=sample(refs[mode],w,h),step=440/w
+function portrait(){
+let zoom=touch.held?1.68:1
 group(240,295,zoom,()=>{
-if(mode===11){c.fillStyle='#fae5cc';c.fillRect(0,-275,220,550)}
-for(let i=0;i<data.length+(particles?1:0);i++){
-let p=data[i%data.length],x=(p.x+.5)*step-220,y=(p.y+.5)*(mode===6?440:550)/h-(mode===6?220:275)
-if(i===data.length)x=y=0
-let f=1-ease((t-9*p.v)/9),angle=p.u*TAU+t*.65
-if(mode===6){
+for(let p of sample('smile',68,68)){
+let x=(p.x-33.5)*440/68,y=(p.y-33.5)*440/68,f=1-ease((t-9*p.v)/9),angle=p.u*TAU+t*.65
 group(x+f*350*C(angle),y+f*350*S(angle),.43*(1-.7*f),()=>{c.rotate(f*angle);heart(p.color)})
-}else if(mode===11){
-let ink=clamp((.81-p.light)*2.25)
-if(x<0){c.fillStyle='hsl(212 55% '+(13+ink*77)+'%)';c.fillRect(x-1.25,y-f*590,step+.2,step+.2)}
-else if(ink>.05)stroke(x+500*f,y,x+500*f+3,y-3,'#513328',2.35*ink)
-}else{
-let ink=clamp((.82-p.light)*2.4)
-circle(x+f*420*C(angle),y+f*420*S(angle),.62+2.31*ink+.15*S(t+p.u*9),ink>.55?'#fff3d2':ink>.23?'#eca581':'#734d61')
-}
 }})
-if(particles)label('11,111  ·  J × J',240,586,15)
 }
+function print(text,x,y,size,color,align='center'){
+ c.font='bold '+size+'px monospace';c.textAlign=align;c.fillStyle=color;c.fillText(text,x,y,450)
+}
+function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
 function binary(){
-c.font='14px monospace';c.fillStyle='#6df4b4';c.fillText('> love.exe --for Julie'.slice(0,Math.floor(t*9)),22,43)
-c.textAlign='center';c.font='bold 11px monospace'
-for(let j=0;j<42;j++)for(let i=0;i<46;i++){
-let x=(i-22.5)/16,y=(21-j)/15,v=(x*x+y*y-1)**3-x*x*y**3
-let a=ease((t-2-8*R(i*100+j))/6)
-if(v>0&&a===1)continue
-c.fillStyle=v<0&&a>.7?(v>-.09?'#ffcada':'#ff537e'):'rgba(107,245,194,'+(1-a)+')'
-c.fillText((i+j+Math.floor(4*t))%2?'1':'0',15+i*10,92+j*11-(1-a)*510)}
-label('J × J'.slice(0,Math.floor(ease((t-15)/4)*5)),240,548,27)
+ box(0,0,W,H,'#101127')
+ const bonus=t-touch.time<4
+ for(let j=0;j<41;j++){
+  let y=(j*41+t*(15+R(j)*52))%580
+  for(let n=0;n<6;n++)print((j+n)%2,10+j*12,y-12*n,10,'#62efce28')
+ }
+ box(22,43,436,510,'#494775');box(17,37,436,510,'#a1a1d9');box(23,43,424,498,'#1a193c')
+ box(34,56,400,38,'#494775');print('J×J  /  LOVE.EXE',48,81,17,'#fff2cb','left')
+ for(let j=0;j<3;j++)box(375+j*19,68,11,11,['#72efcc','#ffda93','#ff829c'][j])
+ const script=['> connect("Yisus", "Julie")','> distance = 0','> '+L('¿Cinco minutos más?','Five more minutes?')]
+ script.forEach((line,i)=>print(line.slice(0,Math.floor(32*ease((t-i*4)/3))),52,130+i*29,17,i===2?'#ffb0cb':'#7ceccc','left'))
+ for(let i=0;i<22;i++){
+ let x=40+i*18
+ if(t>i*.32){box(x,394,17,10,'#78efd0');box(x,405,17,8,'#39578e');print(i%2,x+8,430,11,'#6da2ce')}
+ }
+ const boy=['   hh hh   ',' hhhhhhhhh ','hhhhhhhhhhh','hhhhhhhhhhh',' hfffffffh ',' ggggfgggg ',' gfegfgefg ',' ffffffff  ','  fffmfff  ','   wwwww   ','  wwwwwww  ','  fwwwwwf  ','  fbbbbbf  ','   bb bb   ','   bb bb   ','  www www  ']
+ const girl=['   hhhhh   ','  hhhhhhh  ',' hhhhhhhhh ',' hhffhhfhh ',' hhfffffhh ','hggggfggggh','hgfegfgefgh','hfffffffffh','hhfffmfffhh','hhhdddddhhh','hhdddddddhh','hhfdddddfhh','hhfdddddfhh','hhdddddddhh','   ff ff   ','  www www  ']
+ let f=ease((t-4)/9)
+ for(let side of [-1,1]){
+ let x=240+side*(133-f*88),y=264-(bonus?22*Math.abs(S(5*t)):f<1?4*Math.abs(S(7*t)):1.8*S(3*t))
+ let colors={h:side<0?'#654038':'#a86044',g:side<0?'#0a0c17':'#ded3fa',f:'#ffcc9f',e:'#251721',w:'#fff8eb',m:'#c15661',d:'#3c60bb',b:'#4e496f'}
+ ;(side<0?boy:girl).forEach((row,j)=>[...row].forEach((v,i)=>{if(colors[v])box(x+(i-5.5)*8,y+j*8,8,8,colors[v])}))
+ print(side<0?'YISUS':'JULIE',x,y-13,13,'#fff0cf')
+ }
+ if(f===1)group(240,222,1.3+.13*S(5*t),()=>heart('#ff6d89'))
+ if(bonus)for(let j=0;j<11;j++)group(65+R(j)*350,360-((t-touch.time)*95+j*13)%265,.65,()=>heart('#ff93b6'))
+ print(bonus?' + 05:00  ♡':t<13?'[ '+Math.floor(100*f)+'% ]':'PLAYER 1  +  PLAYER 2',235,489,18,'#ffce88')
 }
 function kiss(){
-c.fillStyle='#f5e8d8';c.fillRect(0,0,W,H)
-let age=t-touch.time
-for(let p of sample('kiss',256,320)){
-let x=10+p.x*1.8,y=12+p.y*1.8
-let d=Math.hypot(x-251,y-155)
-let f=ease((t-d/34-3*p.u)/3),ink=clamp((.86-p.light)*1.85)
-if(f*ink<.04)continue
-c.fillStyle='rgba(62,33,39,'+f*ink+')';c.fillRect(x,y,1.95,1.95)}
-for(let j=0;j<16;j++){
-let u=age<3?age/3:(t/5+j*.37)%1
-if(t<4&&age>3)continue
-group(250+u*(R(j)-.5)*386,154-u*(88+R(j+1)*149),Math.sin(Math.PI*u)*(.4+R(j)),()=>heart('#be4566'))}
-label('J × J',240,574,17,'#774639')
+ box(0,0,W,H,'#5e2636')
+ box(15,14,450,573,'#fff0d7')
+ for(let j=0;j<44;j++)for(let x of [16,464])circle(x,19+j*13,3,'#5e2636')
+ let age=t-touch.time
+ for(let p of sample('kiss',256,320)){
+ let x=39+p.x*1.56,y=37+p.y*1.56,d=Math.hypot(x-249,y-161)
+ let f=ease((t-d/31-3*p.u)/3),ink=clamp((.86-p.light)*2.1)
+ if(f*ink<.035)continue
+ c.globalAlpha=f*ink;box(x,y,1.69,1.69,'#442332')
+ }
+ c.globalAlpha=1
+ for(let j=0;j<13;j++){
+ let u=age<3?age/3:(t/6+j*.37)%1
+ if(t<4&&age>3)continue
+ group(249+u*(R(j)-.5)*340,161-u*(73+R(j+1)*113),Math.sin(Math.PI*u)*(.5+R(j)),()=>heart('#be4566'))}
+ label(L('Para mi Julie','For my Julie'),158,554,24,'#803445')
+ group(397,519,ease((t-15)/3),()=>{
+ for(let j=0;j<18;j++)circle(29*C(j*.349),29*S(j*.349),10,'#972d42')
+ circle(0,0,33,'#fa8b74');circle(0,0,31,'#8a1b3a');label('J×J',0,6,20,'#ffcd92')})
+ if(age<3){c.globalAlpha=1-ease((age-2)/1);box(61,399,358,64,'#772238');label(L('Un beso más, ¿sí?','One more kiss?'),240,440,24);c.globalAlpha=1}
 }
 function sky(){
-let data=sample('close',190,238),prev
-for(let i=0;i<data.length;i++){
-let p=data[i],ink=clamp((.80-p.light)*2.3)
-if(ink<.14||t<15*p.v)continue
-let x=21+p.x*2.3,y=27+p.y*2.3
-if(prev&&x-prev.x<9&&x>prev.x)stroke(prev.x,prev.y,x,y,'#749ff57a',.65)
-circle(x,y,.35+1.1*ink,i%4?'#a8caff':'#fff2cd')
-if(i%191===0)star(x,y,3+3*S(t+i))
-prev={x,y}}
+ const spin=t*.022+(touch.held?(touch.x-240)*.009:0)
+ shine(240,284,230,'#144a7e')
+ for(let r of [204,212,225]){c.strokeStyle='#96cfec80';c.lineWidth=1;c.beginPath();c.arc(240,284,r,0,TAU);c.stroke()}
+ for(let j=0;j<120;j++){
+ let a=TAU*j/120+spin,l=j%10?218:211
+ stroke(240+l*C(a),284+l*S(a),240+225*C(a),284+225*S(a),j%10?'#76aedc':'#ffeab0')}
+ let prev
+ for(let p of sample('close',190,238)){
+ let ink=clamp((.79-p.light)*2.3)
+ if(ink<.14||t<15*p.v)continue
+ let x=42+p.x*2.06,y=90+p.y*2.06
+ if((x-240)**2+(y-284)**2>201**2)continue
+ if(prev&&x-prev.x<7&&x>prev.x)stroke(prev.x,prev.y,x,y,'#749ff573',.7)
+ circle(x,y,.28+1.03*ink,p.u>.75?'#9ed6fc':'#fff6e0')
+ prev={x,y}}
+ for(let i=0;i<11;i++){
+ let u=TAU*i/11+spin,x=240+211*C(u),y=284+211*S(u)
+ star(x,y,6+3*S(t*2+i));if(i===0){shine(x,y,23);star(x,y,14)}}
+ print('J × J    ·    11',240,39,16,'#e6c28c')
+ label(L('Nuestra órbita','Our orbit'),240,558,23)
 }
-const scenes=[swan,bracelet,fall,roses,eyes,sketch,()=>portrait(6),()=>portrait(7),kiss,sky,()=>portrait(10),()=>portrait(11)]
+function gold(){
+ let pts=sample('homekiss',101,110),age=t-touch.time
+ box(0,0,W,H,'#230f24')
+ for(let n=0;n<7;n++){let y=40+n*84;stroke(0,y,480,y+40,'#77314b33')}
+ for(let i=0;i<11111;i++){
+ let p=pts[i%pts.length],x=23+p.x*4.34,y=22+p.y*4.85
+ if(i===11110){x=240;y=285}
+ let f=ease((t-p.v*12)/6),u=TAU*p.u+1.7*t,dist=Math.hypot(x-touch.x,y-touch.y)
+ let wave=age<3?Math.exp(-(((dist-age*179)/32)**2))*29:0
+ let ink=clamp((.81-p.light)*1.85)
+ circle(x*f+(240+205*C(u))*(1-f)+wave*C(u),y*f+(285+230*S(u*2))*(1-f)+wave*S(u),.55+2.16*ink+.12*S(t*2+i),ink>.76?'#fff8dc':ink>.52?'#ffd492':ink>.31?'#f9a465':ink>.15?'#bd6667':'#784064')
+ }
+ print(String(Math.floor(11111*ease(t/18))).padStart(5,'0')+'  /  11,111',240,580,16,'#ffdc94')
+}
+function worlds(){
+ let split=touch.time>=0?Math.max(16,Math.min(464,touch.x)):240+163*S(t*.37)*Math.max(0,1-t/20)
+ box(0,0,split,H,'#0b2750');box(split,0,W-split,H,'#f5e0c4')
+ for(let p of sample('hug',192,240)){
+ let x=p.x*2.5,y=p.y*2.5,ink=clamp((.81-p.light)*2.3),f=ease((t-10*p.v)/7)
+ if(ink<.04)continue;ink*=ease((Math.hypot(x*.85,y)-205)/50)
+ if(x<split){c.globalAlpha=ink;box(x,y-(1-f)*610,2.4,2.4,'#dbffff')}
+ else{c.globalAlpha=ink*f;stroke(x,y,x+2,y-2,'#53302a',2.65)}
+ }
+ c.globalAlpha=1
+ stroke(split,0,split,H,'#eba746',2)
+ circle(split,473,17,'#8b472e');print('‹ ›',split,478,14,'#ffebcd')
+}
+const scenes=[swan,bracelet,fall,roses,eyes,sketch,portrait,binary,kiss,sky,gold,worlds]
 const refs=[null,null,'fall','rose','eyes','ink','smile',null,'kiss','close','homekiss','hug']
 function draw(canvas,id,time){
 c=canvas.getContext('2d');t=time;c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);c.save()
@@ -163,6 +214,7 @@ c.fillStyle='#070e20';c.fillRect(0,0,W,H)
 shine(240,298,310,'#173061')
 for(let i=0;i<130;i++)circle(R(i)*480,R(i+333)*600,.4+R(i*3),'#fff4d288')
 scenes[id]()
-let a=clamp(1-(t-touch.time)/1.3)
+let a=id>=7?0:clamp(1-(t-touch.time)/1.3)
 if(a)for(let i=0;i<24;i++)star(touch.x+110*(1-a)*C(i*2.4),touch.y+110*(1-a)*S(i*2.4),a*6)
 c.restore()}
+

@@ -1,6 +1,6 @@
 'use strict'
 const titles=[
-['La luz de mi universo','The light of my universe'],['Pulsera de estrellas','Bracelet of stars'],['Nuestro otoño','Our autumn'],['Rosas para siempre','Forever roses'],['El universo en tus ojos','A universe in your eyes'],['Dibujándote','Drawing you'],['Mi obra de arte','My work of art'],['Love.exe','Love.exe'],['Un beso en papel','A kiss on paper'],['Nuestra constelación','Our constellation'],['11,111 partículas','11,111 particles'],['Entre dos mundos','Between two worlds']]
+['La luz de mi universo','The light of my universe'],['Pulsera de estrellas','Bracelet of stars'],['Nuestro otoño','Our autumn'],['Rosas para siempre','Forever roses'],['El universo en tus ojos','A universe in your eyes'],['Dibujándote','Drawing you'],['Mi obra de arte','My work of art'],['Love.exe · Cinco minutos','Love.exe · Five minutes'],['Un beso en papel','A kiss on paper'],['Nuestra constelación','Our constellation'],['11,111 chispas de ámbar','11,111 amber sparks'],['Un abrazo, dos mundos','One hug, two worlds']]
 const lines=[
 ['Toca el lirio para encenderlo.','Tap the lily to light it up.','Julie, hasta en mis noches más oscuras eres mi luz.','Julie, even on my darkest nights, you’re my light.'],
 ['Toca cada cuenta. Escondí 32 razones.','Tap each bead. I hid 32 reasons.','Elegí cada cuenta pensando en ti. Toca una.','I picked each bead thinking of you. Tap one.'],
@@ -9,11 +9,11 @@ const lines=[
 ['Cinco miradas, un universo.','Five glances, one universe.','Busqué el universo entero y lo encontré en tus ojos.','I searched the universe and found it in your eyes.'],
 ['Trazo a trazo…','Stroke by stroke…','Si me dejas, te dibujo en todos mis cuadernos.','I’d draw you in every notebook I own.'],
 ['Mantén pulsado para ver cada corazón.','Press and hold to see each heart.','¿Ves esos corazones? Todos son tuyos.','See those hearts? Every one is yours.'],
-['Ejecutando love.exe…','Running love.exe…','Resultado para siempre. Te amo, Julie.','Result saved forever. I love you, Julie.'],
-['Toca para soltar corazones.','Tap to scatter hearts.','Si pudiera, me quedaría cinco minutos más en ese beso.','I’d stay in that kiss for five more minutes.'],
-['Uniendo estrellas…','Connecting stars…','Si me pierdo, ya sé qué constelación buscar.','If I get lost, I know which constellation to look for.'],
-['11,111 puntos de luz.','11,111 points of light.','Desde aquel 11, mi número favorito tiene tu sonrisa.','Ever since that 11th, my favorite number has your smile.'],
-['Mitad píxeles, mitad lápiz.','Half pixels, half pencil.','En cualquier versión de mi mundo te elegiría a ti.','In every version of my world, I’d choose you.']]
+["Toca para regalarnos cinco minutos más.","Tap for five more minutes together.","Julie, dije «cinco minutos» hace tres llamadas. ¿Me das otros cinco?","Julie, I said “five minutes” three calls ago. Can I have five more?"],
+["Toca el sello para mandar un beso.","Tap the seal to send a kiss.","Desde aquel beso de Halloween, mi truco favorito es pedirte otro.","Since that Halloween kiss, my favorite trick is asking for another."],
+["Arrastra el cielo y busca nuestras once estrellas.","Drag the sky and find our eleven stars.","Cada día 11 vuelvo a elegirte, Julie. Hasta en el cielo nos rozamos los lentes.","Every 11th, I choose you again, Julie. Even in the sky, our glasses touch."],
+["Toca las chispas para lanzar una onda.","Tap the sparks to send out a ripple.","Once mil ciento once luces para recordar el 11 de noviembre, nuestro primer mes.","11,111 lights for November 11, our first month together."],
+["Desliza la línea entre tu azul y mi cuaderno.","Slide the line between your blue and my sketchbook.","Julie, cuando me abrazas así, ya estoy en casa.","Julie, when you hold me like that, I’m already home."]]
 const root=document.querySelector('main'),$=s=>root.querySelector(s),make=(tag,txt,fn)=>{let e=document.createElement(tag);e.textContent=txt;if(fn)e.onclick=fn;return e}
 let turn=0,frame=0,active=-1,loader
 en=new URLSearchParams(location.search).get('lang')==='en'
@@ -50,7 +50,7 @@ try{await prepare(i)}catch{if(turn!==token)return;out.textContent=L('Abre este r
 if(turn!==token)return
 let pause=make('button','',()=>{paused=!paused;run()})
 $('footer').append(pause,make('button',L('Repetir','Replay'),()=>{at=0;paused=false;touch.time=-20;run()}),make('button','</>',()=>{pre.hidden=!pre.hidden}),make('button',L('Siguiente ›','Next ›'),()=>play((i+1)%12)))
-pre.textContent=(i===7?binary:i===6||i>=10?portrait:scenes[i]).toString()
+pre.textContent=scenes[i].toString()
 pre.style.tabSize=2
 $('footer').children[2].setAttribute('aria-label',L('Ver cómo te programé','See how I coded you'))
 function loop(now){
@@ -66,7 +66,8 @@ canvas.onpointerdown=e=>{
 if(root.classList.contains('full')){full();return}
 let b=canvas.getBoundingClientRect(),scale=Math.min(b.width/W,b.height/H)
 touch={x:(e.clientX-b.left-b.width/2)/scale+240,y:(e.clientY-b.top-b.height/2)/scale+300,time:at,held:true}
-canvas.setPointerCapture(e.pointerId);if(paused)run()}
+canvas.setPointerCapture(e.pointerId);if(i===9||i===11)canvas.style.cursor="ew-resize";if(paused)run()}
+canvas.onpointermove=e=>{if(!touch.held||![9,11].includes(i))return;let b=canvas.getBoundingClientRect();touch.x=(e.clientX-b.left-b.width/2)/Math.min(b.width/W,b.height/H)+240;if(paused)run()}
 canvas.onpointerup=canvas.onpointercancel=()=>{touch.held=false;if(paused)run()}
 document.onkeydown=e=>{if(e.key==='Escape')root.classList.remove('full')}
 run()}

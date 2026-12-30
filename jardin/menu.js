@@ -43,7 +43,7 @@
    })
    attach()
  }
- extra.src='jardin/pixels/index.html?v=7&lang='+(english()?'en':'es')
+ extra.src='jardin/pixels/index.html?v=8&lang='+(english()?'en':'es')
  box.replaceChildren(view,extra)
  }
 })()
