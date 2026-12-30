@@ -27,17 +27,111 @@ group(222,170,ease((t-10)/6),()=>{c.rotate(.035*S(t));petal(6,1.36,'#e2e4efb0');
 for(let i=0;i<46;i++){let x=R(i)*460+12*S(i+t),y=(R(i+42)*600-t*9+60000)%600;shine(x,y,3+7*power)}
 }
 function bracelet(){
-let silver='#c6ddfa'
-c.lineWidth=2;c.strokeStyle=silver;c.beginPath();c.arc(240,243,164,-1.57,-1.57+TAU*ease(t/4));c.stroke()
-for(let i=0;i<32;i++){
-let a=TAU*i/32+Math.PI/2,f=ease((t-i*.38)/1.7),x=240+164*C(a),y=243+164*S(a)
-group(x+(1-f)*210*C(a),y+(1-f)*210*S(a),f,()=>{
-let g=c.createRadialGradient(-7,-9,1,0,0,17);g.addColorStop(0,'#fff');g.addColorStop(.28,i%5?'#4258aa':silver);g.addColorStop(.7,i%5?'#0b1b63':'#66758e');g.addColorStop(1,'#040926');circle(0,0,16,g)
-c.rotate(t*.5+i);for(let k=0;k<8;k++){c.rotate(TAU/8);shape('M0 -15L11 -10L3 -6Z','#d3f4ff44')}
-if(C(t*2-i)>.85)star(6,6,9)})}
-group(238,411,ease((t-12)/3),()=>{c.rotate(.12*S(1.7*t));stroke(-25,-4,-25,26,silver,3);shape('M-6 22A39 39 0 1 0 -5 91A36 36 0 0 1 -6 22',silver,'#fff',2);stroke(24,-4,24,30,silver,3);star(24,47,24);star(-16,74,11)})
-if(touch.time>=0){let i=Math.round((Math.atan2(touch.y-243,touch.x-240)/TAU+.75)*32)%32
-label(L(reasons[i][0],reasons[i][1]),240,244,17)}
+ const age=t-touch.time,hand=touch.time>=0
+ const cx=240,cy=233+4*S(.86*t),tilt=.895+.069*S(.68*t),turn=.053*S(.84*t)
+ const at=a=>[cx+183*C(a+turn),cy+183*tilt*S(a+turn)]
+ const seen=touch.beads||(touch.beads=new Set())
+ const selected=hand?(touch.bead??-1):-1
+ const intensity=hand?Math.exp(-age*1.2):0
+ function metal(y,h){
+  let g=c.createLinearGradient(0,y,0,h)
+  ;['#8494ba','#ffffff','#b2d4f4','#415579','#182541','#9daecf','#fffce9','#56688f'].forEach((col,i)=>g.addColorStop(i/7,col))
+  return g
+ }
+ function gemStar(x,y,r,angle){
+  group(x,y,r,()=>{
+   c.rotate(angle)
+   for(let n=0;n<10;n++){
+    let a=n*TAU/10,b=a+TAU/10,u=n%2?.45:1,v=n%2?1:.45
+    shape('M0 0L'+u*S(a)+' '+(-u*C(a))+'L'+v*S(b)+' '+(-v*C(b))+'Z',['#fff9e5','#789bc4','#f7faff','#435985','#bad8ea'][n%5],'#eff9ff',.014)
+   }
+  })
+ }
+ function bead(i,x,y,size){
+  const silver=[2,8,14,18,24,30].includes(i),black=i===0
+  const hot=i===selected,glint=Math.max(0,C(t*1.8-i*TAU/32))**50
+  group(x,y,size*(hot?1.14:1),()=>{
+   circle(1,4,18,'#020515aa')
+   if(hot){shine(0,0,43,'#ffb457');circle(0,0,19,'#ffe1a2')}
+   let a=.72*S(t+i)+.5*i
+   let g=c.createRadialGradient(-5+3*S(t+i),-8,0,0,0,18)
+   ;(black?['#dcedff','#525470','#121123','#03030c','#414064']:['#c4ecff','#5788e2','#233c9f','#081458','#090739']).forEach((v,j)=>g.addColorStop([0,.14,.46,.86,1][j],v))
+   circle(0,0,17,silver?metal(-17,17):g)
+   if(!silver&&!black){
+    c.save();c.rotate(a)
+    for(let h=0;h<9;h++){
+     c.rotate(TAU/9)
+     let l=.08+.34*clamp(C(a+(h+1)*TAU/9-t*.54))**5
+     shape('M0 -17L10.92 -13.02L3 -8Z','rgba(156,212,255,'+l+')')
+     shape('M0 -17L3 -8L-3 -8Z','#06093662')
+     shape('M-3 -8L3 -8L0 0Z',h%2?'#c5deff1b':'#0c135e29')
+    }
+    c.restore()
+   }
+   if(silver)shape('M-15 -3Q-2 -12 15 -4Q6 -8 -15 2Z','#fffaffce')
+   circle(-6,-10,2.1,'#f4fbff')
+   if(glint>.01)star(-6,-10,glint*14)
+   if(seen.has(i))star(0,0,hot?8:4.4)
+  })
+ }
+ box(0,0,480,600,'#070c1e')
+ shine(238,211,328,'#243b75')
+ for(let n=0;n<112;n++){
+  let x=480*R(n),y=600*R(n+112)
+  if(Math.hypot(x-cx,y-cy)>136)circle(x,y,.8+.52*S(n+t),'#afcfffa1')
+ }
+ for(let n=0;n<2;n++)group(cx,cy,1,()=>{
+  c.scale(1,tilt);c.beginPath();c.arc(0,0,212+n*6,0,TAU);c.strokeStyle='#adbdec25';c.lineWidth=.8;c.stroke()
+ })
+ // Draw the thread clockwise, then slide the beads into place from its free end.
+ let start=TAU*.25,end=start+TAU*ease(t/4)
+ group(cx,cy,1,()=>{
+  c.scale(1,tilt);c.beginPath();c.arc(0,0,183,start+turn,end+turn)
+  c.strokeStyle=metal(-182,182);c.lineWidth=3;c.stroke()
+ })
+ if(t<4)star(...at(end),11)
+ for(let i=0;i<32;i++){
+  let f=ease((t-1.4-i*.35)/1.65)
+  if(!f)continue
+  let u=start+TAU*i/32+.66*(1-f),[x,y]=at(u)
+  bead(i,x+(1-f)*54*C(u),y+(1-f)*54*S(u),f*(1+.055*S(u)))
+ }
+ // Independent pendulums attached to the central black stone.
+ for(let side of [-1,1]){
+  let [x,y]=at(start-side*.19),f=ease((t-(side<0?12.8:14))/2)
+  if(!f)continue
+  group(x,y+12,f,()=>{
+   c.rotate(side*.06+.11*S(t*(side<0?2.5:3.15)+side)+.33*intensity*S(age*6))
+   for(let j=0;j<3;j++){circle(0,j*10,6.8,metal(j*10-7,j*10+7));circle(0,j*10,3,'#09142d')}
+   if(side<0){
+    shape('M8 23A47 47 0 1 0 17 110A44 44 0 0 1 8 23Z',metal(19,115),'#f4fcff',1.5)
+    gemStar(2,86,12,.35*S(t));star(-36,40,7+4*C(t*2))
+   }else{
+    gemStar(0,50,31,.15*S(t*3));star(0,20,5+5*S(t*2))
+   }
+  })
+ }
+ if(hand&&touch.bead===-2){
+  for(let i=0;i<11;i++){
+   let u=i*TAU/11+t*.25
+   star(cx+103*C(u),cy+89*S(u),4+3*S(i+t*3))
+  }
+ }
+ let message=selected>=0?L(...reasons[selected]):selected===-2?L('Tú, mi estrella','You, my star'):'J × J'
+ if(touch.finished&&age>3&&age<9)message=L('Mi universo eres tú','You are my universe')
+ print(hand?String(seen.size).padStart(2,'0')+'  /  32':L('PARA JULIE','FOR JULIE'),cx,cy-40,12,'#f5d59b')
+ c.font='italic 22px Georgia';c.textAlign='center';c.fillStyle='#fef3de';c.fillText(message,cx,cy+6,256)
+ for(let i=0;i<32;i++)circle(cx-93+i*6,cy+39,seen.has(i)?2.1:1.25,seen.has(i)?'#ffd996':'#627eaa')
+ star(cx,cy-70,8+2*S(t*2))
+ label(L('Una luna, una estrella y tú.','One moon, one star, and you.'),240,564,18)
+}
+function pickBead(x,y,time){
+ const a=Math.atan2((y-233-4*S(.86*time))/(.895+.069*S(.68*time)),x-240)-.053*S(.84*time)
+ const dy=(y-233-4*S(.86*time))/(.895+.069*S(.68*time))
+ if(dy>204&&Math.abs(x-240)<117&&time>=14)return -2
+ if(Math.abs(Math.hypot(x-240,dy)-183)>40)return -1
+ const id=(Math.round((a/TAU-.25)*32)+32)%32
+ return time>=2.4+id*.35?id:-1
 }
 const reasons='Tus ojos/Your eyes|Tu risa/Your laugh|Tu paciencia/Your patience|Tu voz/Your voice|Tus abrazos/Your hugs|Tu ternura/Your tenderness|Tu sentido del humor/Your humor|Tus ocurrencias/Your little surprises|Tu honestidad/Your honesty|Tus mensajes/Your texts|Tus besos/Your kisses|Tu curiosidad/Your curiosity|Tu mirada/Your gaze|Tu confianza/Your trust|Tu forma de bailar/The way you dance|Tu compañía/Your company|Tus bromas/Your jokes|Cómo me escuchas/How you listen|Tu valentía/Your courage|Tus buenos días/Your good mornings|Cómo me cuidas/How you care for me|Tus detalles/Your thoughtfulness|Tu pelo/Your hair|Tu sonrisa/Your smile|Nuestras llamadas/Our calls|Tus sueños/Your dreams|Tu «no, no, no»/Your “no, no, no”|Cómo tomas mi mano/How you hold my hand|Tus historias/Your stories|Tu dulzura/Your sweetness|Tu manera de querer/How you love|Ser tú/Being you'.split('|').map(v=>v.split('/'))
 const rects={kiss:[0,0,1229,1536],close:[67,30,1100,1375],homekiss:[183,199,900,1125],hug:[242,258,848,1060],fall:[0,307,691,921],rose:[0,307,691,920],smile:[0,423,691,690],ink:[0,0,1536,1152],eyes:[14,387,653,234]}

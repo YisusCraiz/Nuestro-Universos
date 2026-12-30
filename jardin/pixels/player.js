@@ -3,7 +3,7 @@ const titles=[
 ['La luz de mi universo','The light of my universe'],['Pulsera de estrellas','Bracelet of stars'],['Nuestro otoño','Our autumn'],['Rosas para siempre','Forever roses'],['El universo en tus ojos','A universe in your eyes'],['Dibujándote','Drawing you'],['Mi obra de arte','My work of art'],['Love.exe · Cinco minutos','Love.exe · Five minutes'],['Un beso en papel','A kiss on paper'],['Nuestra constelación','Our constellation'],['11,111 chispas de ámbar','11,111 amber sparks'],['Un abrazo, dos mundos','One hug, two worlds']]
 const lines=[
 ['Toca el lirio para encenderlo.','Tap the lily to light it up.','Julie, hasta en mis noches más oscuras eres mi luz.','Julie, even on my darkest nights, you’re my light.'],
-['Toca cada cuenta. Escondí 32 razones.','Tap each bead. I hid 32 reasons.','Elegí cada cuenta pensando en ti. Toca una.','I picked each bead thinking of you. Tap one.'],
+['Toca cada cuenta. Escondí 32 razones.','Tap each bead. I hid 32 reasons.','Toca la luna o la estrella. ¿Ya encontraste las 32 razones?','Tap the moon or star. Have you found all 32 reasons?'],
 ['Toca para dispersar los píxeles.','Tap to scatter the pixels.','Me gusta cómo me miras. Más me gusta que alguien lo haya capturado.','I love the way you look at me. I love that someone caught it on camera.'],
 ['Toca el ramo para soltar pétalos.','Tap the bouquet to scatter petals.','Julie, sé que guardas hasta las flores marchitas. Estas once se quedan como el primer día.','Julie, I know you keep even the wilted flowers. These eleven will stay just as they were on day one.'],
 ['Cinco miradas, un universo.','Five glances, one universe.','Busqué el universo entero y lo encontré en tus ojos.','I searched the universe and found it in your eyes.'],
@@ -49,7 +49,7 @@ out.textContent=L('Preparando…','Loading…')
 try{await prepare(i)}catch{if(turn!==token)return;out.textContent=L('Abre este recuerdo desde tu perfil en Nuestro Universo.','Open this memory from your profile in Our Universe.');$('footer').append(make('button',L('Reintentar','Retry'),()=>play(i)));return}
 if(turn!==token)return
 let pause=make('button','',()=>{paused=!paused;run()})
-$('footer').append(pause,make('button',L('Repetir','Replay'),()=>{at=0;paused=false;touch.time=-20;run()}),make('button','</>',()=>{pre.hidden=!pre.hidden}),make('button',L('Siguiente ›','Next ›'),()=>play((i+1)%12)))
+$('footer').append(pause,make('button',L('Repetir','Replay'),()=>{at=0;paused=false;touch={x:240,y:290,time:-20,held:false};run()}),make('button','</>',()=>{pre.hidden=!pre.hidden}),make('button',L('Siguiente ›','Next ›'),()=>play((i+1)%12)))
 pre.textContent=scenes[i].toString()
 pre.style.tabSize=2
 $('footer').children[2].setAttribute('aria-label',L('Ver cómo te programé','See how I coded you'))
@@ -65,7 +65,11 @@ function run(){cancelAnimationFrame(frame);last=0;pause.textContent=paused?L('Co
 canvas.onpointerdown=e=>{
 if(root.classList.contains('full')){full();return}
 let b=canvas.getBoundingClientRect(),scale=Math.min(b.width/W,b.height/H)
-touch={x:(e.clientX-b.left-b.width/2)/scale+240,y:(e.clientY-b.top-b.height/2)/scale+300,time:at,held:true}
+let beads=touch.beads||new Set();touch={x:(e.clientX-b.left-b.width/2)/scale+240,y:(e.clientY-b.top-b.height/2)/scale+300,time:at,held:true}
+if(i===1){
+ touch.beads=beads;touch.bead=pickBead(touch.x,touch.y,at)
+ if(touch.bead>=0){touch.finished=beads.size===31&&!beads.has(touch.bead);beads.add(touch.bead)}
+}
 canvas.setPointerCapture(e.pointerId);if(i===9||i===11)canvas.style.cursor="ew-resize";if(paused)run()}
 canvas.onpointermove=e=>{if(!touch.held||![9,11].includes(i))return;let b=canvas.getBoundingClientRect();touch.x=(e.clientX-b.left-b.width/2)/Math.min(b.width/W,b.height/H)+240;if(paused)run()}
 canvas.onpointerup=canvas.onpointercancel=()=>{touch.held=false;if(paused)run()}
