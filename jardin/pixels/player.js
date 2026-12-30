@@ -5,7 +5,7 @@ const lines=[
 ['Toca el lirio para encenderlo.','Tap the lily to light it up.','Julie, hasta en mis noches más oscuras eres mi luz.','Julie, even on my darkest nights, you’re my light.'],
 ['Toca cada cuenta. Escondí 32 razones.','Tap each bead. I hid 32 reasons.','Elegí cada cuenta pensando en ti. Toca una.','I picked each bead thinking of you. Tap one.'],
 ['Toca para dispersar los píxeles.','Tap to scatter the pixels.','Me gusta cómo me miras. Más me gusta que alguien lo haya capturado.','I love the way you look at me. I love that someone caught it on camera.'],
-['Una rosa a la vez…','One rose at a time…','Julie, a ver cómo me dices ahora que se marchitaron.','Julie, let’s see you tell me these have wilted.'],
+['Toca el ramo para soltar pétalos.','Tap the bouquet to scatter petals.','Julie, sé que guardas hasta las flores marchitas. Estas once se quedan como el primer día.','Julie, I know you keep even the wilted flowers. These eleven will stay just as they were on day one.'],
 ['Cinco miradas, un universo.','Five glances, one universe.','Busqué el universo entero y lo encontré en tus ojos.','I searched the universe and found it in your eyes.'],
 ['Trazo a trazo…','Stroke by stroke…','Si me dejas, te dibujo en todos mis cuadernos.','I’d draw you in every notebook I own.'],
 ['Mantén pulsado para ver cada corazón.','Press and hold to see each heart.','¿Ves esos corazones? Todos son tuyos.','See those hearts? Every one is yours.'],
