@@ -1,0 +1,52 @@
+html[data-garden27],html[data-garden27] body{--bg:#020b20!important;--surface:#081932!important;--line:#779dd036!important;--text:#f6f6ff!important;--muted:#b8cce9!important;background:radial-gradient(ellipse at 54% 15%,#102f58,transparent 70%),#020b20 fixed!important;isolation:isolate}
+html[data-garden27] body:before,html[data-garden27] body:after,html[data-garden27] .snow-controls{display:none!important}
+#constellation27{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 23% 80%,#1246876b,transparent 53%),radial-gradient(ellipse at 96% 12%,#20457652,transparent 38%)}
+#constellation27>svg{width:clamp(260px,32vw,620px);position:absolute;bottom:-3%;left:-4%;opacity:.9}
+#constellation27>svg+svg{inset:-6% -4% auto auto;transform:rotate(180deg)}
+#constellation27 .spark27{position:absolute;inset:0;opacity:.85;color:#f7e1b9}
+#constellation27 i{display:block;position:absolute;font:normal 13px/0 Georgia;text-align:center;aspect-ratio:1;border-radius:50%;background:#dbeeff;box-shadow:0 0 7px #add6ff}
+#constellation27 i:nth-child(3n){color:#b9d9ff;opacity:.62}
+#constellation27 b{position:absolute;opacity:0;width:138px;height:1px;background:linear-gradient(90deg,#fff,#91caff77,transparent);transform:rotate(-36deg)}
+#constellation27 b:before{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:white;box-shadow:0 0 10px #acdfff}
+html:is([data-garden27="0"],[data-garden27="1"]) #constellation27 .s1,html:not([data-garden27="3"]) #constellation27 .s2{display:none}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-garden27="0"]) #constellation27 .spark27{animation:softStars27 5s ease-in-out infinite alternate}
+ html[data-garden27="1"] #constellation27 .spark27{animation-duration:11s}
+ #constellation27 .spark27.s1{animation-delay:-4s!important}
+ html:is([data-garden27="2"],[data-garden27="3"]) #constellation27 b{animation-name:meteor27;animation-duration:23s;animation-iteration-count:infinite}
+ html[data-garden27="3"] #constellation27 b{animation-duration:13s}
+ html[data-garden27="2"] #constellation27 b:last-child{display:none}
+ @keyframes meteor27{0%{opacity:0;transform:rotate(-36deg) translateX(80px)}3%{opacity:1}10%,100%{opacity:0;transform:rotate(-36deg) translateX(-58vw)}}
+ @keyframes softStars27{to{opacity:.36}}
+}
+#gardenChoice27{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:18px 20px 18px 132px;border-radius:22px;background:radial-gradient(ellipse at 0 100%,#113f78,transparent 57%),#071933db;border:1px solid #769bd05c;margin:0 0 18px;color:#f4efff}
+#gardenChoice27>svg{position:absolute;z-index:-1;left:-7px;bottom:-7px;width:133px;pointer-events:none}
+#gardenChoice27 strong{font:normal 24px/1.4 Georgia;color:#f7e4bc}
+#gardenChoice27 small{display:block;font:13px/1.4 system-ui;color:#c1d6f2}
+#gardenChoice27 [role=group]{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;border-radius:16px;background:#030f24cc;border:1px solid #84b6f544}
+#gardenChoice27 button{padding:8px 12px;font:600 14px system-ui;min-height:44px;border-radius:12px;color:#c5d9f5;background:none;border:0;cursor:pointer}
+#gardenChoice27 button[aria-pressed=true]{color:#061930;background:#bedcff;box-shadow:0 0 18px #739ee03d}
+#gardenChoice27 button:focus-visible{outline:2px solid #ffe1a0}
+html[data-garden27] :is(#bell27,#tower27,.j27panel,.cover){background:radial-gradient(ellipse at 96% 4%,#1c4070a8,transparent 58%),linear-gradient(115deg,#06162edb,#0d2345eb)!important;border-color:#81ade369!important}
+html[data-garden27] .layout :is(.welcome,.page-heading,.jhu-hub){background:linear-gradient(112deg,#0c2445e6,#08172dde)!important}
+html[data-garden27] .layout .sidebar{background:#041128b8!important}
+html[data-garden27] #tabs button.active{background:#203e6a;color:#ffe3ae}
+@media(max-width:760px){
+ #constellation27>svg{width:230px;left:-70px}
+ #constellation27>svg+svg{right:-70px}
+ #gardenChoice27{padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ #gardenChoice27>div:first-child{padding-left:88px}
+ #gardenChoice27>svg{bottom:auto;top:-28px;left:0;width:106px}
+ #gardenChoice27 [role=group]{width:100%;box-sizing:border-box}
+ #gardenChoice27 button{padding:6px 1px;font-size:clamp(11px,3.5vw,14px)}
+}
+html[data-garden27="0"] #constellation27 .s0 i:nth-child(even){display:none}
+html.ensayo27 header button{background:#06152fe8}
+#tower27 .route27{display:flex;gap:5px;align-items:center;margin:14px 0}
+#tower27 .route27 i{flex:1;height:4px;border-radius:6px;background:#ffffff21}
+#tower27 .route27 i.lit{background:#ebd7ad;box-shadow:0 0 7px #efc69444}
+#tower27 .count27{color:#c2dcff;display:block;margin:8px 0;letter-spacing:0}
+#tower27 .j27comic{position:relative}
+#tower27 .celebrate27{pointer-events:none;position:absolute;inset:0;overflow:hidden;z-index:2}
+#tower27 .celebrate27 i{position:absolute;height:5px;width:5px;border-radius:50%;box-shadow:0 0 9px currentColor;background:currentColor;opacity:0}
+@media(prefers-reduced-motion:reduce){#tower27 .celebrate27{display:none}}
