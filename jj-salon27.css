@@ -1,0 +1,37 @@
+#salon27{grid-column:1/-1;min-width:0;background:linear-gradient(125deg,#081831,#17375b);border:1px solid #b09a72;border-radius:24px;padding:clamp(12px,3vw,28px);color:#fff6dc;margin-bottom:16px}
+.galaScene,.galaPair,.galaHand,.annivStrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.galaScene{justify-content:space-between}.galaPair{flex-wrap:nowrap;gap:0;margin:auto}.galaPair canvas{width:min(31vw,145px);filter:drop-shadow(0 3px 12px #ebbb6a47)}
+#salon27 :is(h2,h3,strong,summary),.trip27 strong{color:#ffe0a5;font-family:Georgia,serif}
+#salon27 h2{font-size:clamp(24px,4vw,42px);margin:8px 0}
+.galaBoard{padding:16px;border:3px double #c6a568;border-radius:20px;background:radial-gradient(ellipse at top,#14534e,#062329)}
+#salon27 section{background:none;color:inherit;padding:8px 0}
+#salon27 :is(button,select),.ink27 select{color:#fff4d5;background:#142843;padding:10px;border:1px solid #c5a667;border-radius:12px;margin:4px;min-height:44px;cursor:pointer;max-width:100%}
+#salon27 button:hover{background:#77444c}
+.galaClock,.trip27 :is(small,strong){display:block;margin:8px 0;font-variant-numeric:tabular-nums}
+.galaHand{margin:10px 0}.galaHand span{padding:12px 6px;background:#fff8e7;color:#142843;font:bold 18px Georgia;border-radius:6px;box-shadow:0 4px 8px #0004}.galaHand .red{color:#af233c}
+:is(#salon27,#chapter27) summary{cursor:pointer;padding:10px 0}
+.galaLog{max-height:270px;overflow:auto}.galaLog div{display:grid;gap:4px;border-top:1px solid #fff4;padding:10px 0}
+.trip27{padding:20px;background:radial-gradient(circle at 88% 19%,#ffe6ae 0 9px,transparent 10px),linear-gradient(145deg,#193e70,#141d40);border-radius:20px;margin:12px 0;overflow-wrap:anywhere}
+.trip27 strong{font-size:1.45rem}.annivStrip>*{flex:auto}
+.j27 #main [data-symbol]:not([data-day$="-11"])::after{content:attr(data-symbol);color:#ffdfad}
+.scrap27>div{padding-left:16px;border-left:1px solid #dbc495}.scrap27 button{display:block;margin:6px 0;text-align:left;overflow-wrap:anywhere}
+.j27 #main .polaroid27 time{display:block;padding:10px;color:#f5d4ad;letter-spacing:.08em}
+.j27 #main .polaroid27 img:first-child{border:7px solid ivory;border-bottom-width:19px;box-sizing:border-box;transform:rotate(-1deg);max-width:98%}
+.script27{--sheet:#f6e4bf;--ink:#502c1a;--pen:Georgia,serif}
+.script27[data-sheet="1"]{--sheet:#dbeaf8}.script27[data-sheet="2"]{--sheet:#fae1e4}.script27[data-ink="1"]{--ink:#122753}.script27[data-ink="2"]{--ink:#751739}.script27[data-pen="1"]{--pen:"Segoe Print","Comic Sans MS",cursive}.script27[data-pen="2"]{--pen:monospace}
+html.j27 :is(#main,dialog,body) .script27,html.j27 dialog.script27{background:linear-gradient(110deg,#fff3,transparent),var(--sheet)!important;color:var(--ink)!important;padding:16px;border-radius:10px}
+html.j27 .script27 :is(h2,h3,p,label,.j27read,textarea,input:not([type=file])){font-family:var(--pen)!important;color:var(--ink)!important;background-color:transparent!important}
+html.j27 .script27 textarea{background:repeating-linear-gradient(transparent 0 30px,#79563230 31px 32px)!important;line-height:32px!important;font-size:18px}
+.ink27{display:grid;grid-template-columns:repeat(auto-fit,minmax(114px,1fr));gap:8px}.ink27 label{min-width:0}.ink27 select{display:block;margin:4px 0;width:100%}
+.envelope27{display:none}.j27paper[data-sealed=yes] .envelope27{display:grid;place-items:center;position:fixed;inset:0;background:#06132be8;z-index:99}
+.envelope27 i,.envelope27 b{grid-area:1/1}
+.envelope27 i{width:min(64vw,280px);aspect-ratio:1.65;background:var(--sheet);box-shadow:0 14px 36px #0005}
+.envelope27 i:before{content:"";display:block;height:70%;background:#d6b580;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top}
+.envelope27 b{padding:16px 10px;border-radius:50%;background:#8a2235;color:#ffe0a0;border:4px double #e8af84;z-index:1}
+@media(prefers-reduced-motion:no-preference){
+.envelope27 i:before{animation:fold27 .7s both}.envelope27 b{animation:seal27 .4s .62s both}.j27note.unfold,.galaHand span{animation:fold27 .38s both}
+@keyframes fold27{from{transform:perspective(500px) rotateX(100deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes seal27{from{transform:scale(2);opacity:0}to{transform:none;opacity:1}}
+}
+html.j27 #main .media-card.j27note.unfold.script27{background:var(--sheet)!important}
+html.j27 #main .media-card.j27note.script27 :is(h3,p,.byline,small),html.j27 #modal .j27paper.script27 :is(label,textarea,input:not([type=file])){color:var(--ink)!important;font-family:var(--pen)!important}
