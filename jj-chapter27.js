@@ -59,7 +59,7 @@ function calendar(p){
  box.append(el('small','',L('PRÓXIMA VISITA','NEXT VISIT')),el('h3','',nextTrip?.title||L('¿Cuándo nos vemos?','When will we meet?')),watch,heart);
  const update=()=>{
  const clock=new Date(),date=new Date(clock.getFullYear(),clock.getMonth()+(clock.getDate()>11?1:0),11);
- const left=d=>{const n=Math.ceil((d-clock)/1000);return n<=0?L('Hoy','Today'):Math.floor(n/86400)+'d '+[n/3600,n/60%60,n%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};
+ const left=d=>{const n=Math.ceil((d-clock)/1000);return n<=0?L('Hoy','Today'):Math.floor(n/86400)+'d '+[n/3600%24,n/60%60,n%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};
  watch.textContent=nextTrip?left(nextTrip.d):'';heart.textContent=L('Nuestro próximo 11 · ','Our next 11th · ')+left(date)
  };
  update();const pulse=setInterval(()=>{if(!box.isConnected)clearInterval(pulse);else update()},1000);
@@ -84,7 +84,108 @@ function calendar(p){
  }
  if(!dates.children.length)dates.textContent=L('Tu próxima cita empieza aquí.','Your next date starts here.');
 }
+const rehearsal=document.documentElement.classList.contains('ensayo27');
+function studio(p,m){
+ const items=rehearsal?[['casual','Clásico','Classic'],['gala','Gala','Gala']]:BBSkins;
+ const box=el('section','studio27'),scene=el('div','room27'),panel=el('div','controls27'),note=el('p'),mood=el('strong'),pet=el('img');
+ const prefs=read('room',{}),fields={};
+ function pick(id,title,options){
+ const label=el('label','',title),s=el('select');fields[id]=s;
+ for(const [key,a,b] of options)s.add(new Option(L(a,b||a),key));
+ if([...s.options].some(o=>o.value===prefs[id]))s.value=prefs[id];
+ s.onchange=draw;label.append(s);panel.append(label);return s}
+ const a=pick('a','Jesús',items),b=pick('b','Julie',items);
+ const bg=pick('bg',L('Habitación','Room'),[['sky','Cielo de Julie','Julie’s sky'],['wine','Café de Jesús','Jesús’ café'],['rose','Atardecer','Sunset']]);
+ const friend=pick('pet',L('Mascota','Pet'),UniversePets.map(v=>[v.id,v.es,v.en]));
+ const pair=['jesus','julisa'].map(()=>{const c=el('canvas');c.width=220;c.height=260;scene.append(c);return c});
+ scene.append(pet);let seq=0;
+ function draw(){
+ msg.textContent='';const t=++seq;scene.dataset.bg=bg.value;
+ [a,b].forEach((s,i)=>{const c=pair[i];if(!rehearsal)JJWardrobe.draw(c,i?'julisa':'jesus',s.value);
+ else{const img=new Image(),g=s.value==='gala';img.onload=()=>{if(seq!==t)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,220,260);ctx.drawImage(img,g?(2+i)*256:285*i,0,g?256:285,g?320:321,0,0,220,260)};img.src=g?pics.royals:pics['duo.png']}});
+ const f=UniversePets.find(x=>x.id===friend.value);pet.src=f.art||'assets/pets/'+f.id+'-v1.png';pet.alt=L(f.es,f.en||f.es);
+ const base=Math.max(1,Math.round((f.price??(f.id==='cat'?60:80))*100/30)/100);
+ note.textContent=L('Estimación de nivel 1 · ','Level 1 estimate · ')+base+' JJ/h '+L('en línea · ','online · ')+(base/4).toFixed(2)+' JJ/h '+L('sin conexión','offline');
+ mood.textContent=pet.alt+' · '+(f.family==='aquatic'||f.id.includes('shark')?L('Explorando','Exploring'):L('Con sueño','Sleepy'));pet.dataset.play='no'
+ }
+ const msg=el('small');
+ box.append(el('h3','',L('Nuestro probador','Our fitting room')),el('small','',L('Vista previa sin compras ni cambios de equipo.','Preview only. No purchases or equipment changes.')),scene,panel,mood,note,
+ btn(L('Combinar','Match'),()=>{b.value=a.value;draw()}),btn(L('Intercambiar','Swap'),()=>{const v=a.value;a.value=b.value;b.value=v;draw()}),
+ btn(L('Jugar con la mascota','Play with pet'),()=>{pet.dataset.play=pet.dataset.play==='yes'?'no':'yes';mood.textContent=pet.alt+' · '+(pet.dataset.play==='yes'?L('¡A jugar!','Playtime!'):L('Descansando','Resting'))}),
+ btn(L('Guardar habitación local','Save room locally'),()=>{save('room',Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])));msg.textContent=L('Guardado en este dispositivo','Saved on this device')}),msg);
+ p.append(box);draw();
+ async function equipped(){
+ const version=seq;
+ try{
+ const rows=rehearsal?[{handle:'jesus',skin:'casual',mine:true,pet:'cat'},{handle:'julisa',skin:'gala'}]:await rpc('jxj_profiles27',{});
+ if(!box.isConnected||version!==seq)return;
+ for(const row of rows){
+ if(items.some(y=>y[0]===row.skin))(row.handle==='jesus'?a:b).value=row.skin;
+ if(row.mine&&UniversePets.some(x=>x.id===row.pet))friend.value=row.pet
+ }
+ draw()
+ }catch{msg.textContent=L('No se pudieron leer los atuendos.','Could not load outfits.')}
+ }
+ box.append(btn(L('Ver lo que llevamos puesto','View equipped outfits'),equipped));
+ if(!prefs.a&&!prefs.b)equipped();
+}
+const mockDreams=new Map();
+function future(p,m){
+ const rows=[...m.querySelectorAll('.goal')],me=state.profile.handle;
+ const board=el('section','dreams27'),list=el('div','tiles27'),map=el('div','route27');
+ board.append(el('h3','',L('Nuestro futuro','Our future')),el('small','',L('Al llegar los dos al 100 % ganan una medalla. El cierre de la meta es manual.','Reach 100% together to earn a medal. Mark the goal complete separately.')),map,list);p.append(board);
+ const places=new Map();
+ function route(){map.replaceChildren();for(const [id,name] of places){if(!name)continue;
+ const link=el('a','', '⌖ '+name+' ↗');link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name);link.target='_blank';link.rel='noopener noreferrer';map.append(link)}}
+ for(const r of rows){
+ const g=r.querySelector('[data-check-goal]')?.dataset.checkGoal;if(!g)continue;
+ const tile=el('article'),title=r.querySelector('h3').textContent;list.append(tile);
+ async function sync(op='read',v=0,changes={}){
+ if(!rehearsal)return rpc('jxj_future27',{g,op,v,changes});
+ const d=mockDreams.get(g)||{today:dateKey(new Date()),rev:0};
+ if(op==='save'){Object.assign(d,changes,{[me]:changes.value,rev:v+1});d.medal=d.medal||d.jesus===100&&d.julisa===100;mockDreams.set(g,d)}
+ return {...d,letter:d.opens<=d.today?d.letter:null}
+ }
+ async function loadTile(){
+ tile.textContent=title+' …';
+ try{paint(await sync())}catch{tile.replaceChildren(el('p','',title),btn(L('Reintentar','Retry'),loadTile))}
+ }
+ function paint(d){
+ const a=d.jesus||0,b=d.julisa||0,avg=(a+b)/2;
+ places.set(g,d.place);route();tile.replaceChildren(el('h4','',(d.medal?'★ ':'')+title));
+ const photo=el('img');photo.alt=title;photo.hidden=!d.photo;if(d.photo)photo.src=d.photo;
+ const bar=el('progress');bar.max=100;bar.value=avg;
+ tile.append(photo,el('strong','',avg+'% · J×J'),bar,el('p','','Jesús '+a+'% · Julie '+b+'%'));
+ const editor=el('details');editor.append(el('summary','',L('Editar sueño','Edit dream')));
+ function field(label,type,val=''){const wrap=el('label','',label),input=el('input');input.type=type;input.value=val;wrap.append(input);editor.append(wrap);return input}
+ const val=field(L('Mi avance','My progress'),'range',d[me]||0),amount=el('output','',val.value+'%');val.oninput=()=>amount.textContent=val.value+'%';editor.append(amount);
+ const place=field(L('Destino · abrir en Maps','Destination · open in Maps'),'text',d.place||'');place.maxLength=90;
+ const file=field(L('Foto compartida','Shared photo'),'file');file.accept='image/jpeg,image/png,image/webp';
+ let image,reading=false;
+ const status=el('p');status.role='status';
+ file.onchange=async()=>{const f=file.files[0];if(!f)return;reading=true;status.textContent='…';
+ try{if(f.size>12582912)throw Error();const im=await createImageBitmap(f),c=el('canvas'),scale=Math.min(1,560/Math.max(im.width,im.height));c.width=Math.max(1,im.width*scale);c.height=Math.max(1,im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();const url=c.toDataURL('image/jpeg',.72);if(url.length>160000)throw Error();image=url;photo.src=url;photo.hidden=false;status.textContent=''}catch{status.textContent=L('Prueba otra foto más pequeña.','Try a smaller photo.')}finally{reading=false}};
+ editor.append(btn(L('Quitar foto','Remove photo'),()=>{image=null;photo.hidden=true;file.value=''}));
+ let date,letter;
+ if(d.opens){tile.append(el('p','',L('Cápsula · ','Capsule · ')+d.opens));if(d.letter)tile.append(btn(L('Abrir cápsula','Open capsule'),()=>diary(title,x=>x.append(el('p','j27read',d.letter)))))}
+ else{date=field(L('Abrir cápsula el día','Open capsule on'),'date');const next=new Date(d.today+'T12:00');next.setDate(next.getDate()+1);date.min=dateKey(next);
+ letter=el('textarea');letter.maxLength=1200;letter.placeholder=L('Mensaje opcional · una cápsula por meta, sin edición al sellar','Optional message · one capsule per goal, sealed permanently');editor.append(letter)}
+ const send=btn(L('Guardar avance','Save progress'),async()=>{
+ if(reading||send.disabled)return;
+ const changes={place:place.value.trim(),value:+val.value};if(image!==undefined)changes.photo=image;
+ if(letter&&(letter.value.trim()||date.value)){if(!letter.value.trim()||!date.value||date.value<=d.today){status.textContent=L('Escribe el mensaje y elige una fecha futura.','Enter a message and a future date.');return}
+ if(!confirm(L('¿Sellar la cápsula hasta ','Seal capsule until ')+date.value+'?'))return;Object.assign(changes,{letter:letter.value.trim(),opens:date.value})}
+ send.disabled=true;try{paint(await sync('save',d.rev||0,changes))}catch{status.textContent=L('No se guardó. Revisa los cambios antes de recargar.','Save failed. Review edits before reloading.');send.disabled=false}
+ });
+ editor.append(send,status);tile.append(editor,btn(L('Actualizar','Refresh'),loadTile));
+ if(rehearsal)tile.append(btn('Simular avance de Julie',()=>{mockDreams.set(g,{...(mockDreams.get(g)||d),julisa:100,medal:a===100});loadTile()}))
+ }
+ loadTile()
+ }
+}
+
 function goals(p,m){
+ future(p,m);
  const rows=[...m.querySelectorAll('.goal')],progress=el('progress');progress.max=rows.length||1;progress.value=rows.filter(x=>x.classList.contains('complete')).length;
  p.append(progress);
  for(const [value,label] of [['all',L('Todas','All')],['open',L('En curso','In progress')],['done',L('Cumplidas','Done')]])p.append(btn(label,()=>rows.forEach(r=>r.hidden=value!=='all'&&r.classList.contains('complete')!==(value==='done'))));
@@ -117,7 +218,7 @@ function memories(p,m){
  if(!previous)contents.append(el('p','',L('Sin recuerdos con estos filtros.','No memories match these filters.')))
  }
  for(const {post,c} of cards){
- c.classList.add('polaroid27');const time=el('time','',new Date(post.created_at).toLocaleDateString(document.documentElement.lang,{dateStyle:'medium'}));c.prepend(time);
+ c.querySelector('time.stamp27')?.remove();c.classList.add('polaroid27');const time=el('time','stamp27',new Date(post.created_at).toLocaleDateString(document.documentElement.lang,{dateStyle:'medium'}));c.prepend(time);
  if(post.memory_song_id||post.spotify_track)c.append(btn(L('♫ Abrir con música','♫ Open with music'),()=>openPost(post)))
  }
  function filter(){let n=0;for(const {c,post,fav} of cards){
@@ -132,7 +233,7 @@ function memories(p,m){
 }
 function shop(p,m){
  const query=el('input'),preview=el('div','j27fit'),counter=el('small');
- query.placeholder=L('Buscar atuendo','Search outfits');
+ query.placeholder=L('Buscar atuendo o mascota','Search outfits or pets');
  let fav=false;
  function refresh(){
  let n=0;
@@ -150,12 +251,13 @@ function shop(p,m){
  }))
  }
  const b=card.querySelector('.j27btn'),star=read(k,false);b.textContent=star?'★':'☆';b.setAttribute('aria-label',L('Favorito local','Local favorite'));b.setAttribute('aria-pressed',star);
- card.hidden=fav&&!star||!!id&&!card.textContent.toLowerCase().includes(query.value.toLowerCase());if(!card.hidden)n++
+ card.hidden=fav&&!star||!card.textContent.toLowerCase().includes(query.value.toLowerCase());if(!card.hidden)n++
  }
  counter.textContent=L('Visibles · ','Visible · ')+n
  }
  query.oninput=refresh;
- p.append(btn(L('Mi combinación','My look'),()=>{const id=read('outfit','');const b=[...m.querySelectorAll('[data-wardrobe-item]')].find(x=>x.dataset.wardrobeItem===id);if(b)b.closest('.bb-card').querySelectorAll('.j27btn')[1]?.click();else preview.textContent=L('Elige Ver compañero y guarda la combinación.','Select See companion and save your look.')}),query,btn(L('★ Mis favoritos locales','★ My local favorites'),e=>{fav=!fav;e.currentTarget.setAttribute('aria-pressed',fav);refresh()}),btn(L('Mascotas','Pets'),()=>m.querySelector('#pet-shop')?.scrollIntoView()),counter,preview);
+ studio(p,m);
+ p.append(btn(L('Mi combinación','My look'),()=>{const id=read('outfit','');const b=[...m.querySelectorAll('[data-wardrobe-item]')].find(x=>x.dataset.wardrobeItem===id);if(b)b.closest('.bb-card').querySelectorAll('.j27btn')[1]?.click();else preview.textContent=L('Elige Ver compañero y guarda la combinación.','Select See companion and save your look.')}),query,btn(L('★ Mis favoritos locales','★ My local favorites'),e=>{fav=!fav;e.currentTarget.setAttribute('aria-pressed',fav);refresh()}),btn(L('Mascotas','Pets'),()=>{m.querySelector('#shop-pets-tab')?.click();m.querySelector('#pet-shop')?.scrollIntoView()}),counter,preview);
  refresh();let obs=new MutationObserver(()=>{if(!p.isConnected)return;refresh()});
  for(const node of m.querySelectorAll('#wardrobe-grid,.pet-catalog,#pet-shop'))obs.observe(node,{childList:true});
  JJ.cleanups.push(()=>obs.disconnect())

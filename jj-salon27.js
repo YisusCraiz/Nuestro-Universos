@@ -54,7 +54,7 @@ function gala(host){
  if(!history.length)log.textContent=L('Aquí aparecerán tus últimas 30 rondas.','Your last 30 rounds will appear here.')
  }
  async function move(act='read'){
- if(!live()||busy)return;
+ if(!live())return;if(busy){if(act!=='read')error.textContent=L('Espera a que se actualice la mesa.','Wait for the table to refresh.');return;}
  const cost=act==='join'?state27.room.stake:stake;
  if(cost>0&&['solo','invite','high','low','join'].includes(act)&&!confirm(L('¿Confirmas ','Confirm ')+cost+L(' JXJ de tu saldo virtual?',' JXJ from your virtual balance?')))return;
  busy=true;const rev=state27?.rev??-1;
@@ -63,7 +63,7 @@ function gala(host){
  const next=sim?demoDeal(act,stake):await rpc('jxj_table27',{act,expected:rev,bet:stake});
  if(!live())return;
  const changed=rev!==next.rev||state27?.jxj!==next.jxj||state27?.history[0]?.created_at!==next.history[0]?.created_at;
- if(!sim&&state27&&next.jxj!==state27.jxj)window.dispatchEvent(new CustomEvent('jj-gala-balance',{detail:{owner,jxj:next.jxj}}));
+ if(!sim&&(!state27||next.jxj!==state27.jxj))window.dispatchEvent(new CustomEvent('jj-gala-balance',{detail:{owner,jxj:next.jxj}}));
  state27=next;stamp=Date.now();error.replaceChildren();if(changed)render()
  }catch(e){
  if(live()){error.replaceChildren(el('span','',String(e.message).includes('INSUFFICIENT')?L('Saldo insuficiente.','Insufficient balance.'):L('Actualiza la mesa antes de intentar de nuevo.','Refresh the table before retrying.')),btn(L('Actualizar','Refresh'),()=>{state27=null;move()}));felt.inert=true}
@@ -79,7 +79,7 @@ function gala(host){
 }
 function mount(){
  if(!document.documentElement.classList.contains('j27'))return;
- const anchor=document.querySelector('#casino-game'),p=document.querySelector('#chapter27');if(!anchor||!p||document.querySelector('#salon27'))return;
+ const anchor=document.querySelector('#casino-game'),p=document.querySelector('#chapter27');if(!state.profile||!anchor||!p||document.querySelector('#salon27'))return;
  const host=el('section');host.id='salon27';p.before(host);gala(host)
 }
 setInterval(mount,550)

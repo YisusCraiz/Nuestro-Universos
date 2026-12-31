@@ -35,3 +35,16 @@ html.j27 .script27 textarea{background:repeating-linear-gradient(transparent 0 3
 }
 html.j27 #main .media-card.j27note.unfold.script27{background:var(--sheet)!important}
 html.j27 #main .media-card.j27note.script27 :is(h3,p,.byline,small),html.j27 #modal .j27paper.script27 :is(label,textarea,input:not([type=file])){color:var(--ink)!important;font-family:var(--pen)!important}
+.j27 #chapter27 :is(.studio27,.dreams27){display:block;flex:1 0 100%;grid-column:1/-1;min-width:0;width:100%;padding:12px;box-sizing:border-box;background:#091831;border:1px solid #718db562;border-radius:18px;color:#e4eeff}
+.room27{position:relative;display:flex;justify-content:center;isolation:isolate;overflow:hidden;border-radius:18px;background:radial-gradient(circle at 85% 18%,#fff1ca 0 6%,transparent 6.5%),linear-gradient(#11214f,#3e639e 77%,#1f3054 78%);margin:12px auto}
+.room27[data-bg=wine]{background:linear-gradient(145deg,#391429,#a25646 76%,#472339 77%)}.room27[data-bg=rose]{background:linear-gradient(#665187,#ffa588 76%,#613952 77%)}
+.room27:before{content:"✦　　　 ✧　　　✦　　　✧";position:absolute;top:6%;color:#ffefc8;z-index:-1}
+.room27 canvas{width:38%;max-width:210px;height:auto;margin-bottom:6%}
+.j27 #chapter27 .room27 img{position:absolute;bottom:1%;width:21%;height:36%;object-fit:contain}
+.controls27,.tiles27,.route27{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:12px 0}
+.j27 #chapter27 :is(.controls27,.tiles27) :is(input,textarea,select,progress){box-sizing:border-box;width:100%;min-width:0;display:block;max-width:100%;accent-color:#ffd58b}
+.controls27 select,.tiles27 textarea{padding:10px;border-radius:12px;background:#162d50;color:white;border:1px solid #7693bc}
+.tiles27 article{min-width:0;overflow-wrap:anywhere;padding:14px;border-radius:15px;background:linear-gradient(150deg,#203961,#101d39);border:1px solid #d9b88450}
+.tiles27 article img{width:100%;max-height:220px;object-fit:contain;border-radius:10px}
+.tiles27 label{display:block;margin:10px 0}.route27 a,.tiles27 strong{color:#ffe1a9;overflow-wrap:anywhere}.tiles27 h4{margin:4px 0 12px}
+@media(prefers-reduced-motion:no-preference){.room27 img{animation:breathe27 3s ease-in-out infinite alternate}.room27 img[data-play=yes]{animation:breathe27 .5s ease-in-out infinite alternate}@keyframes breathe27{to{transform:translateY(-12%) rotate(-6deg)}}}
