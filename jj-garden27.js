@@ -75,6 +75,7 @@ function controls(){
  const bouquet=document.createElementNS(ns,'svg');bouquet.setAttribute('viewBox','0 0 360 400');bouquet.setAttribute('aria-hidden','true');svg('use',{href:'#sprig27'},bouquet);c.append(group,bouquet);return c
 }
 function update(){
+ if(document.hidden)return;
  const id=preview?'preview':root.classList.contains('j27')&&state.profile?.id;
  if(!id){
  if(owner){layer?.remove();menu?.remove();delete root.dataset.garden27;owner='';if(previous&&root.dataset.season==='classic')root.dataset.season=previous;previous=null}

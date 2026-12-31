@@ -170,6 +170,7 @@ async function syncPair(){
  try{const rows=await pair();if(seq===revision&&root.classList.contains('j27'))refresh(rows)}catch{syncTime=Date.now()-20000}
 }
 function mount(){
+ if(document.hidden)return;
  const active=sim||root.classList.contains('j27'),id=state.profile?.id;
  if(!active||!id){if(session)revision++;cache=null;session=null;return}
  if(!sim)icons();

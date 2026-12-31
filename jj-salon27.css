@@ -48,3 +48,50 @@ html.j27 #main .media-card.j27note.script27 :is(h3,p,.byline,small),html.j27 #mo
 .tiles27 article img{width:100%;max-height:220px;object-fit:contain;border-radius:10px}
 .tiles27 label{display:block;margin:10px 0}.route27 a,.tiles27 strong{color:#ffe1a9;overflow-wrap:anywhere}.tiles27 h4{margin:4px 0 12px}
 @media(prefers-reduced-motion:no-preference){.room27 img{animation:breathe27 3s ease-in-out infinite alternate}.room27 img[data-play=yes]{animation:breathe27 .5s ease-in-out infinite alternate}@keyframes breathe27{to{transform:translateY(-12%) rotate(-6deg)}}}
+/* JxJ · Cielo de enero */
+html.j27 #main :is(#chapter27,#salon27){--champagne:#ffdfa9;--glow:#aecffc;background:radial-gradient(ellipse at 100% 0,#24477899,transparent 55%),linear-gradient(140deg,#10284cfa,#091731f5)!important;border:1px solid #85b8fb52;box-shadow:inset 0 1px 0 #fff2,0 12px 34px #02091f38;isolation:isolate}
+#chapter27>h2{display:flex;align-items:center;gap:12px;font:500 clamp(24px,3vw,34px)/1.15 Georgia,serif;letter-spacing:-.02em;border-bottom:1px solid #95bdef3b;padding-bottom:15px;margin:0 0 18px;text-align:left}
+#chapter27>h2 svg{flex:none;box-sizing:border-box;width:42px;height:42px;stroke:var(--champagne);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none;padding:8px;border-radius:50%;background:radial-gradient(circle,#3867a0,#19335e);border:1px solid #f7d49d99;box-shadow:0 0 22px #68a8fd30}
+html.j27 #main :is(#chapter27,#salon27,.script27) :is(button,summary,input,select,textarea,a):focus-visible{outline:3px solid #7ddfff;outline-offset:3px}
+html.j27 #main #chapter27 :is(input:not([type=range]),textarea){background:#07182f;color:#f9f7f1;border:1px solid #6384ad;box-sizing:border-box;color-scheme:dark}
+#chapter27 :is(input,textarea)::placeholder{color:#b6c9e6;opacity:1}
+#chapter27 :is(label,small){line-height:1.55}
+html.j27 #main #chapter27 :is(.primary27,button[aria-pressed=true]),html.j27 #main #salon27 .galaBoard section>button:first-of-type{background:linear-gradient(120deg,#fff0cf,#edbe83);border:1px solid #ffdfa6;color:#302039;box-shadow:0 4px 14px #10052130;font-weight:700}
+#chapter27.j27sweet .primary27{min-width:60%}
+#chapter27 .j27wheel{box-shadow:0 0 0 5px #142f56,0 0 0 6px #eec47a77,0 6px 32px #75b2ff55;margin:14px auto 24px}
+#chapter27.j27sweet article:not(:empty){padding:16px;margin:12px 0;border-radius:16px;background:#0a1936;border:1px solid #cfa56a73;line-height:1.55}
+#chapter27 .annivStrip{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0}
+#chapter27 .annivStrip button{margin:0;font-size:13px;padding:8px 4px;border-radius:12px}
+#chapter27 .trip27{background:radial-gradient(circle at 90% 15%,#fff1c9 0 10px,#ffd18120 11px,transparent 46px),radial-gradient(ellipse at 80% 0,#406094,transparent 60%),linear-gradient(145deg,#17386c,#071634);border:1px solid #749ada66}
+#chapter27 .trip27 small{padding:0;color:#c6deff}#chapter27 .trip27 h3{margin-top:7px;padding-right:24px}
+#chapter27 .trip27 strong{font:500 clamp(20px,4vw,32px) Georgia;font-variant-numeric:tabular-nums}
+#chapter27 .tiles27 progress{height:10px;appearance:none;border-radius:10px;background:#091a37;border:0;overflow:hidden}
+#chapter27 progress::-webkit-progress-bar{background:#081a35}#chapter27 progress::-webkit-progress-value{background:linear-gradient(90deg,#91cefe,#ffd195);border-radius:12px}
+#chapter27 .tiles27 h4{font:500 21px Georgia;color:#ffebc6}#chapter27 .tiles27 summary,#chapter27 .scrap27 summary{color:#c0e2ff;min-height:44px;box-sizing:border-box}
+#chapter27 .tiles27 article{border-top:2px solid #91b9e6}
+#chapter27 .tiles27 article:has(details[open]){border-color:#f6cb8f}
+#chapter27 .tiles27 button[hidden]{display:none!important}
+#chapter27 .controls27 label{font-size:14px;color:#cce4ff}
+#chapter27 .controls27 select{font-size:16px;color:#fff;min-height:44px}
+#chapter27 .room27{border:1px solid #a4c7ff66;box-shadow:inset 0 0 30px #0a132e44}
+#salon27 .galaBoard>strong{display:block;border-bottom:1px solid #ffe3b438;padding-bottom:12px;font-size:18px;font-variant-numeric:tabular-nums}
+#salon27 .galaBoard section h3{margin:12px 0 6px}
+#salon27 .galaBoard>p:empty{display:none}
+@media(min-width:850px){
+#salon27{display:grid;grid-template-columns:2fr 3fr;gap:24px;align-items:center}
+.galaScene{justify-content:center;text-align:center}
+#chapter27 .annivStrip{grid-template-columns:repeat(4,1fr)}
+#chapter27 .tiles27{grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr))}
+#chapter27 .studio27 .room27{float:left;width:46%;margin:12px 20px 12px 0}
+#chapter27 .studio27:after{content:"";display:block;clear:both}
+}
+@media(max-width:600px){
+#chapter27 .controls27{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#chapter27 .controls27 select{padding:8px 4px}
+#chapter27 :is(input,textarea,select){font-size:16px}
+#chapter27 .tiles27{grid-template-columns:1fr}
+#chapter27 .tiles27 textarea{min-height:115px}
+#salon27 .galaPair canvas{width:min(27vw,115px)}
+html.j27 #main #chapter27 .studio27,html.j27 #main #chapter27 .dreams27{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){html.j27 :is(#chapter27,#salon27,.duetMount) *{transition:none!important;animation:none!important}}

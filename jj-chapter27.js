@@ -7,8 +7,8 @@ const key=k=>'jxj27:'+state.profile.id+':'+k;
 function read(k,d=[]){try{return JSON.parse(localStorage.getItem(key(k)))??d}catch{return d}}
 function save(k,v){try{localStorage.setItem(key(k),JSON.stringify(v))}catch{toast(L('No se pudo guardar en este dispositivo','Could not save on this device'))}}
 function diary(title,draw){
- const box=el('dialog','j27diary'),body=el('section');
- box.append(btn('×',()=>box.close()),el('h2','',title),body);box.onclose=()=>box.remove();document.body.append(box);draw(body);box.showModal()
+ const box=el('dialog','j27diary'),body=el('section');box.setAttribute('aria-label',title);
+ box.append(btn('×',()=>box.close()),el('h2','',title),body);box.onclose=()=>box.remove();box.firstChild.setAttribute("aria-label",L("Cerrar","Close"));document.body.append(box);draw(body);box.showModal()
 }
 const plans=()=>[
  ['01',L('Vainilla','Vanilla'),L('Dos cucharadas de helado y una confesión dulce por turno.','Two scoops and one sweet confession each.')],
@@ -24,7 +24,7 @@ function candy27(p){
  result.setAttribute('aria-live','polite');
  for(let i=0;i<8;i++){const n=el('b','',list[i][0]);n.style.transform='rotate('+i*45+'deg) translateY(-96px)';wheel.append(n)}
  let angle=0,current;
- function show(i){current=i;result.replaceChildren(el('h3','',list[i].slice(0,2).join(' · ')),el('p','',list[i][2]),btn(L('Añadir al calendario','Add to calendar'),()=>plan(list[i][1],list[i][2])))}
+ function show(i){current=i;result.replaceChildren(el('h3','',list[i].slice(0,2).join(' · ')),el('p','',list[i][2]),...(canPlan()?[btn(L('Añadir al calendario','Add to calendar'),()=>plan(list[i][1],list[i][2]))]:[]))}
  const spin=btn(L('Girar','Spin'),()=>{
  let bag=read('bag');if(!bag.length)bag=list.map((_,i)=>i);
  let i=bag.splice(Math.floor(Math.random()*bag.length),1)[0];
@@ -35,7 +35,9 @@ function candy27(p){
  const last=read('last',null);if(last!==null){show(last);angle=360-last*45;wheel.style.transform='rotate('+angle+'deg)'}
  p.classList.add('j27sweet');p.append(el('div','',L('▼ Elige el destino','▼ Let fate decide')),wheel,spin,tip,result,btn(L('Últimos dulces','Recent sweets'),()=>diary(L('Últimos dulces','Recent sweets'),d=>{const past=read('sweetHistory');if(!past.length)d.textContent=L('Gira para empezar','Spin to begin');for(const i of past)d.append(el('h3','',list[i][1]),el('p','',list[i][2]))})))
 }
+function canPlan(){return document.documentElement.classList.contains('ensayo27')||typeof sectionAllowed==='function'&&sectionAllowed('calendar')}
 function plan(title,body){
+ if(!canPlan())return;
  sharedForm('date',null,dateKey(new Date()));
  const f=document.querySelector('#shared-form');f.elements.title.value=title.slice(0,120);f.elements.body.value=body.slice(0,3000)
 }
@@ -62,7 +64,7 @@ function calendar(p){
  const left=d=>{const n=Math.ceil((d-clock)/1000);return n<=0?L('Hoy','Today'):Math.floor(n/86400)+'d '+[n/3600%24,n/60%60,n%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};
  watch.textContent=nextTrip?left(nextTrip.d):'';heart.textContent=L('Nuestro próximo 11 · ','Our next 11th · ')+left(date)
  };
- update();const pulse=setInterval(()=>{if(!box.isConnected)clearInterval(pulse);else update()},1000);
+ update();const pulse=setInterval(()=>{if(!box.isConnected)clearInterval(pulse);else if(!document.hidden)update()},1000);
  box.append(btn(L('Planear visita','Plan visit'),()=>{sharedForm('date',null,LIFE.day||dateKey(now));const f=document.querySelector('#shared-form');f.elements.title.value=L('✈ Visita de Julie y Jesús','✈ Julie and Jesús meet');f.elements.body.value=L('Lugar · \nHora · \nNuestro plan · ','Place · \nTime · \nOur plan · ')}));
  if(nextTrip)box.append(btn(nextTrip.key,()=>go(nextTrip.d)));
  p.append(box);
@@ -134,7 +136,11 @@ function future(p,m){
  const rows=[...m.querySelectorAll('.goal')],me=state.profile.handle;
  const board=el('section','dreams27'),list=el('div','tiles27'),map=el('div','route27');
  board.append(el('h3','',L('Nuestro futuro','Our future')),el('small','',L('Al llegar los dos al 100 % ganan una medalla. El cierre de la meta es manual.','Reach 100% together to earn a medal. Mark the goal complete separately.')),map,list);p.append(board);
- const places=new Map();
+ const places=new Map(),pending=new Map();
+ const lazy=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.isIntersecting){lazy.unobserve(entry.target);pending.get(entry.target)?.();pending.delete(entry.target)}
+ },{rootMargin:'300px'}):null;
+ JJ.cleanups.push(()=>{lazy?.disconnect();pending.clear()});
  function route(){map.replaceChildren();for(const [id,name] of places){if(!name)continue;
  const link=el('a','', '⌖ '+name+' ↗');link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name);link.target='_blank';link.rel='noopener noreferrer';map.append(link)}}
  for(const r of rows){
@@ -177,10 +183,11 @@ function future(p,m){
  if(!confirm(L('¿Sellar la cápsula hasta ','Seal capsule until ')+date.value+'?'))return;Object.assign(changes,{letter:letter.value.trim(),opens:date.value})}
  send.disabled=true;try{paint(await sync('save',d.rev||0,changes))}catch{status.textContent=L('No se guardó. Revisa los cambios antes de recargar.','Save failed. Review edits before reloading.');send.disabled=false}
  });
- editor.append(send,status);tile.append(editor,btn(L('Actualizar','Refresh'),loadTile));
+ send.classList.add('primary27');editor.append(send,status);const refresh=btn(L('Actualizar','Refresh'),loadTile);editor.ontoggle=()=>refresh.hidden=editor.open;
+ tile.append(editor,refresh);
  if(rehearsal)tile.append(btn('Simular avance de Julie',()=>{mockDreams.set(g,{...(mockDreams.get(g)||d),julisa:100,medal:a===100});loadTile()}))
  }
- loadTile()
+ if(lazy){tile.textContent=title;pending.set(tile,loadTile);lazy.observe(tile)}else loadTile()
  }
 }
 
@@ -199,14 +206,14 @@ function goals(p,m){
  function draw(){items.replaceChildren();summary.textContent=L('Mis pasos locales','My local steps')+' · '+tasks.filter(x=>x.done).length+'/'+tasks.length;
  tasks.forEach((x,i)=>{const line=el('div','j27row');line.append(btn((x.done?'✓ ':'○ ')+x.t,()=>{x.done=!x.done;save(k,tasks);draw()}),btn('×',()=>{tasks.splice(i,1);save(k,tasks);draw()}));items.append(line)})}
  steps.append(summary,items,input,btn('+',()=>{if(input.value.trim()){tasks.push({t:input.value.trim(),done:false});input.value='';save(k,tasks);draw()}}));draw();r.querySelector('div').append(steps);
- r.querySelector('div').append(btn(L('Agendar un paso','Schedule a step'),()=>plan(t,r.querySelector('p').textContent)))}
+ if(canPlan())r.querySelector('div').append(btn(L('Agendar un paso','Schedule a step'),()=>plan(t,r.querySelector('p').textContent)))}
 }
 function memories(p,m){
  const q=el('input'),month=el('input'),list=[...m.querySelectorAll('.media-card')],count=el('small');q.placeholder=L('Buscar en recuerdos','Search memories');month.type='month';month.setAttribute('aria-label',L('Mes','Month'));
  let only=false;
  const cards=list.map(c=>{const id=c.querySelector('[data-post-text],[data-open-post],[data-request-post]')?.dataset;const post=CONTENT.posts.get(id?.postText||id?.openPost||id?.requestPost);if(!post)return null;
  const fav=btn('',()=>{save('star'+post.id,!read('star'+post.id,false));filter()});
- c.append(fav,btn(L('Repetir cita','Repeat date'),()=>plan(post.title,post.body||'')));return {c,post,fav}}).filter(Boolean);
+ c.append(fav);if(canPlan())c.append(btn(L('Repetir cita','Repeat date'),()=>plan(post.title,post.body||'')));return {c,post,fav}}).filter(Boolean);
  const timeline=el('details','scrap27'),contents=el('div');timeline.append(el('summary','',L('Línea del tiempo','Timeline')),contents);p.append(timeline);
  function buildTimeline(){
  contents.replaceChildren();let previous='';
@@ -324,7 +331,7 @@ const pages={
  casino:['Noche de gala','Gala night',casino,'#casino-game']
 };
 function mount(){
- if(!document.documentElement.classList.contains('j27')||!state.profile||state.demo)return;
+ if(document.hidden||!document.documentElement.classList.contains('j27')||!state.profile||state.demo)return;
  const m=document.querySelector('#main');if(!m)return;
  const f=document.querySelector('#post-form:not(.j27paper)');
  if(state.page==='messages'){
@@ -341,9 +348,15 @@ function mount(){
  if(state.page!=='memories'||old.dataset.count==m.querySelectorAll('.media-card').length)return;
  old.remove();m.querySelectorAll('.media-card>.j27btn').forEach(x=>x.remove())
  }
- const p=el('section','j27panel');p.id='chapter27';p.dataset.count=m.querySelectorAll('.media-card').length;p.append(el('h2','',L(es,en)));
+ const p=el('section','j27panel');p.id='chapter27';p.dataset.count=m.querySelectorAll('.media-card').length;p.dataset.area=config===pages.casino?'casino':state.page;
+ const heading=el('h2','',L(es,en));p.append(heading);
+ const glyphs={shop:'M4 10 12 5 20 10 12 19Z M4 10H20 M9 10 12 5 15 10 12 19Z',goals:'M4 21V4 M5 5Q8 2 12 5T21 5V15Q17 18 12 15T5 15',memories:'M3 5H21V19H3Z M3 16 9 10 14 15 17 12 21 16 M15 8h1',calendar:'M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7 M9 14H15 M12 14V18',candy:'M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M7 12 2 8V16Z M17 12 22 8V16Z',casino:'M12 2 21 12 12 22 3 12Z M12 8 15 12 12 16 9 12Z'};
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',glyphs[p.dataset.area]||glyphs.casino);svg.append(path);heading.prepend(svg);
  if(state.page==='candy')m.replaceChildren(p);else m.prepend(p);
- setup(p,m)
+ setup(p,m);
+ const primary=p.querySelector('.j27sweet>button,.trip27>button,.studio27>button,.scrap27+button');primary?.classList.add('primary27');
+ for(const field of p.querySelectorAll('input[placeholder]'))field.setAttribute('aria-label',field.placeholder);
 }
 setInterval(mount,450);
 })();

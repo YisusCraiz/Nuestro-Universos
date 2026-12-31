@@ -1,23 +1,26 @@
 (()=>{
 'use strict';
 const L=(a,b)=>document.documentElement.lang.startsWith('en')?b:a, $=s=>document.querySelector(s);
+let generation=0,queued=null;
 let user,data,stamp,last=0,busy=false,failed=false,view='',home,box,lang;
 const remaining=()=>data?data.target-data.time-(performance.now()-stamp):Infinity;
 function clock(){
  const seconds=Math.max(0,Math.ceil(remaining()/1000));
- return !data?'…':seconds?Math.floor(seconds/86400)+'d '+[seconds/3600,seconds/60%60,seconds%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':'):L('¡Feliz 2027!','Happy 2027!');
+ return !data?'…':seconds?Math.floor(seconds/86400)+'d '+[seconds/3600%24,seconds/60%60,seconds%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':'):L('¡Feliz 2027!','Happy 2027!');
 }
 async function sync(action='read',entries=[]){
- if(busy||!user)return;
+ if(!user)return;
+ if(busy){if(action==='leave'||action==='join')queued=action;return}
+ const ticket=++generation;
  const owner=user,stage=data?.step??-1;
  busy=true;
  try{
  const r=await db.rpc('jxj_clock27',{action,stage,entries});
- if(owner!==user||state.profile?.id!==owner)return;
+ if(ticket!==generation||owner!==user||state.profile?.id!==owner)return;
  if(r.error||!r.data)throw Error();
  data=r.data;stamp=performance.now();failed=false;
- }catch{failed=true}
- finally{busy=false;last=Date.now();paint()}
+  }catch{if(ticket===generation)failed=true}
+ finally{if(ticket===generation){busy=false;last=Date.now();paint();const next=queued;queued=null;if(next&&!data?.done)sync(next)}}
 }
 function open(){
  box=document.createElement('dialog');box.id='tower27';
@@ -65,7 +68,7 @@ function paint(){
  const label=done?L('Ver nuestra historia','Our story'):ready?L('Abrir la torre','Open the tower'):L('1 ene · 12:00 a. m. Reynosa','Jan 1 · 12:00 AM Reynosa');if(b.textContent!==label)b.textContent=label;
  }
  if(!box||!data)return;
- const {step:s,sent,pair,book}=data,key=[s,sent,lang,!!book.jesus[2]].join('/');
+ const {step:s,sent,pair,book}=data,key=[s,sent,done,lang,!!book.jesus[2]].join('/');
  if(view!==key){
  view=key;
  const titles=chapters(),prompt=[
@@ -111,15 +114,16 @@ function paint(){
  };
  box.scrollTop=0;
  }
- box.querySelector('time').textContent=clock();
- box.querySelector('[role=status]').textContent=failed?L('Reconectando… revisa tu envío.','Reconnecting… check your submission.'):done?'':!pair?L('Esperando a que ambos abran la torre…','Waiting for both to open the tower…'):sent?L('Guardado. Falta tu pareja.','Saved. Waiting for your partner.'):L('Los dos están aquí','You’re both here');
+ const time=box.querySelector('time'),value=clock();if(time.textContent!==value)time.textContent=value;
+ const status=box.querySelector('[role=status]'),message=failed?L('Reconectando… revisa tu envío.','Reconnecting… check your submission.'):done?'':!pair?L('Esperando a que ambos abran la torre…','Waiting for both to open the tower…'):sent?L('Guardado. Falta tu pareja.','Saved. Waiting for your partner.'):L('Los dos están aquí','You’re both here');
+ if(status.textContent!==message)status.textContent=message;
  const b=box.querySelector('form button');if(b)b.disabled=busy||failed||!pair||(s===4&&remaining()>0);
 }
 function tick(){
  const id=!state.demo&&['jesus','julisa'].includes(state.profile?.handle)?state.profile.id:null;
  if(user!==id||lang!==L('es','en')){
  home?.remove();home=null;box?.remove();box=null;view='';lang=L('es','en');
- if(user!==id){draft=[];user=id;data=null;last=0;failed=false;document.documentElement.classList.remove('j27')}
+ if(user!==id){generation++;busy=false;queued=null;draft=[];user=id;data=null;last=0;failed=false;document.documentElement.classList.remove('j27')}
  }
  if(!user||document.hidden||!db)return;
  const main=$('#main');

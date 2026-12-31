@@ -3,9 +3,10 @@
 const L=(a,b)=>document.documentElement.lang.startsWith('en')?b:a,sim=document.documentElement.classList.contains('ensayo27');
 const el=(t,c='',v='')=>{const a=document.createElement(t);a.className=c;a.textContent=v;return a};
 const btn=(t,fn)=>{const b=el('button','novaButton',t);b.type='button';b.onclick=fn;return b};
-const names={blackjack27:'Blackjack',highlow27:L('Mayor o menor','High or low'),slots:L('Tragamonedas','Slots'),horse:L('Caballos','Horses'),roulette:L('Ruleta','Roulette'),poker_draw:L('Póker','Poker')};
+const getNames=()=>({blackjack27:'Blackjack',highlow27:L('Mayor o menor','High or low'),slots:L('Tragamonedas','Slots'),horse:L('Caballos','Horses'),roulette:L('Ruleta','Roulette'),poker_draw:L('Póker','Poker')});
 const who=k=>k==='jesus'?'Jesús':'Julie';
 function gala(host){
+ const names=getNames();
  const handle=state.profile.handle,owner=state.profile.id;
  const live=()=>host.isConnected&&state.profile?.id===owner;
  const intro=el('div','galaScene'),copy=el('div'),figures=el('div','galaPair');
@@ -36,7 +37,7 @@ function gala(host){
  if(r.phase==='wait'){
  felt.append(el('p','',who(r.host)+L(' invita a jugar · ',' invites you · ')+r.stake+L(' JXJ por persona',' JXJ per player')));
  if(r.host===handle)felt.append(action(L('Cancelar invitación','Cancel invitation'),'cancel'));else felt.append(action(L('Aceptar y jugar','Accept and play'),'join'));
- if(sim)felt.append(action('Simular que Julie acepta','join'))
+ if(sim)felt.append(action(L('Simular que Julie acepta','Simulate Julie accepting'),'join'))
  }else if(r.phase==='play'){
  const seat=r.hands[handle];felt.append(el('p','',r.stake+' JXJ · '+(seat&&!seat.stop?L('Tu mano','Your hand'):L('Esperando a tu pareja','Waiting for your partner'))));
  if(seat&&!seat.stop)felt.append(action(L('Pedir','Hit'),'hit'),action(L('Plantarse','Stand'),'stand'))
@@ -74,11 +75,12 @@ function gala(host){
  const clock=felt.querySelector('.galaClock');if(clock)clock.textContent=' ◷ '+Math.max(0,state27.room.until-state27.now-Math.floor((Date.now()-stamp)/1000))+' s';
  if((!sim||clock)&&Date.now()-stamp>(clock?3000:12000))move()
  };
- const timer=setInterval(tick,1000),reload=()=>move();
- window.addEventListener('jxj27ledger',reload);JJ.cleanups.push(()=>{clearInterval(timer);window.removeEventListener('jxj27ledger',reload)});move()
+ const timer=setInterval(tick,1000),reload=()=>{if(!document.hidden)move()};
+ document.addEventListener('visibilitychange',reload);
+ window.addEventListener('jxj27ledger',reload);JJ.cleanups.push(()=>{clearInterval(timer);document.removeEventListener("visibilitychange",reload);window.removeEventListener('jxj27ledger',reload)});move()
 }
 function mount(){
- if(!document.documentElement.classList.contains('j27'))return;
+ if(document.hidden||!document.documentElement.classList.contains('j27'))return;
  const anchor=document.querySelector('#casino-game'),p=document.querySelector('#chapter27');if(!state.profile||!anchor||!p||document.querySelector('#salon27'))return;
  const host=el('section');host.id='salon27';p.before(host);gala(host)
 }
