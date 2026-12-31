@@ -8,9 +8,9 @@ const covers={night:['Jardín de Julie','Julie’s garden'],wine:['Vino de otoñ
 const badges={sky:['Viajero estelar','Star traveler'],letter:['Tinta de luna','Moon ink'],memory:['Guardián de recuerdos','Memory keeper'],dream:['Tejedor de sueños','Dream weaver'],none:['Sin título','No title']};
 const award={sky:['✧','Estrenar juntos','Start the year together'],letter:['✉','Escribir una carta','Write a letter','letters'],memory:['▧','Publicar un recuerdo','Share a memory','memories'],dream:['♔','Cumplir una meta juntos','Reach a shared goal','goals']};
 const earned=(p,id)=>!award[id]?.[3]||p[award[id][3]]>0;
-let samplePair,cache,loading,session,lastMain;
+let samplePair,cache,loading,session,lastMain,revision=0,syncTime=0;
 function readDemo(args){
- if(!samplePair)samplePair=['jesus','julisa'].map((handle,i)=>({handle,mine:!i,cover:i?'night':'wine',badge:'sky',motto:i?'Five more minutes ♡':'Un capítulo más contigo',days:82,letters:4+i,memories:3+i,goals:1,skin:i?'shark':'cat',pet:i?'shark':'cat'}));
+ if(!samplePair)samplePair=['jesus','julisa'].map((handle,i)=>({handle,mine:!i,cover:i?'night':'wine',badge:'sky',motto:i?'Five more minutes ♡':'Un capítulo más contigo',days:82,letters:4+i,memories:3+i,goals:1,skin:i?'royal-eclipse':'december3-warmth',pet:i?'cat':'sharkcat'}));
  if(args)Object.assign(samplePair[0],{cover:args.p_cover,motto:args.p_motto,badge:args.p_badge});
  return samplePair
 }
@@ -23,11 +23,20 @@ async function pair(args){
 }
 function character(p){
  const group=make('div','duetFigure');
+ group.dataset.handle=p.handle;group.dataset.outfit=p.skin;group.dataset.companion=p.pet||'';
+ const title=sim?(p.skin==='royal-eclipse'?'Princesa lunar':'Calidez de invierno'):BBSkins.find(x=>x[0]===p.skin);
+ const outfit=sim?title:title?L(title[1],title[2]):p.skin;
+ group.title=outfit;
  const actor=make('canvas');actor.width=224;actor.height=244;
  actor.setAttribute('aria-label',p.handle==='jesus'?'Jesús':'Julie');group.append(actor);
+ actor.dataset.skin=p.skin;
+ actor.setAttribute('aria-label',actor.getAttribute('aria-label')+' · '+outfit);
  if(sim){
- const art=new Image();art.onload=()=>actor.getContext('2d').drawImage(art,p.handle==='jesus'?0:285,0,285,321,6,3,210,238);art.src=asset('duo.png')
- }else{try{JJWardrobe.draw(actor,p.handle,p.skin)}catch{actor.hidden=true}}
+ const art=new Image(),ctx=actor.getContext('2d');
+ art.onload=()=>{if(p.skin==='royal-eclipse')ctx.drawImage(art,768,0,256,320,25,9,174,217);
+ else ctx.drawImage(art,65,10,194,490,69,10,86,216)};
+ art.src=p.skin==='royal-eclipse'?pics.royals:pics.warmth
+ }else{try{JJWardrobe.draw(actor,p.handle,p.skin)}catch{actor.replaceWith(make('span','',outfit))}}
  if(p.pet){
  const pet=UniversePets.find(v=>v.id===p.pet);
  if(pet){const img=make('img');img.src=pet.art||'assets/pets/'+pet.id+'-v1.png';img.alt=L(pet.es,pet.en);img.title=img.alt;group.append(img)}
@@ -42,7 +51,9 @@ function portrait(p){
  label.append(make('small','',p.mine?L('MI CONSTELACIÓN','MY CONSTELLATION'):L('MI PERSONA FAVORITA','MY FAVORITE PERSON')),make('h2','',p.handle==='jesus'?'Jesús':'Julie'));
  if(p.badge!=='none'&&earned(p,p.badge))label.append(make('b','',award[p.badge][0]+' '+L(...badges[p.badge])));
  if(p.motto){const motto=make('p','',p.motto);motto.translate=false;label.append(motto)}
- scene.append(label,character(p));return scene
+ const figure=character(p);scene.append(label,figure);
+ const equipment=make('small','duetGear',[figure.title,figure.querySelector('img')?.alt].filter(Boolean).join(' · '));
+ label.append(equipment);return scene
 }
 function renderProfile(host,p){
  const wrap=make('section','duetProfile'),scene=portrait(p);wrap.append(scene);
@@ -70,7 +81,7 @@ function renderProfile(host,p){
  form.append(save,button(L('Cancelar','Cancel'),()=>renderProfile(host,p)),status);
  form.onsubmit=async e=>{e.preventDefault();for(const x of form.elements)x.disabled=true;
  try{const result=await pair({p_cover:draft.cover,p_badge:draft.badge,p_motto:draft.motto.trim()});if(!host.isConnected)return;
- cache=result;renderProfile(host,result.find(x=>x.mine));const msg=make('p','duetSaved',sim?L('Guardado en el ensayo','Saved in preview'):L('Perfil guardado','Profile saved'));msg.setAttribute('role','status');host.prepend(msg)
+ revision++;cache=result;renderProfile(host,result.find(x=>x.mine));const msg=make('p','duetSaved',sim?L('Guardado en el ensayo','Saved in preview'):L('Perfil guardado','Profile saved'));msg.setAttribute('role','status');host.prepend(msg)
  }catch{status.textContent=L('No se guardó. Vuelve a intentarlo.','Could not save. Try again.');for(const x of form.elements)x.disabled=false}};
  edit.append(form);wrap.append(edit)
  }
@@ -128,27 +139,61 @@ function icons(){
  }
 }
 
+function redraw(){
+ if(sim||!root.classList.contains('j27'))return;
+ for(const el of document.querySelectorAll('.duetFigure canvas')){
+ const figure=el.parentElement;
+ JJWardrobe.draw(el,figure.dataset.handle,figure.dataset.outfit)
+ }
+}
+function refresh(rows){
+ for(const row of rows){
+  const host=document.querySelector(row.mine?'#profile-panel-mine .duetMount':'#profile-panel-partner .duetMount');
+  const old=cache?.find(v=>v.handle===row.handle);
+  if(host&&JSON.stringify(old)!==JSON.stringify(row)){
+   if(row.mine&&host.querySelector('.duetEdit[open]')){
+    const figure=host.querySelector('.duetFigure'),next=character(row);
+    figure?.replaceWith(next);
+    const gear=host.querySelector('.duetGear');
+    if(gear)gear.textContent=[next.title,next.querySelector('img')?.alt].filter(Boolean).join(' · ');
+   }else renderProfile(host,row)
+  }
+  const item=document.querySelector('.duetHome .duetFigure[data-handle="'+row.handle+'"]');
+  if(item&&(item.dataset.outfit!==row.skin||item.dataset.companion!==(row.pet||'')))item.replaceWith(character(row))
+ }
+ cache=rows
+}
+async function syncPair(){
+ if(sim||!root.classList.contains('j27')||document.hidden||!['home','profile'].includes(state.page)||!state.profile)return;
+ const seq=++revision;
+ syncTime=Date.now();
+ try{const rows=await pair();if(seq===revision&&root.classList.contains('j27'))refresh(rows)}catch{syncTime=Date.now()-20000}
+}
 function mount(){
  const active=sim||root.classList.contains('j27'),id=state.profile?.id;
- if(!active||!id){cache=null;session=null;return}
+ if(!active||!id){if(session)revision++;cache=null;session=null;return}
  if(!sim)icons();
- if(session!==id){session=id;cache=null;loading=false}
+ if(session!==id){revision++;session=id;cache=null;loading=false;syncTime=Date.now()}
  const m=document.querySelector('#main');if(!m)return;
  if(['home','profile'].includes(state.page)){
+ if(!sim&&Date.now()-syncTime>30000)syncPair();
  const mine=m.querySelector('#profile-panel-mine'),other=m.querySelector('#profile-panel-partner');
  if(mine&&other&&!mine.querySelector('.duetMount')){
  const a=make('div','duetMount'),b=make('div','duetMount');mine.prepend(a);other.prepend(b);
  warehouse(m.querySelector('#profile-panel-warehouse'));
- pair().then(rows=>{if(!a.isConnected||session!==id)return;cache=rows;renderProfile(a,rows.find(p=>p.mine));renderProfile(b,rows.find(p=>!p.mine))}).catch(()=>{a.append(button(L('Reintentar perfil','Retry profile'),()=>{a.remove();b.remove();mount()}))})
+ syncTime=Date.now();pair().then(rows=>{if(!a.isConnected||session!==id)return;cache=rows;renderProfile(a,rows.find(p=>p.mine));renderProfile(b,rows.find(p=>!p.mine))}).catch(()=>{a.append(button(L('Reintentar perfil','Retry profile'),()=>{a.remove();b.remove();mount()}))})
  }
  if(state.page==='home'){
  if(lastMain!==m){lastMain=m;cache=null;loading=false}
  if(cache)home(m,cache);
- else if(!loading){loading=true;pair().then(rows=>{if(session===id)cache=rows}).catch(()=>{}).finally(()=>{if(session===id)setTimeout(()=>{if(session===id)loading=false},5000)})}
+ else if(!loading){loading=true;syncTime=Date.now();const seq=++revision;pair().then(rows=>{if(session===id&&seq===revision)cache=rows}).catch(()=>{}).finally(()=>{if(session===id)setTimeout(()=>{if(session===id)loading=false},5000)})}
  }
  }
 }
-for(const evt of ['jj-wardrobe-changed','jj-pet-changed'])window.addEventListener(evt,()=>{cache=null;document.querySelector('.duetHome')?.remove()});
+for(const evt of ['jj-wardrobe-changed','jj-pet-changed'])window.addEventListener(evt,()=>{if(['home','profile'].includes(state.page))syncPair();else{cache=null;revision++}});
+for(const evt of ['bb-art-ready','jj-couture-ready'])window.addEventListener(evt,redraw);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPair()});
+window.addEventListener('focus',()=>{if(Date.now()-syncTime>2500)syncPair()});
 if(sim)window.mountDuet=mount;
  setInterval(mount,650);mount()
 })();

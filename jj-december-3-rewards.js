@@ -2,7 +2,7 @@
 (() => {
  const skinId='december3-warmth',url='assets/december-3-2026/skin.gif';
  if(!BBSkins.some(s=>s[0]===skinId))BBSkins.push([skinId,'Calidez de invierno','Winter Warmth Set',0,'#792e42']);
- const source=new Image();source.src=url;
+ const source=new Image();source.onload=()=>window.dispatchEvent(new Event('bb-art-ready'));source.src=url;
  const frames=[];let total=0;
  async function decode(){
   if(typeof ImageDecoder==='undefined')return;

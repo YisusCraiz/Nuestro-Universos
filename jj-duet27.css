@@ -56,3 +56,6 @@ html.ensayo27 .profile-hub-tabs button:last-child{grid-column:1/-1}
 html.j27 :is(#primary-nav,#jj-arcade-menu) button[hidden]{display:none!important}
 html.j27 .profile-hub-panel .profile-large{display:inline-grid;place-items:center;border-radius:50%;margin:10px}
 html.j27 .duetProfile,.duetHome,.duetProfile *,.duetHome *{box-sizing:border-box;min-width:0}
+
+.duetCover .duetGear{display:block;margin:10px 0 0;color:#d6e6ff;letter-spacing:0;font:13px/1.4 system-ui}
+.duetCover .duetFigure img,.duetPair .duetFigure img{right:-5%;bottom:-1%;width:36%;height:auto}
