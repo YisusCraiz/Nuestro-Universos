@@ -13,10 +13,10 @@ html:is([data-garden27="0"],[data-garden27="1"]) #constellation27 .s1,html:not([
  html:not([data-garden27="0"]) #constellation27 .spark27{animation:softStars27 5s ease-in-out infinite alternate}
  html[data-garden27="1"] #constellation27 .spark27{animation-duration:11s}
  #constellation27 .spark27.s1{animation-delay:-4s!important}
- html:is([data-garden27="2"],[data-garden27="3"]) #constellation27 b{animation-name:meteor27;animation-duration:23s;animation-iteration-count:infinite}
+ html:not([data-garden27="0"]) #constellation27 b:not([hidden]){animation-name:meteor27;animation-duration:23s;animation-iteration-count:infinite}
  html[data-garden27="3"] #constellation27 b{animation-duration:13s}
  html[data-garden27="2"] #constellation27 b:last-child{display:none}
- @keyframes meteor27{0%{opacity:0;transform:rotate(-36deg) translateX(80px)}3%{opacity:1}10%,100%{opacity:0;transform:rotate(-36deg) translateX(-58vw)}}
+ @keyframes meteor27{0%{opacity:0;transform:rotate(-36deg) translateX(80px)}3%{opacity:1}12%,100%{opacity:0;transform:rotate(-36deg) translateX(max(-72vw,-780px))}}
  @keyframes softStars27{to{opacity:.36}}
 }
 #gardenChoice27{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:18px 20px 18px 132px;border-radius:22px;background:radial-gradient(ellipse at 0 100%,#113f78,transparent 57%),#071933db;border:1px solid #769bd05c;margin:0 0 18px;color:#f4efff}
@@ -50,3 +50,5 @@ html.ensayo27 header button{background:#06152fe8}
 #tower27 .celebrate27{pointer-events:none;position:absolute;inset:0;overflow:hidden;z-index:2}
 #tower27 .celebrate27 i{position:absolute;height:5px;width:5px;border-radius:50%;box-shadow:0 0 9px currentColor;background:currentColor;opacity:0}
 @media(prefers-reduced-motion:reduce){#tower27 .celebrate27{display:none}}
+
+#constellation27 b[hidden]{display:none!important}

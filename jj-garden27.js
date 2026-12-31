@@ -49,14 +49,19 @@ function makeSky(){
  for(let i=0;i<42;i++){const star=document.createElement('i');star.style.cssText='left:'+rnd()*100+'%;top:'+rnd()*100+'%;width:'+(1+rnd()*2.1)+'px';if(i%9===0)star.textContent='✦';group.append(star)}
  div.append(group)
  }
- for(let i=0;i<3;i++){const trail=document.createElement('b');trail.style.cssText='top:'+(7+21*i)+'%;right:'+(5+20*i)+'%;animation-delay:'+(2+6*i)+'s';div.append(trail)}
+ for(let i=0;i<8;i++){const trail=document.createElement('b');trail.style.cssText='top:'+(4+((i*23)%65))+'%;right:'+(2+(i*37)%52)+'%;width:'+(72+i%4*19)+'px';div.append(trail)}
  document.body.prepend(div);return div
 }
 function apply(){
  root.dataset.garden27=String(level);
+ const count=[0,1,4,8][level],period=[0,25,18,12][level];
+ layer?.querySelectorAll('b').forEach((b,i)=>{
+  b.hidden=i>=count;
+  b.style.animationDuration=period+'s';b.style.animationDelay=(.45+i*period/Math.max(count,1))+'s'
+ });
  if(!menu)return;
  menu.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(level===i)));
- menu.querySelector('small').textContent=motion.matches?L('Movimiento reducido · cambia la cantidad de estrellas','Reduced motion · adjust the number of stars'):L('Solo en este dispositivo','On this device')
+ menu.querySelector('small').textContent=motion.matches?L('Movimiento reducido · cambia la cantidad de estrellas','Reduced motion · adjust the number of stars'):[L('Estrellas fijas','Still stars'),L('Una fugaz cada 25 s','One meteor every 25 s'),L('Una fugaz cada 4.5 s','One meteor every 4.5 s'),L('Una fugaz cada 1.5 s','One meteor every 1.5 s')][level]
 }
 function controls(){
  const c=document.createElement('section');c.id='gardenChoice27';
