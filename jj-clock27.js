@@ -31,14 +31,28 @@ function open(){
 function chapters(){return [
  L('Nuestro 2026','Our 2026'),L('Doce deseos','Twelve wishes'),L('Cápsula del tiempo','Time capsule'),L('Nuestro futuro','Our future'),L('Las doce campanadas','Midnight bells'),L('El año en que te encontré','The year I found you')]}
 function story(){
- const pages=[
- ['pair.webp','I · Sani nos presentó. Yo pensé «es mi ideal».','I · Sani introduced us. I thought, “She’s the one.”'],
- ['cafe.webp','II · Entre el mall y el cine, aprendimos a entendernos hasta con la mirada.','II · Between the mall and the movies we learned to speak with a glance.'],
- ['duo.png','III · Halloween. Un beso, dos pares de lentes y una historia que apenas comenzaba.','III · Halloween. One kiss, two pairs of glasses, and a story just beginning.'],
- ['cafe.webp','IV · Diciembre supo a pizza casera y a cinco minutos más.','IV · December tasted like homemade pizza and five more minutes.'],
- ['pair.webp','V · La llave de Navidad encajó en la torre. Seis deseos tuyos y seis míos encendieron el reloj.','V · The Christmas key fit the tower. Your six wishes and my six lit up the clock.'],
- ['cafe.webp','VI · Pasaron las doce. De todos los futuros, elijo el que seguimos escribiendo juntos.','VI · Midnight passed. Of all our futures, I choose the one we keep writing together.']];
- return '<div class="j27comic">'+pages.map(([src,a,b],i)=>'<figure '+(i?'hidden ':'')+(i===5?'class="hug"':'')+'><img class="j27story" src="assets/j27/'+src+'" alt="Julie & Jesús"><figcaption>'+L(a,b)+'</figcaption></figure>').join('')+'<nav><button type="button" disabled>←</button><small>1 / 6</small><button type="button">→</button></nav></div>'
+ const titles=[
+ ['Fila para dos','Seats for two'],['El primer beso','Our first kiss'],['La llave de Navidad','The Christmas key'],['Doce luces','Twelve lights'],['Un deseo más','One more wish'],['Cinco minutos más','Five more minutes']];
+ const lines=[
+ ['Sani','Jesús, ella es Julie. Julie… ¿por qué se quedaron tan callados?','Jesús, this is Julie. Julie… why did you both go so quiet?'],
+ ['Julie','Oye, la película está allá delante.','Hey, the movie’s up there.'],
+ ['Jesús','Esta vez sí te estoy mirando a propósito.','This time I’m looking at you on purpose.'],
+ ['Julie','¡No, no, no! La harina iba en la pizza, Jesús.','No, no, no! The flour was for the pizza, Jesús.'],
+ ['Jesús','¿Te acuerdas de la llave que guardamos en Navidad?','Remember that key we kept at Christmas?'],
+ ['Julie','¿Todo este tiempo abría un reloj? A ver… juntos, a la de tres.','It opened a clock this whole time? Okay… together, on three.'],
+ ['Julie','¡Mira! Tus seis deseos y los míos. ¿Cuál se cumple primero?','Look! Your six wishes and mine. Which comes true first?'],
+ ['Jesús','El tuyo. Me pediste una cumbia… y esta vez sí practiqué.','Yours. You asked me for a cumbia… and this time I practiced.'],
+ ['Jesús','Julie… me sobró una estrella.','Julie… I have one star left.'],
+ ['Julie','A mí también. ¿Y si pedimos el mismo deseo?','Me too. What if we make the same wish?'],
+ ['Jesús','Que cada vez que se haga tarde y digamos «ya nos vamos»…','That every time it gets late and we say “we should go”…'],
+ ['Julie','…nos quedemos cinco minutos más. Feliz 2027, mi amor.','…we stay five more minutes. Happy 2027, my love.']];
+ const scenes=[['Sani nos presenta en el centro comercial','Sani introduces us at the mall'],['Una mirada en el cine','A glance at the movies'],['Un beso en Halloween','A Halloween kiss'],['Pizza casera en diciembre','Homemade pizza in December'],['Llegamos a la torre de gala','Arriving at the tower in formalwear'],['Giramos la llave','Turning the key together'],['Se encienden doce deseos','Twelve wishes light up'],['Bailamos a medianoche','Dancing at midnight'],['Jesús y su estrella roja','Jesús and his red star'],['Julie y su estrella azul','Julie and her blue star'],['Unimos las estrellas','Bringing the stars together'],['Abrazados frente a la Tierra','Watching Earth together']];
+ const sources=['assets/j27/panel0.webp','assets/j27/panel1.webp','assets/j27/panel2.webp'];
+ function panel(n){
+ const [name,es,en]=lines[n];
+ return '<div class="inkFrame"><div class="inkArt"><img class="j27story" src="'+sources[Math.floor(n/4)]+'" style="left:'+(n%2?-100:0)+'%;top:'+(n%4>=2?-100:0)+'%" alt="'+L(...scenes[n])+'"></div><div class="inkVoice"><b>'+name+'</b>'+L(es,en)+'</div></div>'
+ }
+ return '<div class="j27comic inkBook"><nav><button type="button" aria-label="'+L('Anterior','Previous')+'" disabled>←</button><small aria-live="polite">1 / 6</small><button type="button" aria-label="'+L('Siguiente','Next')+'">→</button></nav>'+titles.map((t,i)=>'<figure '+(i?'hidden ':'')+'><figcaption>'+L(...t)+'</figcaption><div class="inkSpread">'+panel(i*2)+panel(i*2+1)+'</div></figure>').join('')+'</div>'
 }
 let draft=[];
 function finale(comic){
@@ -94,8 +108,13 @@ function paint(){
  }
  const comic=box.querySelector('.j27comic');
  if(comic){requestAnimationFrame(()=>finale(comic));let i=0;const pages=comic.querySelectorAll('figure'),buttons=comic.querySelectorAll('button');
- function turn(n){pages[i].hidden=true;i+=n;pages[i].hidden=false;buttons[0].disabled=i===0;buttons[1].disabled=i===pages.length-1;comic.querySelector('small').textContent=(i+1)+' / '+pages.length}
- buttons[0].onclick=()=>turn(-1);buttons[1].onclick=()=>turn(1)}
+ function heading(){const t=document.createElement('em');t.textContent=pages[i].querySelector('figcaption').textContent;comic.querySelector('small').prepend(t)}heading();
+ function turn(n){if(i+n<0||i+n>=pages.length)return;pages[i].hidden=true;i+=n;pages[i].hidden=false;buttons[0].disabled=i===0;buttons[1].disabled=i===pages.length-1;comic.querySelector('small').textContent=(i+1)+' / '+pages.length;heading();comic.scrollIntoView({block:'start'});if(i===pages.length-1)finale(comic)}
+ buttons[0].onclick=()=>turn(-1);buttons[1].onclick=()=>turn(1);
+ box.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}};
+ let origin;comic.ontouchstart=e=>{origin=e.touches.length===1?e.touches[0]:null};
+ comic.ontouchend=e=>{if(!origin)return;const pt=e.changedTouches[0],dx=pt.clientX-origin.clientX,dy=pt.clientY-origin.clientY;origin=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*2)turn(dx<0?1:-1)}
+ }
  const form=box.querySelector('form');
  if(sent||done)draft=[];
  if(form)form.querySelectorAll('textarea').forEach((field,i)=>{field.value=draft[s]?.[i]||'';field.oninput=()=>{draft[s]??=[];draft[s][i]=field.value}});

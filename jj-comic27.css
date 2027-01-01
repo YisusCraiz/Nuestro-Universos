@@ -1,0 +1,22 @@
+#tower27:has(.inkBook){width:min(910px,97vw);max-height:96dvh;padding:clamp(10px,2vw,22px);background:linear-gradient(150deg,#15294e,#070f23 72%);scrollbar-gutter:stable}
+#tower27 .inkBook nav{position:sticky;top:0;z-index:5;background:#0a152ef5;padding:4px 8px;border-radius:30px;border:1px solid #dbb77855}
+#tower27 .inkBook nav small{letter-spacing:.2em;color:#ffdfa9}
+#tower27 .inkBook figure{padding:0 0 10px;background:transparent;border:none;margin:0;overflow:visible}
+#tower27 .inkBook figcaption{font:italic clamp(22px,4vw,31px)/1.15 Georgia,serif;color:#ffdfab;margin:14px 0 18px}
+#tower27 .inkBook figcaption:before,#tower27 .inkBook figcaption:after{content:' ✦ ';font-size:.56em;vertical-align:middle}
+#tower27 .inkSpread{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;padding:0 6px}
+#tower27 .inkFrame{min-width:0;position:relative}
+#tower27 .inkFrame:nth-child(2){margin-top:24px}
+#tower27 .inkArt{position:relative;aspect-ratio:1;overflow:hidden;border:3px solid #fff3dc;box-shadow:4px 5px #020715;box-sizing:border-box}
+#tower27 .inkBook .inkArt img.j27story{position:absolute;display:block;width:200%!important;height:200%!important;max-width:none!important;max-height:none!important;object-fit:fill!important;margin:0;padding:0;border:none;border-radius:0;animation:none;transform:none}
+#tower27 .inkVoice{position:relative;text-align:left;padding:12px 16px 14px;background:#fff8ea;color:#1d1830;font:600 16px/1.36 system-ui;border:2px solid #161123;border-radius:23px;margin:-10px 3% 4px;box-shadow:3px 4px #050b17}
+#tower27 .inkVoice:before{content:'';position:absolute;left:23%;top:-17px;width:24px;height:19px;background:#fff8ea;clip-path:polygon(0 0,100% 100%,24% 100%)}
+#tower27 .inkFrame:nth-child(2) .inkVoice:before{left:69%;transform:scaleX(-1)}
+#tower27 .inkVoice b{display:block;color:#8d2444;letter-spacing:.15em;text-transform:uppercase;font:800 12px system-ui;margin-bottom:3px}
+#tower27 .inkFrame:nth-child(2) b{color:#244986}
+@media(max-width:610px){#tower27 .inkSpread{grid-template-columns:1fr;gap:16px}#tower27 .inkFrame{width:94%;margin-right:auto}#tower27 .inkFrame:nth-child(2){margin:0 0 0 auto}#tower27 .inkVoice{font-size:15px}}
+#tower27 .inkBook nav small{display:flex;flex-direction:column;align-items:center;text-align:center;font:600 11px/1.25 system-ui;letter-spacing:.1em}
+#tower27 .inkBook nav small em{font:italic clamp(16px,3vw,24px)/1.15 Georgia;letter-spacing:0;color:#ffebc6}
+#tower27 .inkBook nav button{padding:8px;min-width:44px}
+#tower27 .inkBook figure{margin-top:12px}
+#tower27 .inkBook figcaption{display:none}
