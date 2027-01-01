@@ -1,0 +1,61 @@
+html.arrival27:has(.gate) body::after,html.arrival27 .gate .gate-inner::after{display:none!important}
+html.arrival27 .gate{
+ --gold:#ffda92;--muted:#c3d4ef;--text:#fff6e6;--line:#9ab9e050;--surface:#102544;
+ --sky:url("assets/j27/sky11.webp");
+ background:radial-gradient(ellipse at 15% 20%,#22416e,transparent 52%),radial-gradient(ellipse at 98% 92%,#182f5b,transparent 46%),#050e23;
+ color:#fcf5ec;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,5vw,84px);padding:clamp(32px,5vw,90px);align-items:center;min-height:100dvh}
+.arrival27 .gate:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#abcfff 1px,transparent 1.4px) 0 0/109px 87px,radial-gradient(circle,#ffe9c888 1px,transparent 1.6px) 18px 26px/77px 113px,radial-gradient(circle,#8cc5ff55 1px,transparent 1.8px) 6px 0/47px 51px;opacity:.52}
+html.arrival27 .gate .gate-art{display:block;min-height:0;background:none!important;padding:0;width:100%;max-width:740px;justify-self:end}
+html.arrival27 .gate .gate-art:before{display:block;content:"";position:relative;inset:auto;aspect-ratio:1.5;border-radius:48% 48% 18px 18px / 22% 22% 18px 18px;background:var(--sky) 0 0 /200% 200% no-repeat;border:1px solid #efce96;box-shadow:0 0 0 6px #0a1830,0 0 0 7px #f9d7a55c,0 14px 52px #020b24b0}
+.arrival27 .gate-art>div{max-width:none;text-align:center;padding-top:28px}
+.arrival27 .gate-art .eyebrow{font-size:0}
+.arrival27 .gate-art .eyebrow:before{content:"✦  NUESTRO PRIMER AÑO JUNTOS  ✦";font:600 12px/1.5 system-ui;letter-spacing:.16em;color:#ffde9a}
+.arrival27:lang(en) .gate-art .eyebrow:before{content:"✦  OUR FIRST YEAR TOGETHER  ✦"}
+.arrival27 .gate .gate-art h1{font:400 clamp(30px,3.4vw,58px)/1.1 Georgia,serif;text-wrap:balance;margin:13px auto}
+.arrival27 .gate-art h1 br{display:inline}
+.arrival27 .gate-art h1 em{color:#ffe1a7}
+.arrival27 .gate-art p{color:#c7d8f4;margin:0}
+html.arrival27 .gate .gate-form{display:flex;justify-content:center;min-width:0;padding:0;background:none}
+.arrival27 .gate .gate-inner{background:linear-gradient(145deg,#142e53f5,#07162ff5);width:min(100%,460px);border-radius:30px;border:1px solid #aeccf047;padding:clamp(20px,3vw,42px);box-shadow:0 18px 70px #020b1f80,inset 0 1px #ffffff12}
+.arrival27 .gate-inner>.brand{display:flex;align-items:center;gap:14px;margin:0 0 22px;color:#ffe2ae;font:24px Georgia}
+.arrival27 .gate-inner>.brand span{flex:none;display:block;width:72px;height:72px;border-radius:23%;background:url('assets/star-180.png') center/cover;color:transparent;font-size:0;margin:0;position:relative;box-shadow:0 0 20px #68adff40}
+.arrival27 .gate-inner>.brand span:after{position:absolute;content:"";width:5px;height:5px;left:calc(50% - 2.5px);top:calc(50% - 2.5px);border-radius:50%;background:#ffefb9;box-shadow:0 0 6px 2px #ffa94c;transform:rotate(-29deg) translateY(-27px)}
+.arrival27 .gate-inner>.brand span:before{content:"";position:absolute;top:20%;left:61%;height:13%;width:13%;border-radius:50%;box-shadow:0 0 9px 4px #86c8ff8c}
+@media(prefers-reduced-motion:no-preference){.arrival27 .gate-inner>.brand span:after{animation:yearOrbit 11s linear infinite}.arrival27 .gate-inner>.brand span:before{animation:julieBlue 3s alternate infinite}@keyframes yearOrbit{to{transform:rotate(331deg) translateY(-27px)}}@keyframes julieBlue{from{opacity:.15}to{opacity:.95}}}
+.arrival27 .gate-inner h2{font:400 clamp(27px,2.6vw,38px)/1.1 Georgia;color:#fff4db}
+.arrival27 .gate-inner .eyebrow,.arrival27 .gate-inner .text-button{color:#ffda92}
+.arrival27 .gate-inner p,.arrival27 .gate-inner label{color:#d3e0f7}
+.arrival27 .gate-inner .error{color:#ffb5bf}
+.arrival27 .gate-inner .row{display:flex;flex-wrap:nowrap;gap:12px}
+.arrival27 .gate-inner :is(label,input,select){min-width:0}
+.arrival27 .gate-inner :is(input,select){background:#061631;color:white;border:1px solid #6886b5;font-size:16px;min-height:46px}
+.arrival27 .gate-inner .btn{background:linear-gradient(110deg,#ffeaba,#edba73);color:#301e14;min-height:46px}
+.arrival27 .gate-inner .btn.secondary{background:#192e50;color:#ffe7b6;border:1px solid #fff2ca55}
+.arrival27 .gate-inner .profile-options{gap:10px}
+.arrival27 .gate-inner .profile-option{border:1px solid #f2d59c6b;border-radius:18px;padding:7px 7px 15px;min-width:0;background:#071733}
+.arrival27 .gate-inner .avatar{display:block;width:100%;height:auto;aspect-ratio:1.5;background:var(--sky) 0 100%/200% 200% no-repeat;border-radius:12px;color:transparent;font-size:0;margin:0 auto 10px}
+.arrival27 .gate-inner>.avatar{max-width:240px;margin:0 auto 18px}
+.arrival27 .gate-inner .avatar.julisa{background-position:100% 100%}
+.arrival27 .gate-inner .footnote{font-size:11px;letter-spacing:.11em;margin:20px auto 0;color:#a9bedf}
+.arrival27 .gate-inner :focus-visible{outline:3px solid #a9daff;outline-offset:3px}
+@media(max-width:810px){
+html.arrival27 .gate{grid-template-columns:minmax(0,1fr);padding:calc(36px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));gap:18px;align-content:center}
+html.arrival27 .gate .gate-art{max-width:min(380px,82vw,40vh);justify-self:center}
+.arrival27 .gate .gate-art :is(h1,p){display:none}
+.arrival27 .gate-art>div{padding-top:16px}
+.arrival27 .gate-art .eyebrow:before{font-size:10px;letter-spacing:.09em}
+.arrival27 .gate-inner>.brand{margin-bottom:15px;font-size:22px}
+.arrival27 .gate-inner form{margin-top:14px}
+.arrival27 .gate:has(#login-form) .gate-art{display:none}
+.arrival27 .gate-inner>.avatar{max-width:165px}
+}
+html.arrival27 .gate .gate-inner .avatar:is(.jesus,.julisa){background-image:var(--sky)!important;background-size:200% 200%!important;background-position:0 100%!important}
+html.arrival27 .gate .gate-inner .avatar.julisa{background-position:100% 100%!important}
+.arrival27 .gate .error:empty{display:none}
+.arrival27 .gate:after{content:"";position:absolute;inset:0;z-index:-1;background:url("assets/j27/bloom.svg") left bottom/min(29vw,335px) auto no-repeat;opacity:.72;pointer-events:none}
+@media(min-width:811px){
+html.arrival27 .gate:has(#login-form){padding-block:22px}
+.arrival27 .gate-inner>.avatar{max-width:180px}
+.arrival27 .gate-inner #login-form{margin-top:12px;gap:10px}
+.arrival27 .gate-inner #login-form .hint{margin:0}
+}
