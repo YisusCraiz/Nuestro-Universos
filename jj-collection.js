@@ -105,6 +105,11 @@ function crop27(bounds,index){
  function art(c){
   if(c.edition==='j27'){
    const foil=['#f5d69f','#90dcfa','#e1b7ff','#ffd463','#ff96bc'][c.rarity];
+   if(c.collection==='primer-universo'&&Number.isInteger(c.art)&&c.art>=0&&c.art<30){
+    const page=Math.floor(c.art/6),frame=c.art%6;
+    const box=crop27([1024,1536,Array(3).fill([0,512,1024]),Array(2).fill([0,512,1024,1536])],frame);
+    return `<div class="collect-art j27foil" role="img" aria-label="${esc(currentName(c))}" style="--foil:${foil};background-image:url(assets/collection/j27-first-${page}.webp);background-origin:padding-box;${box}"></div>`;
+   }
    return art({...c,edition:null}).replace('class="collect-art"','class="collect-art j27foil"').replace('style="','style="--foil:'+foil+';');
   }
   if(c.id==="jxj-quiz-keeper"){window.JxJQuizRewardArt?.().catch(()=>{});return '<div class="collect-art" style="background:var(--jxj-keeper-art) center/contain no-repeat"></div>';}
