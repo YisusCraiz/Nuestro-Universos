@@ -63,6 +63,8 @@ function renderProfile(host,p){
  wrap.append(stats);
  const medals=make('details','duetMedals');medals.append(make('summary','',L('Medallas del capítulo','Chapter medals')+' · '+Object.keys(award).filter(k=>earned(p,k)).length+'/4'));
  for(const [k,[icon,es,en]] of Object.entries(award))medals.append(make('p','',(earned(p,k)?icon:'○')+' '+L(...badges[k])+' · '+L(es,en)));
+ const badgeArt=make('div','art11 portrait11'+p.handle);badgeArt.setAttribute('aria-hidden','true');medals.querySelector('summary').after(badgeArt);
+ for(const line of medals.querySelectorAll('p'))line.classList.toggle('lock11',line.textContent.startsWith('○'));
  wrap.append(medals);
  if(p.mine){
  const edit=make('details','duetEdit');edit.append(make('summary','',L('Editar portada, título y estado','Edit cover, title and status')));
@@ -104,7 +106,7 @@ function home(main,rows){
  if(sim||(sectionAllowed('profile')&&document.querySelector('[data-nav="profile"]:not([hidden]):not(:disabled)')))words.append(button(L('Ver perfiles','View profiles'),()=>navigate('profile')));
  const figures=make('div','duetPair');
  for(const h of ['jesus','julisa'])figures.append(character(rows.find(p=>p.handle===h)));
- box.append(words,figures);const spot=main.querySelector('#gardenChoice27')||main.querySelector('#bell27');if(spot)spot.after(box)
+ box.append(words,figures);if(!sim)box.append(make("div","toast11"));const spot=main.querySelector('#gardenChoice27')||main.querySelector('#bell27');if(spot)spot.after(box)
 }
 const symbols={home:'M3 10L12 3L21 10V21H15V14H9V21H3Z',collection:'M8 4H21V21H8Z M4 17L2 5L5 4 M12 9H17 M12 13H17',candy:'M6 12A6 6 0 1 0 18 12A6 6 0 1 0 6 12 M6 12L2 8V16Z M18 12L22 8V16Z M10 7L14 17',casino:'M4 4H20V20H4Z M8 8h.1M12 12h.1M16 16h.1',messages:'M2 5H22V19H2Z M2 5L12 13L22 5',calendar:'M4 5H20V21H4Z M8 3V7 M16 3V7 M4 10H20 M10 14H14V17H10Z',shop:'M4 8H20L21 21H3Z M8 10V6A4 4 0 0 1 16 6V10',memories:'M3 4H21V20H3Z M3 17L9 11L14 16L17 13L21 17 M15 8H16',goals:'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',more:'M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z'};
 Object.assign(symbols,{

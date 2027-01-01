@@ -30,10 +30,13 @@ function candy27(p){
  let i=bag.splice(Math.floor(Math.random()*bag.length),1)[0];
  if(i===current&&bag.length){bag.push(i);i=bag.shift()}
  save('bag',bag);save('sweetHistory',[i,...read('sweetHistory')].slice(0,8));save('last',i);spin.disabled=true;angle+=1440+((360-i*45-angle%360)%360);wheel.style.transform='rotate('+angle+'deg)';
- result.replaceChildren();setTimeout(()=>{spin.disabled=false;show(i);tip.textContent=L('Sin repetir · quedan ','No repeats · left ')+bag.length},matchMedia('(prefers-reduced-motion: reduce)').matches?0:1650)
+ result.replaceChildren();setTimeout(()=>{spin.disabled=false;show(i);track();tip.textContent=L('Sin repetir · quedan ','No repeats · left ')+bag.length},matchMedia('(prefers-reduced-motion: reduce)').matches?0:1650)
  });
+ const tracker=el('div','flavors11');tracker.setAttribute('aria-label',L('Sabores restantes','Flavors left'));
+ function track(){const bag=read('bag',list.map((_,i)=>i));tracker.replaceChildren(...list.map(([id,t],i)=>el('span',bag.includes(i)?'':'tasted11',id+' '+t)))}
+ track();
  const last=read('last',null);if(last!==null){show(last);angle=360-last*45;wheel.style.transform='rotate('+angle+'deg)'}
- p.classList.add('j27sweet');p.append(el('div','',L('▼ Elige el destino','▼ Let fate decide')),wheel,spin,tip,result,btn(L('Últimos dulces','Recent sweets'),()=>diary(L('Últimos dulces','Recent sweets'),d=>{const past=read('sweetHistory');if(!past.length)d.textContent=L('Gira para empezar','Spin to begin');for(const i of past)d.append(el('h3','',list[i][1]),el('p','',list[i][2]))})))
+ p.classList.add('j27sweet');p.append(el('div','',L('▼ Elige el destino','▼ Let fate decide')),wheel,spin,tip,result,tracker,btn(L('Últimos dulces','Recent sweets'),()=>diary(L('Últimos dulces','Recent sweets'),d=>{const past=read('sweetHistory');if(!past.length)d.textContent=L('Gira para empezar','Spin to begin');for(const i of past)d.append(el('h3','',list[i][1]),el('p','',list[i][2]))})))
 }
 function canPlan(){return document.documentElement.classList.contains('ensayo27')||typeof sectionAllowed==='function'&&sectionAllowed('calendar')}
 function plan(title,body){
@@ -136,6 +139,9 @@ function future(p,m){
  const rows=[...m.querySelectorAll('.goal')],me=state.profile.handle;
  const board=el('section','dreams27'),list=el('div','tiles27'),map=el('div','route27');
  board.append(el('h3','',L('Nuestro futuro','Our future')),el('small','',L('Al llegar los dos al 100 % ganan una medalla. El cierre de la meta es manual.','Reach 100% together to earn a medal. Mark the goal complete separately.')),map,list);p.append(board);
+ const status11=el('div','status11');
+ const update11=()=>{const n=rows.filter(r=>r.classList.contains('complete')).length;status11.textContent='✧  '+n+' / '+rows.length+'  '+L('metas cumplidas','goals completed');status11.style.setProperty('--complete',(100*n/(rows.length||1))+'%')};
+ update11();board.insertBefore(status11,map);
  const places=new Map(),pending=new Map();
  const lazy=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
  for(const entry of entries)if(entry.isIntersecting){lazy.unobserve(entry.target);pending.get(entry.target)?.();pending.delete(entry.target)}
@@ -220,7 +226,7 @@ function memories(p,m){
  for(const {post,c} of cards.filter(v=>!v.c.hidden).sort((a,b)=>new Date(b.post.created_at)-new Date(a.post.created_at))){
  const d=new Date(post.created_at),month=d.toLocaleDateString(document.documentElement.lang,{month:'long',year:'numeric'});
  if(month!==previous){contents.append(el('h3','',month));previous=month}
- const entry=btn(d.getDate()+' · '+post.title+(post.memory_song_id||post.spotify_track?' ♫':''),()=>openPost(post));contents.append(entry)
+ const entry=btn(d.getDate()+' · '+post.title+(post.memory_song_id||post.spotify_track?' ♫':''),()=>openPost(post));const pic=c.querySelector('img');if(pic){const snap=el('img','snap11');snap.src=pic.currentSrc||pic.src;snap.alt='';snap.loading='lazy';entry.prepend(snap)}contents.append(entry)
  }
  if(!previous)contents.append(el('p','',L('Sin recuerdos con estos filtros.','No memories match these filters.')))
  }
@@ -330,6 +336,34 @@ const pages={
  memories:['Álbum de momentos','Memory book',memories,'.media-card,.empty'],
  casino:['Noche de gala','Gala night',casino,'#casino-game']
 };
+function vignette(m){
+ const page=state.page;
+ const themes={
+ calendar:[1,'Estación del once','Station Eleven','A un viaje de distancia','One journey away'],
+ messages:[2,'Correo de medianoche','Midnight post','Cartas con sello J×J','Letters sealed J×J'],
+ candy:[3,'Confitería para dos','Candy shop for two','Ocho sabores · ocho citas','Eight flavors · eight dates'],
+ goals:[4,'Un viaje a Japón','A trip to Japan','Nuestros sueños compartidos','Our shared dreams'],
+ memories:[5,'Otoño contigo','Autumn with you','El archivo de Julie y Jesús','Julie and Jesús’ archive'],
+ shop:[6,'Palacio de los dos','Palace for two','Vestuario y compañeros','Outfits and companions'],
+ collection:[7,'La biblioteca estelar','The stellar library','Álbum J×J','J×J album']};
+ const info=themes[page];if(!info||m.querySelector('.scene11'))return;
+ const anchor=m.querySelector('#chapter27')||m.querySelector('.j27panel,.media-card,.empty,.collect-art,.collect-page,.collection-shell,#posts')||m.firstElementChild;
+ if(!anchor)return;
+ const hero=el('section','scene11'),art=el('div','art11 n'+info[0]),text=el('div','copy11');
+ art.setAttribute('aria-hidden','true');hero.dataset.area=page;
+ text.append(el('small','','J × J   /   2027'),el('h2','',L(info[1],info[2])),el('p','',L(info[3],info[4])));
+ hero.append(art,text);m.prepend(hero);
+ if(page==='calendar'){
+ const d=new Date(),to=new Date(d.getFullYear(),d.getMonth()+(d.getDate()>11?1:0),11);
+ text.append(el('span','ticket11','JES   ✈   JUL    ·    '+to.toLocaleDateString(document.documentElement.lang,{month:'short',day:'numeric'})))
+ }
+ if(page==='messages'){
+ const stats=el('small','mail11');text.append(stats);
+ const count=()=>{const n=m.querySelectorAll('.j27note').length;stats.textContent=n+' '+L(n===1?'carta a la vista':'cartas a la vista',n===1?'letter in view':'letters in view')};
+ count();const watch=new MutationObserver(records=>{if(records.some(r=>r.target!==stats))count()});watch.observe(m,{subtree:true,childList:true});JJ.cleanups.push(()=>watch.disconnect())
+ }
+}
+
 function mount(){
  if(document.hidden||!document.documentElement.classList.contains('j27')||!state.profile||state.demo)return;
  const m=document.querySelector('#main');if(!m)return;
@@ -340,6 +374,7 @@ function mount(){
  c.classList.add('j27note');c.dataset.caption=c.querySelector('h3')?.textContent||'JxJ';const seal=btn('JxJ',()=>{c.classList.toggle('unfold');seal.setAttribute('aria-expanded',c.classList.contains('unfold'))});seal.classList.add('j27seal');seal.setAttribute('aria-label',L('Abrir o cerrar carta','Open or close letter'));const id=c.querySelector('[data-post-text]')?.dataset.postText;const post=id&&CONTENT.posts.get(id);if(post){paintPaper(c,post.paper27);c.append(btn(L('Leer carta completa','Read full letter'),()=>{openPost(post);const modal=document.querySelector('#modal-body')||document.querySelector('#modal');if(modal){paintPaper(modal,post.paper27);modal.closest('dialog')?.addEventListener('close',()=>modal.classList.remove('script27'),{once:true})}}));c.dataset.caption+=' · '+new Date(post.created_at).toLocaleDateString(document.documentElement.lang)}c.prepend(seal)
  }
  }
+ if(['messages','collection'].includes(state.page))vignette(m);
  const config=m.querySelector('#casino-game')?pages.casino:pages[state.page];if(!config)return;
  const [es,en,setup,selector]=config,anchor=m.querySelector(selector);
  if(!anchor)return;
@@ -354,7 +389,7 @@ function mount(){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
  const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',glyphs[p.dataset.area]||glyphs.casino);svg.append(path);heading.prepend(svg);
  if(state.page==='candy')m.replaceChildren(p);else m.prepend(p);
- setup(p,m);
+ setup(p,m);vignette(m);
  const primary=p.querySelector('.j27sweet>button,.trip27>button,.studio27>button,.scrap27+button');primary?.classList.add('primary27');
  for(const field of p.querySelectorAll('input[placeholder]'))field.setAttribute('aria-label',field.placeholder);
 }

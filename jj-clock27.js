@@ -102,9 +102,9 @@ function paint(){
  box.querySelector('section').append(a);
  }
  if(!done){
- const route=document.createElement('div');route.className='route27';route.setAttribute('aria-hidden','true');
- for(let i=0;i<5;i++){const item=document.createElement('i');if(i<=s)item.className='lit';route.append(item)}
- box.querySelector('time').after(route)
+ const lights=document.createElement('div');lights.className='lights11';lights.setAttribute('aria-hidden','true');const sparks=document.createElement('span');lights.append(sparks);
+ for(let i=0;i<5;i++){const dot=document.createElement('i');dot.textContent='✦';if(i<=s)dot.className='lit11';sparks.append(dot)}
+ box.querySelector('time').after(lights)
  }
  const comic=box.querySelector('.j27comic');
  if(comic){requestAnimationFrame(()=>finale(comic));let i=0;const pages=comic.querySelectorAll('figure'),buttons=comic.querySelectorAll('button');
