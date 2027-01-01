@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta name="jj-release" content="v108-bono">
+  <meta name="jj-release" content="v109-reloj27">
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171322">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -107,6 +107,16 @@
   <link rel="stylesheet" href="jj-christmas-notices.css?v=1">
   <script src="jj-christmas-interface.js?v=live-quiz-menu-1" defer></script>
   <script src="app.js?v=profile-retry-2" defer></script>
+  <script src="jj-clock27.js?v=reloj109" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded',function retryClock27(){
+      if(window.jxjClock27Loaded)return;
+      const script=document.createElement('script');
+      script.src='jj-clock27.js?retry='+Date.now();
+      script.onerror=()=>setTimeout(retryClock27,15000);
+      document.head.append(script);
+    },{once:true});
+  </script>
   <script src="music-delete.js" defer></script>
   <script src="seasons.js" defer></script>
   <script src="jj-core.js?v=crown-endings" defer></script>
@@ -292,7 +302,7 @@ html[data-jj-menu-open] .arcade-backdrop{backdrop-filter:none!important;-webkit-
   <link rel="stylesheet" href="jj-christmas-campaign.css?v=stage2-90">
   <script src="jj-christmas-campaign.js?v=canje105" defer></script>
   <link rel="stylesheet" href="jj-clock27.css?v=1">
-  <script src="jj-clock27.js?v=ateliers11" defer></script>
+
   <link rel="stylesheet" href="jj-chapter27.css?v=3">
   <script src="jj-chapter27.js?v=ateliers11" defer></script>
   <script src="jardin/menu.js?v=10" defer></script>
