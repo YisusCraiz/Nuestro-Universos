@@ -39,7 +39,7 @@ begin
  if entries is null or jsonb_array_length(entries)<> (array[1,6,1,1,0])[s+1] or exists(select from jsonb_array_elements(entries) x where jsonb_typeof(x)<>'string' or length(btrim(x#>>'{}')) not between 1 and 600) then raise exception 'invalid';end if;
  update public.jxj_midnight27 set step=s+1,answers=answers||jsonb_build_object(s::text,entries) where uid=u;
  select min(step),max(step) filter(where uid=u) into s,mine from public.jxj_midnight27;
- if s=5 then update public.jxj_midnight27 set finished=t; done:=true;end if;
+ if s=5 then update public.jxj_midnight27 set finished=t where step=5 and finished is null and who in ('jesus','julisa'); done:=true;end if;
  end if;
  select jsonb_build_object('time',extract(epoch from t)*1000,'target',extract(epoch from midnight)*1000,'step',s,'sent',mine>s,'pair',both_here,'done',done,
  'book',jsonb_object_agg(who, (select coalesce(jsonb_object_agg(key,value),'{}') from jsonb_each(answers) where key::int<s and (key<>'2' or t>='2027-12-31 00:00 America/Matamoros'::timestamptz))))
